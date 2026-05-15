@@ -17,9 +17,10 @@ export default function PanoHeader({ settings }) {
   const dateStr = now.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   const weatherInfo = weather ? getWeatherInfo(weather.weather_code) : null;
-  const theme = weatherInfo ? WEATHER_THEMES[weatherInfo.theme] : null;
-  const isRainy = weatherInfo && ['rainy', 'stormy'].includes(weatherInfo.theme);
-  const isSnowy = weatherInfo && weatherInfo.theme === 'snowy';
+  const themeEnabled = settings?.weather_theme_header !== false;
+  const theme = (themeEnabled && weatherInfo) ? WEATHER_THEMES[weatherInfo.theme] : null;
+  const isRainy = themeEnabled && weatherInfo && ['rainy', 'stormy'].includes(weatherInfo.theme);
+  const isSnowy = themeEnabled && weatherInfo && weatherInfo.theme === 'snowy';
 
   return (
     <div

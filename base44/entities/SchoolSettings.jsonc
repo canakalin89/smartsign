@@ -45,6 +45,11 @@
       "type": "string",
       "description": "Hava durumu \u015fehri"
     },
+    "weather_theme_header": {
+      "type": "boolean",
+      "default": true,
+      "description": "Hava durumuna g\u00f6re header rengi de\u011fi\u015fsin"
+    },
     "exam_name": {
       "type": "string",
       "description": "S\u0131nav ad\u0131 (eski, geriye d\u00f6n\u00fck uyumluluk)"

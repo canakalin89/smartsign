@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
+import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Save, Upload, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -234,6 +235,16 @@ export default function GeneralSettings() {
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 mt-4 pt-4 border-t">
+            <Switch
+              checked={form.weather_theme_header !== false}
+              onCheckedChange={val => setForm(prev => ({ ...prev, weather_theme_header: val }))}
+            />
+            <div>
+              <p className="text-sm font-medium">Hava durumuna göre üst bilgi</p>
+              <p className="text-xs text-muted-foreground">Açıkken hava durumuna göre header rengi ve animasyon değişir</p>
             </div>
           </div>
         </CardContent>
