@@ -44,6 +44,7 @@ function getYouTubeEmbedUrl(video) {
 
   if (type === 'playlist') {
     params.set('list', id);
+    params.set('loop', '1');
     return `https://www.youtube.com/embed/videoseries?${params.toString()}`;
   } else if (type === 'live') {
     return `https://www.youtube.com/embed/${id}?${params.toString()}`;
