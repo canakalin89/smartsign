@@ -320,6 +320,7 @@ export default function Display() {
           bgColor={settings?.marquee_bg_color}
           textColor={settings?.marquee_text_color}
           paddingY={settings?.marquee_padding_y}
+          fontSize={settings?.marquee_font_size}
         />
       </div>
 

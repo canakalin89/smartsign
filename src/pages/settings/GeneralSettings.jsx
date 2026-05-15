@@ -181,6 +181,14 @@ export default function GeneralSettings() {
               min={8} max={64} step={4}
             />
           </div>
+          <div className="space-y-2">
+            <Label>Boyut: {form.marquee_font_size || 16}px</Label>
+            <Slider
+              value={[form.marquee_font_size || 16]}
+              onValueChange={([val]) => setForm(prev => ({ ...prev, marquee_font_size: val }))}
+              min={12} max={48} step={1}
+            />
+          </div>
         </CardContent>
       </Card>
 
