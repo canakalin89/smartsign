@@ -406,7 +406,7 @@ export default function BirthdaySettings() {
                           </>
                         ) : (
                           <>
-                            <Button variant="ghost" size="icon" onClick={() => { setEditingId(b.id); setEditForm({ name: b.name, birth_date: b.birth_date, class_name: b.class_name }); }}>
+                            <Button variant="ghost" size="icon" onClick={() => { setEditingId(b.id); setEditForm({ name: b.name, birth_date: b.birth_date }); }}>
                               <Pencil className="w-4 h-4 text-slate-500" />
                             </Button>
                             <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(b.id)}>

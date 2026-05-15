@@ -6,13 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Trash2, Pencil, X, Save } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function AnnouncementSettings() {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ content: '', is_active: true });
+  const [form, setForm] = useState({ content: '', is_active: true, priority: 'normal' });
 
   const { data: announcements, isLoading } = useQuery({
     queryKey: ['announcements'],
@@ -55,7 +56,7 @@ export default function AnnouncementSettings() {
   });
 
   const resetForm = () => {
-    setForm({ content: '', is_active: true });
+    setForm({ content: '', is_active: true, priority: 'normal' });
     setEditing(null);
   };
 
@@ -73,7 +74,7 @@ export default function AnnouncementSettings() {
   };
 
   const startEdit = (ann) => {
-    setForm({ content: ann.content, is_active: ann.is_active });
+    setForm({ content: ann.content, is_active: ann.is_active, priority: ann.priority || 'normal' });
     setEditing(ann.id);
   };
 
@@ -110,6 +111,21 @@ export default function AnnouncementSettings() {
               />
               <label className="text-xs font-medium">Aktif</label>
             </div>
+            <div className="flex items-center gap-2">
+              <Select
+                value={form.priority}
+                onValueChange={val => setForm(prev => ({ ...prev, priority: val }))}
+              >
+                <SelectTrigger className="h-8 text-xs w-32">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="normal">Normal</SelectItem>
+                  <SelectItem value="important">Önemli</SelectItem>
+                  <SelectItem value="urgent">Acil</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <div className="ml-auto flex gap-2">
               {editing && (
                 <Button variant="outline" onClick={resetForm}><X className="w-4 h-4 mr-1" /> İptal</Button>
@@ -128,7 +144,11 @@ export default function AnnouncementSettings() {
             <CardContent className="py-4 flex items-start gap-4">
               <div className="flex-1">
                 <p className="text-sm text-muted-foreground whitespace-pre-wrap">{ann.content}</p>
-                {!ann.is_active && <Badge variant="secondary" className="mt-2">Pasif</Badge>}
+                <div className="flex gap-2 mt-2">
+                  {ann.priority === 'urgent' && <Badge variant="destructive">Acil</Badge>}
+                  {ann.priority === 'important' && <Badge className="bg-amber-500 hover:bg-amber-600">Önemli</Badge>}
+                  {!ann.is_active && <Badge variant="secondary">Pasif</Badge>}
+                </div>
               </div>
               <div className="flex gap-1 flex-shrink-0">
                 <Button variant="ghost" size="icon" onClick={() => startEdit(ann)}><Pencil className="w-4 h-4" /></Button>

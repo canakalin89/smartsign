@@ -24,7 +24,10 @@ export default function GeneralSettings() {
   const settings = settingsArr?.[0];
 
   useEffect(() => {
-    if (settings) setForm(settings);
+    if (settings) {
+      const { id, created_date, updated_date, created_by, updated_by, ...rest } = settings;
+      setForm(rest);
+    }
   }, [settings]);
 
   const saveMutation = useMutation({
@@ -59,7 +62,8 @@ export default function GeneralSettings() {
   };
 
   const handleSave = () => {
-    saveMutation.mutate(form);
+    const { id, created_date, updated_date, created_by, updated_by, ...cleanData } = form;
+    saveMutation.mutate(cleanData);
   };
 
   if (isLoading) return <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" /></div>;
