@@ -38,11 +38,11 @@ export default function MarqueeBar({
         clipPath: 'inset(0)',
       }}
     >
-      <div className="absolute inset-0" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }} />
+      <div className="absolute inset-0 z-0" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }} />
       <div
         ref={containerRef}
         key={currentIndex}
-        className="whitespace-nowrap relative z-10"
+        className="whitespace-nowrap relative z-0"
         style={{
           animation: running ? `marquee-once ${duration}s linear 1` : 'none',
         }}

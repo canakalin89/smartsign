@@ -11,7 +11,7 @@ import TemplatePanel from '../components/pano/TemplatePanel';
 import { TEMPLATES } from '../components/pano/layoutTemplates';
 import { ScaleProvider } from '../hooks/useScale.jsx';
 
-const STORAGE_KEY = 'pano_grid_layout_v4';
+const STORAGE_KEY = 'pano_grid_layout_v5';
 const TEMPLATE_KEY = 'pano_active_template';
 
 const DISTANCE_SCALES = { 2: 1.0, 3: 0.72, 5: 0.48, 8: 0.32 };
@@ -19,7 +19,13 @@ const DISTANCE_SCALES = { 2: 1.0, 3: 0.72, 5: 0.48, 8: 0.32 };
 function loadLayout() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved) return saved;
+    if (saved) {
+      // Eski minW/minH degerlerini temizle
+      return saved.map(item => {
+        const { minW, minH, ...rest } = item;
+        return rest;
+      });
+    }
   } catch (e) {
     console.warn('Saved layout corrupted, falling back to default', e);
   }
@@ -109,7 +115,7 @@ export default function Display() {
   const addWidget = useCallback((key) => {
     setLayout(prev => {
       // Add at bottom-left with default size
-      const newItem = { i: key, x: 0, y: 100, w: 3, h: 4, minW: 2, minH: 2 };
+      const newItem = { i: key, x: 0, y: 100, w: 3, h: 4 };
       const next = [...prev, newItem];
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       return next;
@@ -298,7 +304,7 @@ export default function Display() {
         <PanoHeader settings={settings} />
 
         {/* Main Grid */}
-        <div className="flex-1 overflow-hidden p-3 relative z-20">
+        <div className="flex-1 overflow-hidden p-3">
           <DraggableGrid
             settings={settings}
             dutyStaff={dutyStaff}
