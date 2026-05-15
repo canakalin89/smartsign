@@ -1,0 +1,38 @@
+{
+  "name": "Slide",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Slayt ba\u015fl\u0131\u011f\u0131"
+    },
+    "image_url": {
+      "type": "string",
+      "description": "G\u00f6rsel URL"
+    },
+    "fit_mode": {
+      "type": "string",
+      "enum": [
+        "cover",
+        "contain",
+        "fill",
+        "center"
+      ],
+      "default": "cover",
+      "description": "G\u00f6rsel boyutland\u0131rma modu"
+    },
+    "order": {
+      "type": "number",
+      "default": 0,
+      "description": "S\u0131ralama"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Aktif mi"
+    }
+  },
+  "required": [
+    "image_url"
+  ]
+}

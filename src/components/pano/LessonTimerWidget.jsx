@@ -1,0 +1,140 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { useContainerScale } from '@/hooks/useContainerScale.jsx';
+
+function parseTime(str) {
+  const [h, m] = (str || '').split(':').map(Number);
+  return h * 60 + m;
+}
+
+function nowMinutes() {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+}
+
+export default function LessonTimerWidget({ settings }) {
+  const { ref, px } = useContainerScale();
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    const t = setInterval(() => setTick(n => n + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const lessonTimes = settings?.lesson_times || [];
+
+  const status = useMemo(() => {
+    if (!lessonTimes.length) return null;
+    const now = nowMinutes();
+    const dayOfWeek = new Date().getDay(); // 0=Pazar, 6=Cumartesi
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+
+    if (isWeekend) {
+      return { type: 'noclass', remaining: 0, label: 'Bugün Ders Yok', sublabel: 'Hafta sonu', color: '#8b5cf6', bg: '#f5f3ff' };
+    }
+
+    for (const lt of lessonTimes) {
+      const start = parseTime(lt.start_time);
+      const end = parseTime(lt.end_time);
+      if (now >= start && now < end) {
+        return { type: 'lesson', number: lt.lesson_number, remaining: (end - now) * 60, label: `${lt.lesson_number}. Ders`, sublabel: 'Teneffüse kalan', color: '#3b82f6', bg: '#eff6ff' };
+      }
+    }
+
+    const sorted = [...lessonTimes].sort((a, b) => parseTime(a.start_time) - parseTime(b.start_time));
+    for (let i = 0; i < sorted.length - 1; i++) {
+      const breakStart = parseTime(sorted[i].end_time);
+      const breakEnd = parseTime(sorted[i + 1].start_time);
+      if (now >= breakStart && now < breakEnd) {
+        return { type: 'break', number: sorted[i + 1].lesson_number, remaining: (breakEnd - now) * 60, label: 'Teneffüs', sublabel: `${sorted[i + 1].lesson_number}. derse kalan`, color: '#10b981', bg: '#f0fdf4' };
+      }
+    }
+
+    const first = sorted[0];
+    if (first) {
+      const firstStart = parseTime(first.start_time);
+      if (now < firstStart) {
+        return { type: 'before', number: first.lesson_number, remaining: (firstStart - now) * 60, label: 'Ders Başlamadı', sublabel: `${first.lesson_number}. derse kalan`, color: '#8b5cf6', bg: '#f5f3ff' };
+      }
+    }
+
+    // After all lessons: count down to next school day's first lesson
+    const firstLesson = sorted[0];
+    if (firstLesson) {
+      const nextDay = new Date();
+      const todayDay = nextDay.getDay();
+      // Cuma=5 → Pazartesi (+3), Cumartesi=6 → Pazartesi (+2), diğer günler → +1
+      const daysToAdd = todayDay === 5 ? 3 : todayDay === 6 ? 2 : 1;
+      nextDay.setDate(nextDay.getDate() + daysToAdd);
+      const [h, m] = firstLesson.start_time.split(':').map(Number);
+      nextDay.setHours(h, m, 0, 0);
+      const secsUntilNext = Math.max(0, Math.round((nextDay.getTime() - new Date().getTime()) / 1000));
+      const dayLabel = daysToAdd === 1 ? 'Yarın' : 'Pazartesi';
+      return { type: 'next', remaining: secsUntilNext, label: 'Dersler Bitti', sublabel: `${dayLabel} ${firstLesson.lesson_number}. derse kalan`, color: '#64748b', bg: '#f8fafc' };
+    }
+
+    return { type: 'done', remaining: 0, label: 'Dersler Bitti', sublabel: 'Bugün için', color: '#64748b', bg: '#f8fafc' };
+   
+  }, [tick, lessonTimes]);
+
+  if (!lessonTimes.length) {
+    return (
+      <div ref={ref} className="w-full h-full flex flex-col items-center justify-center" style={{ padding: px(12) }}>
+        <div style={{ fontSize: px(28) }}>⏰</div>
+        <p className="text-slate-400 font-medium text-center" style={{ fontSize: px(12), marginTop: px(6) }}>
+          Ders saatleri ayarlanmamış
+        </p>
+      </div>
+    );
+  }
+
+  if (!status) return <div ref={ref} className="w-full h-full" />;
+
+  const remaining = Math.max(0, Math.round(status.remaining));
+  const minutes = Math.floor(remaining / 60);
+  const seconds = remaining % 60;
+
+  return (
+    <div
+      ref={ref}
+      className="w-full h-full flex flex-col overflow-hidden"
+      style={{ background: status.bg, padding: px(14) }}
+    >
+      {/* Header */}
+      <div className="flex items-center gap-2 flex-shrink-0" style={{ marginBottom: px(6) }}>
+        <div className="rounded-full flex-shrink-0" style={{ width: px(8), height: px(8), background: status.color }} />
+        <span className="font-bold uppercase tracking-widest" style={{ fontSize: px(10), color: status.color }}>
+          {status.type === 'lesson' ? '📚 Ders' : status.type === 'break' ? '☕ Teneffüs' : '⏰ Ders Saati'}
+        </span>
+      </div>
+
+      <div className="font-black text-slate-800 leading-tight flex-shrink-0" style={{ fontSize: px(20), marginBottom: px(2) }}>
+        {status.label}
+      </div>
+      <div className="font-semibold uppercase tracking-widest flex-shrink-0" style={{ fontSize: px(10), color: status.color, marginBottom: px(8) }}>
+        {status.sublabel}
+      </div>
+
+      {/* Countdown */}
+      <div className="flex-1 flex items-center justify-center">
+        {status.type === 'noclass' ? (
+          <div style={{ fontSize: px(48) }}>😎</div>
+        ) : status.type !== 'done' ? (
+          <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: px(status.type === 'next' ? 36 : 52), color: status.color }}>
+            {status.type === 'next'
+              ? (() => {
+                  const h = Math.floor(remaining / 3600);
+                  const m = Math.floor((remaining % 3600) / 60);
+                  const s = remaining % 60;
+                  return h > 0
+                    ? `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`
+                    : `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+                })()
+              : `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`}
+          </div>
+        ) : (
+          <div style={{ fontSize: px(40) }}>🎉</div>
+        )}
+      </div>
+    </div>
+  );
+}

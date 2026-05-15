@@ -1,0 +1,345 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { Settings, Maximize, Minimize, LayoutGrid, Lock, LayoutTemplate, PlusCircle } from 'lucide-react';
+
+import PanoHeader from '../components/pano/PanoHeader';
+import MarqueeBar from '../components/pano/MarqueeBar';
+import DraggableGrid, { WIDGET_LABELS, WIDGET_ICONS } from '../components/pano/DraggableGrid';
+import TemplatePanel from '../components/pano/TemplatePanel';
+import { TEMPLATES } from '../components/pano/layoutTemplates';
+import { ScaleProvider } from '../hooks/useScale.jsx';
+
+const STORAGE_KEY = 'pano_grid_layout_v4';
+const TEMPLATE_KEY = 'pano_active_template';
+
+const DISTANCE_SCALES = { 2: 1.0, 3: 0.72, 5: 0.48, 8: 0.32 };
+
+function loadLayout() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved) return saved;
+  } catch (e) {
+    console.warn('Saved layout corrupted, falling back to default', e);
+  }
+  return TEMPLATES[0].layout;
+}
+
+function loadTemplateId() {
+  return localStorage.getItem(TEMPLATE_KEY) || 'normal';
+}
+
+// All possible widget keys
+const ALL_WIDGETS = Object.keys(WIDGET_LABELS);
+
+// Widget add panel — shows widgets not currently on grid
+function AddWidgetPanel({ currentKeys, onAdd, onClose }) {
+  const available = ALL_WIDGETS.filter(k => !currentKeys.includes(k));
+  return (
+    <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center" onClick={onClose}>
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+      <div
+        className="relative z-10 bg-white rounded-2xl shadow-2xl w-full max-w-sm mx-4 mb-4 sm:mb-0 overflow-hidden"
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h3 className="font-bold text-slate-800">Widget Ekle</h3>
+            <p className="text-xs text-slate-400 mt-0.5">Panoya eklemek istediğin widget'ı seç</p>
+          </div>
+          <button onClick={onClose} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400">✕</button>
+        </div>
+        <div className="p-4">
+          {available.length === 0 ? (
+            <p className="text-sm text-slate-400 text-center py-4">Tüm widget'lar zaten eklenmiş.</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              {available.map(key => (
+                <button
+                  key={key}
+                  onClick={() => { onAdd(key); onClose(); }}
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition-all text-left"
+                >
+                  <span className="text-xl">{WIDGET_ICONS[key]}</span>
+                  <span className="text-sm font-medium text-slate-700">{WIDGET_LABELS[key]}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function Display() {
+  const [contextMenu, setContextMenu] = useState(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [simulation, setSimulation] = useState(null);
+  const [showTemplatePanel, setShowTemplatePanel] = useState(false);
+  const [showAddWidget, setShowAddWidget] = useState(false);
+  const [activeTemplateId, setActiveTemplateId] = useState(loadTemplateId);
+  const [layout, setLayout] = useState(loadLayout);
+
+  const handleLayoutChange = useCallback((newLayout) => {
+    setLayout(newLayout);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(newLayout));
+  }, []);
+
+  const applyTemplate = useCallback((template) => {
+    setLayout(template.layout);
+    setActiveTemplateId(template.id);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(template.layout));
+    localStorage.setItem(TEMPLATE_KEY, template.id);
+  }, []);
+
+  const removeWidget = useCallback((key) => {
+    setLayout(prev => {
+      const next = prev.filter(item => item.i !== key);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
+    if (!key.startsWith('youtube_')) {
+      setActiveTemplateId('custom');
+    }
+  }, []);
+
+  const addWidget = useCallback((key) => {
+    setLayout(prev => {
+      // Add at bottom-left with default size
+      const newItem = { i: key, x: 0, y: 100, w: 3, h: 4, minW: 2, minH: 2 };
+      const next = [...prev, newItem];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
+    setActiveTemplateId('custom');
+  }, []);
+
+  const handleContextMenu = useCallback((e) => {
+    e.preventDefault();
+    setContextMenu({ x: e.clientX, y: e.clientY });
+  }, []);
+
+  const closeMenu = useCallback(() => setContextMenu(null), []);
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen();
+      setIsFullscreen(true);
+    } else {
+      document.exitFullscreen();
+      setIsFullscreen(false);
+    }
+    closeMenu();
+  };
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const { data: settingsArr } = useQuery({
+    queryKey: ['settings'],
+    queryFn: () => base44.entities.SchoolSettings.list(),
+    initialData: [],
+  });
+  const settings = settingsArr?.[0];
+
+  const { data: dutyStaff } = useQuery({
+    queryKey: ['dutyStaff'],
+    queryFn: () => base44.entities.DutyStaff.list(),
+    initialData: [],
+    refetchInterval: 60000,
+  });
+
+  const { data: announcements } = useQuery({
+    queryKey: ['announcements'],
+    queryFn: () => base44.entities.Announcement.list('-created_date'),
+    initialData: [],
+    refetchInterval: 30000,
+  });
+
+  const { data: slides } = useQuery({
+    queryKey: ['slides'],
+    queryFn: () => base44.entities.Slide.list('order'),
+    initialData: [],
+    refetchInterval: 60000,
+  });
+
+  const { data: birthdays } = useQuery({
+    queryKey: ['birthdays'],
+    queryFn: () => base44.entities.SchoolBirthday.list(),
+    initialData: [],
+    refetchInterval: 3600000,
+  });
+
+  const { data: videos } = useQuery({
+    queryKey: ['youtube'],
+    queryFn: () => base44.entities.YouTube.list('order'),
+    initialData: [],
+    refetchInterval: 300000,
+  });
+
+  const simulatedScale = simulation
+    ? (Math.min(simulation.width / 1920, simulation.height / 1080)) * DISTANCE_SCALES[simulation.distance]
+    : null;
+
+  const currentKeys = layout.map(l => l.i);
+  const activeTemplate = TEMPLATES.find(t => t.id === activeTemplateId);
+
+  return (
+    <ScaleProvider simulatedScale={simulatedScale}>
+      <div
+        className="h-screen w-screen flex flex-col overflow-hidden relative"
+        style={{ background: '#e8eaf0' }}
+        onContextMenu={handleContextMenu}
+        onClick={closeMenu}
+      >
+        {/* Simulation overlay badge */}
+        {simulation && (
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 bg-violet-700 text-white rounded-full px-4 py-1.5 shadow-lg text-xs font-bold pointer-events-none">
+            <span>🖥 {simulation.label} · {simulation.width}×{simulation.height} · {simulation.distance}m uzaklık simülasyonu</span>
+          </div>
+        )}
+
+        {/* Context Menu */}
+        {contextMenu && (
+          <div
+            className="fixed z-50 bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden"
+            style={{
+              left: Math.min(contextMenu.x, window.innerWidth - 240),
+              top: Math.min(contextMenu.y, window.innerHeight - 220),
+              minWidth: 230,
+            }}
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 bg-slate-50 border-b border-slate-100">
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Pano Menüsü</p>
+            </div>
+            <div className="p-1">
+              <button
+                onClick={toggleFullscreen}
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition-colors text-left"
+              >
+                {isFullscreen
+                  ? <Minimize className="w-4 h-4 text-blue-500 flex-shrink-0" />
+                  : <Maximize className="w-4 h-4 text-blue-500 flex-shrink-0" />}
+                {isFullscreen ? 'Tam Ekrandan Çık' : 'Tam Ekran'}
+              </button>
+
+              <button
+                onClick={() => { setEditMode(m => !m); closeMenu(); }}
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition-colors text-left"
+              >
+                {editMode
+                  ? <Lock className="w-4 h-4 text-green-500 flex-shrink-0" />
+                  : <LayoutGrid className="w-4 h-4 text-violet-500 flex-shrink-0" />}
+                {editMode ? 'Düzenlemeyi Kilitle' : 'Düzeni Düzenle'}
+              </button>
+
+              {editMode && (
+                <>
+                  <button
+                    onClick={() => { setShowTemplatePanel(true); closeMenu(); }}
+                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition-colors text-left"
+                  >
+                    <LayoutTemplate className="w-4 h-4 text-orange-500 flex-shrink-0" />
+                    Hazır Şablon Seç
+                  </button>
+                  <button
+                    onClick={() => { setShowAddWidget(true); closeMenu(); }}
+                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition-colors text-left"
+                  >
+                    <PlusCircle className="w-4 h-4 text-blue-500 flex-shrink-0" />
+                    Widget Ekle
+                  </button>
+                </>
+              )}
+
+              <div className="h-px bg-slate-100 mx-2 my-1" />
+
+              <Link
+                to="/settings"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+                onClick={closeMenu}
+              >
+                <Settings className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                Ayarlar
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* Edit mode banner */}
+        {editMode && (
+          <div className="bg-blue-600 text-white text-center text-sm py-1.5 font-medium flex-shrink-0 flex items-center justify-center gap-3">
+            <LayoutGrid className="w-4 h-4" />
+            Düzenleme modu — sürükle, yeniden boyutlandır, widget kaldır (✕) veya ekle
+            {activeTemplate && (
+              <span className="bg-white/20 rounded px-2 py-0.5 text-xs">
+                {activeTemplate.icon} {activeTemplate.label}
+              </span>
+            )}
+            <button
+              onClick={() => setEditMode(false)}
+              className="ml-2 bg-white/20 hover:bg-white/30 rounded-lg px-3 py-0.5 text-xs font-semibold transition-colors"
+            >
+              Kilitle
+            </button>
+          </div>
+        )}
+
+
+
+        {/* Header */}
+        <PanoHeader settings={settings} />
+
+        {/* Main Grid */}
+        <div className="flex-1 overflow-hidden p-3">
+          <DraggableGrid
+            settings={settings}
+            dutyStaff={dutyStaff}
+            announcements={announcements}
+            slides={slides}
+            birthdays={birthdays}
+            videos={videos}
+            editMode={editMode}
+            layout={layout}
+            onLayoutChange={handleLayoutChange}
+            onRemoveWidget={removeWidget}
+          />
+        </div>
+
+        {/* Marquee */}
+        <MarqueeBar
+          text={settings?.marquee_text}
+          speed={settings?.marquee_speed}
+          bgColor={settings?.marquee_bg_color}
+          textColor={settings?.marquee_text_color}
+          paddingY={settings?.marquee_padding_y}
+        />
+      </div>
+
+      {/* Template Panel */}
+      {showTemplatePanel && (
+        <TemplatePanel
+          currentTemplateId={activeTemplateId}
+          onApply={applyTemplate}
+          onClose={() => setShowTemplatePanel(false)}
+        />
+      )}
+
+      {/* Add Widget Panel */}
+      {showAddWidget && (
+        <AddWidgetPanel
+          currentKeys={currentKeys}
+          onAdd={addWidget}
+          onClose={() => setShowAddWidget(false)}
+        />
+      )}
+    </ScaleProvider>
+  );
+}

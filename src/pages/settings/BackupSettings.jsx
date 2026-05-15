@@ -1,0 +1,255 @@
+import React, { useRef, useState } from 'react';
+import { base44 } from '@/api/base44Client';
+import { fetchAllPaged, chunkedBulkCreate } from '@/api/entities';
+import { useQueryClient } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Download, Upload, AlertTriangle, Database } from 'lucide-react';
+import { toast } from 'sonner';
+
+const ENTITY_MAP = {
+  SchoolSettings: 'school_settings',
+  Announcement: 'announcements',
+  DutyStaff: 'duty_staff',
+  Slide: 'slides',
+  SchoolBirthday: 'birthdays',
+  YouTube: 'youtube',
+  ClassSchedule: 'class_schedules',
+};
+
+const LOCAL_KEYS = ['pano_grid_layout_v4', 'pano_active_template'];
+
+const BACKUP_VERSION = 1;
+
+async function fetchAllForBackup(entityName) {
+  const entity = base44.entities[entityName];
+  if (!entity) return [];
+  try {
+    return await fetchAllPaged(entity);
+  } catch (err) {
+    console.warn(`fetchAllPaged ${entityName} fallback`, err);
+    try {
+      const page = await entity.list();
+      return Array.isArray(page) ? page : [];
+    } catch {
+      return [];
+    }
+  }
+}
+
+function stripServerFields(record) {
+  // Remove server-managed fields so import can recreate cleanly
+  const { id, created_date, updated_date, created_by, updated_by, ...rest } = record || {};
+  return rest;
+}
+
+export default function BackupSettings() {
+  const queryClient = useQueryClient();
+  const fileInputRef = useRef(null);
+  const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [progress, setProgress] = useState('');
+
+  const handleExport = async () => {
+    setExporting(true);
+    setProgress('Veriler hazırlanıyor...');
+    try {
+      const payload = {
+        version: BACKUP_VERSION,
+        exported_at: new Date().toISOString(),
+        app: 'pano_base44',
+        entities: {},
+        local: {},
+      };
+
+      for (const [entityName, key] of Object.entries(ENTITY_MAP)) {
+        setProgress(`Aktarılıyor: ${entityName}...`);
+        payload.entities[key] = await fetchAllForBackup(entityName);
+      }
+
+      for (const k of LOCAL_KEYS) {
+        const v = localStorage.getItem(k);
+        if (v !== null) payload.local[k] = v;
+      }
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      a.href = url;
+      a.download = `pano-yedek-${ts}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      const totalRows = Object.values(payload.entities).reduce((s, arr) => s + (arr?.length || 0), 0);
+      toast.success(`Yedek indirildi (${totalRows} kayıt)`);
+    } catch (err) {
+      console.error(err);
+      toast.error('Yedekleme başarısız');
+    } finally {
+      setExporting(false);
+      setProgress('');
+    }
+  };
+
+  const handleImport = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!confirm('Yedek dosyasını geri yüklemek istediğinizden emin misiniz? Mevcut veriler silinmez; yedekteki kayıtlar EKLENİR (kopya kayıt oluşabilir).')) {
+      e.target.value = '';
+      return;
+    }
+
+    setImporting(true);
+    setProgress('Dosya okunuyor...');
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+
+      if (!data || typeof data !== 'object' || !data.entities) {
+        toast.error('Geçersiz yedek dosyası');
+        return;
+      }
+      if (data.version && data.version > BACKUP_VERSION) {
+        toast.error(`Bu yedek daha yeni bir sürümden (${data.version}); içe aktarılamaz`);
+        return;
+      }
+
+      let totalCreated = 0;
+      let totalFailed = 0;
+
+      for (const [entityName, key] of Object.entries(ENTITY_MAP)) {
+        const rows = data.entities?.[key];
+        if (!Array.isArray(rows) || rows.length === 0) continue;
+        setProgress(`İçe aktarılıyor: ${entityName} (${rows.length})...`);
+        const entity = base44.entities[entityName];
+        if (!entity) { totalFailed += rows.length; continue; }
+
+        const cleaned = rows.map(stripServerFields);
+
+        if (typeof entity.bulkCreate === 'function') {
+          const { created, failedChunks } = await chunkedBulkCreate(entity, cleaned);
+          totalCreated += created;
+          if (failedChunks > 0) {
+            // Düşen parçaları tek tek dene
+            const lostCount = cleaned.length - created;
+            if (lostCount > 0) {
+              const start = created;
+              for (let i = start; i < cleaned.length; i += 1) {
+                try { await entity.create(cleaned[i]); totalCreated += 1; }
+                catch (err) { console.error(`${entityName} kaydı eklenemedi`, err); totalFailed += 1; }
+              }
+            }
+          }
+          continue;
+        }
+
+        for (const rec of cleaned) {
+          try {
+            await entity.create(rec);
+            totalCreated += 1;
+          } catch (err) {
+            console.error(`${entityName} kaydı eklenemedi`, err);
+            totalFailed += 1;
+          }
+        }
+      }
+
+      if (data.local && typeof data.local === 'object') {
+        for (const k of LOCAL_KEYS) {
+          if (typeof data.local[k] === 'string') {
+            try { localStorage.setItem(k, data.local[k]); } catch (err) { console.warn(err); }
+          }
+        }
+      }
+
+      // Invalidate everything so UI refreshes
+      queryClient.invalidateQueries();
+
+      if (totalFailed > 0) {
+        toast.success(`${totalCreated} kayıt geri yüklendi, ${totalFailed} kayıt başarısız`);
+      } else {
+        toast.success(`${totalCreated} kayıt geri yüklendi`);
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Geri yükleme başarısız: dosya okunamadı veya bozuk');
+    } finally {
+      setImporting(false);
+      setProgress('');
+      e.target.value = '';
+    }
+  };
+
+  const busy = exporting || importing;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-heading font-bold">Yedekleme</h2>
+        <p className="text-sm text-muted-foreground mt-1">Pano verilerinizi yedekleyin veya geri yükleyin</p>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Download className="w-5 h-5 text-primary" /> Yedek Al
+          </CardTitle>
+          <CardDescription>
+            Tüm pano verilerini (ayarlar, duyurular, nöbet, slayt, doğum günleri, YouTube, ders programı) ve yerel pano düzenini tek bir JSON dosyası olarak indirin.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button onClick={handleExport} disabled={busy}>
+            <Download className="w-4 h-4 mr-2" />
+            {exporting ? 'Yedekleniyor...' : 'Yedeği İndir (.json)'}
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Upload className="w-5 h-5 text-primary" /> Geri Yükle
+          </CardTitle>
+          <CardDescription>
+            Daha önce indirdiğiniz bir yedek dosyasını seçin; kayıtlar pano verilerinize eklenir.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
+            <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            <div>
+              <p className="font-medium">Dikkat</p>
+              <p>Geri yükleme mevcut verileri silmez; yedekteki kayıtlar EKLENİR. Aynı yedeği birden fazla kez yüklerseniz kopya kayıtlar oluşur. Önce mevcut verileri temizlemek isterseniz ilgili sekmelerden "Tümünü Sil" seçeneğini kullanın.</p>
+            </div>
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            onChange={handleImport}
+            className="hidden"
+          />
+          <Button
+            variant="outline"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={busy}
+          >
+            <Upload className="w-4 h-4 mr-2" />
+            {importing ? 'Geri Yükleniyor...' : 'Yedek Dosyası Seç'}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {busy && progress && (
+        <div className="flex items-center gap-3 rounded-lg border bg-card p-3 text-sm text-muted-foreground">
+          <Database className="w-4 h-4 animate-pulse text-primary" />
+          {progress}
+        </div>
+      )}
+    </div>
+  );
+}

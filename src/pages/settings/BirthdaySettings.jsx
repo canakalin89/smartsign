@@ -1,0 +1,428 @@
+import React, { useState } from 'react';
+import { base44 } from '@/api/base44Client';
+import { chunkedBulkCreate } from '@/api/entities';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Plus, Trash2, Upload, FileUp, Pencil, Check, X, CalendarArrowUp, Download } from 'lucide-react';
+import { toast } from 'sonner';
+import * as XLSX from 'xlsx';
+
+const roleLabels = { student: 'Öğrenci', teacher: 'Öğretmen', staff: 'Personel' };
+
+export default function BirthdaySettings() {
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState({ name: '', birth_date: '', role: 'student', class_name: '', photo_url: '' });
+  const [selected, setSelected] = useState([]);
+  const [editingId, setEditingId] = useState(null);
+  const [editForm, setEditForm] = useState({});
+
+  const toggleSelect = (id) => setSelected(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  const toggleAll = () => setSelected(selected.length === birthdays.length ? [] : birthdays.map(b => b.id));
+
+  const onMutationError = (err) => {
+    console.error(err);
+    toast.error('İşlem başarısız');
+  };
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (ids) => Promise.all(ids.map(id => base44.entities.SchoolBirthday.delete(id))),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['birthdays'] });
+      setSelected([]);
+      toast.success('Seçili kayıtlar silindi');
+    },
+    onError: onMutationError,
+  });
+
+  const { data: birthdays, isLoading } = useQuery({
+    queryKey: ['birthdays'],
+    queryFn: async () => {
+      let all = [];
+      let skip = 0;
+      const pageSize = 100;
+      while (true) {
+        const page = await base44.entities.SchoolBirthday.list('created_date', pageSize, skip);
+        all = [...all, ...page];
+        if (page.length < pageSize) break;
+        skip += pageSize;
+      }
+      return all;
+    },
+    initialData: [],
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data) => base44.entities.SchoolBirthday.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['birthdays'] });
+      setForm({ name: '', birth_date: '', role: 'student', class_name: '', photo_url: '' });
+      toast.success('Doğum günü eklendi');
+    },
+    onError: onMutationError,
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.SchoolBirthday.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['birthdays'] });
+      setEditingId(null);
+      toast.success('Güncellendi');
+    },
+    onError: onMutationError,
+  });
+
+  const shiftDatesMutation = useMutation({
+    mutationFn: async (direction) => {
+      let all = [];
+      let skip = 0;
+      const pageSize = 100;
+      while (true) {
+        const page = await base44.entities.SchoolBirthday.filter({}, 'created_date', pageSize, skip);
+        all = [...all, ...page];
+        if (page.length < pageSize) break;
+        skip += pageSize;
+      }
+      for (const b of all) {
+        if (!b.birth_date) continue;
+        const [y, m, d] = b.birth_date.split('-').map(Number);
+        if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) continue;
+        // Yerel saatte gün kaydır; getFullYear/getMonth/getDate yerel — toISOString kullanma (UTC kayması)
+        const next = new Date(y, m - 1, d + direction);
+        const newDate = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+        await base44.entities.SchoolBirthday.update(b.id, { birth_date: newDate });
+      }
+      return all.length;
+    },
+    onSuccess: (count, direction) => {
+      queryClient.invalidateQueries({ queryKey: ['birthdays'] });
+      const msg = direction === 1 ? 'ileri alındı' : 'geri alındı';
+      toast.success(`${count} kayıt 1 gün ${msg}`);
+    },
+    onError: onMutationError,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => base44.entities.SchoolBirthday.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['birthdays'] });
+      toast.success('Silindi');
+    },
+    onError: onMutationError,
+  });
+
+  const handlePhotoUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setForm(prev => ({ ...prev, photo_url: file_url }));
+    } catch (err) {
+      console.error(err);
+      toast.error('Fotoğraf yüklenemedi');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleAdd = () => {
+    if (!form.name || !form.birth_date) {
+      toast.error('Ad ve doğum tarihi zorunludur');
+      return;
+    }
+    createMutation.mutate(form);
+  };
+
+  const handleExcelUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    try {
+      const data = await file.arrayBuffer();
+      const workbook = XLSX.read(data, { type: 'array' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet);
+
+      if (rows.length === 0) {
+        toast.error('Excel dosyası boş');
+        return;
+      }
+
+      let skipped = 0;
+      const records = rows.reduce((acc, row) => {
+        const name = (row['Adı Soyadı'] ?? '').toString().trim();
+        const dateStr = (row['Doğum Tarihi'] ?? '').toString().trim();
+        if (!name || !dateStr) { skipped += 1; return acc; }
+        const parts = dateStr.split('.');
+        if (parts.length !== 3) { skipped += 1; return acc; }
+        const [day, month, year] = parts.map(Number);
+        if (!Number.isFinite(day) || !Number.isFinite(month) || !Number.isFinite(year)) {
+          skipped += 1;
+          return acc;
+        }
+        // Geçerli takvim tarihi mi (örn. 31.02.2008 → geçersiz)
+        if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1900 || year > 2100) {
+          skipped += 1;
+          return acc;
+        }
+        const probe = new Date(year, month - 1, day);
+        if (probe.getFullYear() !== year || probe.getMonth() !== month - 1 || probe.getDate() !== day) {
+          skipped += 1;
+          return acc;
+        }
+        // ISO format, timezone kaymasına karşı string concat (toISOString UTC'ye çevirir, kayma yapar)
+        const birthDate = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        acc.push({ name, birth_date: birthDate, role: 'student', class_name: '' });
+        return acc;
+      }, []);
+
+      if (records.length === 0) {
+        toast.error('Geçerli kayıt bulunamadı (tarih formatı: gg.aa.yyyy)');
+        return;
+      }
+
+      const { created, failedChunks } = await chunkedBulkCreate(base44.entities.SchoolBirthday, records);
+      queryClient.invalidateQueries({ queryKey: ['birthdays'] });
+      let msg = `${created} doğum günü yüklendi`;
+      if (skipped > 0) msg += `, ${skipped} satır atlandı (tarih formatı: gg.aa.yyyy)`;
+      if (failedChunks > 0) msg += `, ${failedChunks} grup sunucu hatası`;
+      if (failedChunks > 0) toast.error(msg); else toast.success(msg);
+      e.target.value = '';
+    } catch (error) {
+      toast.error('Excel dosyası yüklenemedi');
+      console.error(error);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-heading font-bold">Doğum Günleri</h2>
+        <p className="text-sm text-muted-foreground mt-1">Doğum günü kutlamalarını yönetin</p>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <CardTitle>Yeni Doğum Günü Ekle</CardTitle>
+            <div className="flex items-center gap-2">
+              <a
+                href="/ornek-ogrenci-dogum-gunleri.xlsx"
+                download
+                className="flex items-center gap-2 px-3 py-2 border rounded-lg hover:bg-muted transition-colors text-sm text-slate-600"
+                title="Örnek Excel şablonunu indir (Adı Soyadı, Doğum Tarihi — gg.aa.yyyy)"
+              >
+                <Download className="w-4 h-4" /> Örnek İndir
+              </a>
+              <label className="cursor-pointer">
+                <div className="flex items-center gap-2 px-3 py-2 border rounded-lg hover:bg-muted transition-colors text-sm">
+                  <FileUp className="w-4 h-4" /> Excel Yükle
+                </div>
+                <input type="file" accept=".xlsx,.xls" onChange={handleExcelUpload} className="hidden" />
+              </label>
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">
+            Excel sütunları: <span className="font-medium">Adı Soyadı</span> · <span className="font-medium">Doğum Tarihi</span> (gg.aa.yyyy)
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="flex gap-3 items-end flex-wrap">
+            <div className="flex-1 min-w-[160px] space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Ad Soyad</label>
+              <Input value={form.name} onChange={e => setForm(prev => ({ ...prev, name: e.target.value }))} placeholder="Ad Soyad" />
+            </div>
+            <div className="w-40 space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Doğum Tarihi</label>
+              <Input type="date" value={form.birth_date} onChange={e => setForm(prev => ({ ...prev, birth_date: e.target.value }))} />
+            </div>
+            <div className="w-32 space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Tür</label>
+              <Select value={form.role} onValueChange={val => setForm(prev => ({ ...prev, role: val }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="student">Öğrenci</SelectItem>
+                  <SelectItem value="teacher">Öğretmen</SelectItem>
+                  <SelectItem value="staff">Personel</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="w-24 space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Sınıf</label>
+              <Input value={form.class_name} onChange={e => setForm(prev => ({ ...prev, class_name: e.target.value }))} placeholder="9-A" />
+            </div>
+            <label className="cursor-pointer">
+              <div className="flex items-center gap-1 px-3 py-2 border rounded-lg hover:bg-muted transition-colors text-sm h-9">
+                <Upload className="w-3.5 h-3.5" /> Foto
+              </div>
+              <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+            </label>
+            <Button onClick={handleAdd} disabled={createMutation.isPending}>
+              <Plus className="w-4 h-4 mr-1" /> Ekle
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <CardTitle>Kayıtlı Doğum Günleri ({birthdays.length})</CardTitle>
+            <div className="flex gap-2">
+              {selected.length > 0 && (
+                <Button variant="destructive" size="sm" onClick={() => bulkDeleteMutation.mutate(selected)} disabled={bulkDeleteMutation.isPending}>
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  {selected.length} Kaydı Sil
+                </Button>
+              )}
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => {
+                  if (confirm('TÜM doğum günlerini silmek istediğinizden emin misiniz?')) {
+                    bulkDeleteMutation.mutate(birthdays.map(b => b.id));
+                  }
+                }}
+                disabled={bulkDeleteMutation.isPending}
+              >
+                <Trash2 className="w-4 h-4 mr-2" />
+                Tümünü Sil
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  if (confirm('Tüm doğum günlerini 1 gün geri almak istediğinizden emin misiniz?')) {
+                    shiftDatesMutation.mutate(-1);
+                  }
+                }}
+                disabled={shiftDatesMutation.isPending}
+              >
+                <CalendarArrowUp className="w-4 h-4 mr-2 rotate-180" />
+                {shiftDatesMutation.isPending ? 'Güncelleniyor...' : 'Tarihleri 1 Gün Geri Al'}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  if (confirm('Tüm doğum günlerini 1 gün ileri almak istediğinizden emin misiniz?')) {
+                    shiftDatesMutation.mutate(1);
+                  }
+                }}
+                disabled={shiftDatesMutation.isPending}
+              >
+                <CalendarArrowUp className="w-4 h-4 mr-2" />
+                {shiftDatesMutation.isPending ? 'Güncelleniyor...' : 'Tarihleri 1 Gün İlerlet'}
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {birthdays.length === 0 ? (
+            <p className="text-center text-muted-foreground py-8">Henüz kayıt yok</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-10">
+                    <input
+                      type="checkbox"
+                      checked={selected.length === birthdays.length && birthdays.length > 0}
+                      onChange={toggleAll}
+                      className="cursor-pointer"
+                    />
+                  </TableHead>
+                  <TableHead>Ad Soyad</TableHead>
+                  <TableHead>Doğum Tarihi</TableHead>
+                  <TableHead>Tür</TableHead>
+                  <TableHead>Sınıf</TableHead>
+                  <TableHead className="w-12"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {birthdays.map(b => (
+                  <TableRow key={b.id} className={selected.includes(b.id) ? 'bg-muted/50' : ''}>
+                    <TableCell>
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(b.id)}
+                        onChange={() => toggleSelect(b.id)}
+                        className="cursor-pointer"
+                      />
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {editingId === b.id ? (
+                        <Input
+                          value={editForm.name || ''}
+                          onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))}
+                          className="h-7 text-sm"
+                          autoFocus
+                        />
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          {b.photo_url && <img src={b.photo_url} alt={b.name || ''} className="w-7 h-7 rounded-full object-cover" />}
+                          {b.name}
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {editingId === b.id ? (
+                        <Input
+                          type="date"
+                          value={editForm.birth_date || ''}
+                          onChange={e => setEditForm(f => ({ ...f, birth_date: e.target.value }))}
+                          className="h-7 text-sm w-36"
+                        />
+                      ) : (
+                        b.birth_date ? b.birth_date.split('-').reverse().join('.') : '-'
+                      )}
+                    </TableCell>
+                    <TableCell>{roleLabels[b.role] || b.role}</TableCell>
+                    <TableCell>
+                      {editingId === b.id ? (
+                        <Input
+                          value={editForm.class_name || ''}
+                          onChange={e => setEditForm(f => ({ ...f, class_name: e.target.value }))}
+                          className="h-7 text-sm w-20"
+                          placeholder="9-A"
+                        />
+                      ) : (
+                        b.class_name || '-'
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-1">
+                        {editingId === b.id ? (
+                          <>
+                            <Button variant="ghost" size="icon" onClick={() => updateMutation.mutate({ id: b.id, data: editForm })}>
+                              <Check className="w-4 h-4 text-green-600" />
+                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => setEditingId(null)}>
+                              <X className="w-4 h-4 text-slate-400" />
+                            </Button>
+                          </>
+                        ) : (
+                          <>
+                            <Button variant="ghost" size="icon" onClick={() => { setEditingId(b.id); setEditForm({ name: b.name, birth_date: b.birth_date, class_name: b.class_name }); }}>
+                              <Pencil className="w-4 h-4 text-slate-500" />
+                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(b.id)}>
+                              <Trash2 className="w-4 h-4 text-destructive" />
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -1,0 +1,108 @@
+import React, { useState, useEffect } from 'react';
+import { GraduationCap, Droplets, Wind } from 'lucide-react';
+import { useScale } from '@/hooks/useScale.jsx';
+import { useWeather, getWeatherInfo, WEATHER_THEMES } from '@/hooks/useWeather.jsx';
+
+export default function PanoHeader({ settings }) {
+  const { px } = useScale();
+  const [now, setNow] = useState(new Date());
+  const { weather, cityName } = useWeather(settings);
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const timeStr = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const dateStr = now.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  const weatherInfo = weather ? getWeatherInfo(weather.weather_code) : null;
+  const theme = weatherInfo ? WEATHER_THEMES[weatherInfo.theme] : null;
+  const isRainy = weatherInfo && ['rainy', 'stormy'].includes(weatherInfo.theme);
+  const isSnowy = weatherInfo && weatherInfo.theme === 'snowy';
+
+  return (
+    <div
+      className={`relative flex items-center flex-shrink-0 transition-all duration-1000 ${theme?.animClass || ''}`}
+      style={{
+        background: theme?.bg || '#ffffff',
+        borderBottom: `2px solid ${theme?.border || '#d0d5dd'}`,
+        padding: `${px(12)} ${px(32)}`,
+        gap: px(20),
+      }}
+    >
+      {isRainy && (
+        <div className="weather-rain-overlay">
+          {Array.from({ length: 15 }).map((_, i) => <span key={i} />)}
+        </div>
+      )}
+      {isSnowy && (
+        <div className="weather-snow-overlay">
+          {Array.from({ length: 15 }).map((_, i) => <span key={i} />)}
+        </div>
+      )}
+      {/* Logo */}
+      {settings?.logo_url ? (
+        <img
+          src={settings.logo_url}
+          alt="Logo"
+          style={{ height: px(96), width: px(96), borderRadius: px(12) }}
+          className="object-cover border border-white/60 flex-shrink-0 shadow-sm"
+        />
+      ) : (
+        <div
+          className="bg-white/50 flex items-center justify-center border border-white/60 flex-shrink-0"
+          style={{ height: px(96), width: px(96), borderRadius: px(12) }}
+        >
+          <GraduationCap style={{ width: px(52), height: px(52) }} className="text-slate-500" />
+        </div>
+      )}
+
+      {/* School name */}
+      <div className="flex flex-col justify-center flex-1">
+        <h1 className="font-heading font-bold tracking-tight leading-tight"
+          style={{ fontSize: px(32), color: theme?.text || '#1e293b' }}>
+          {settings?.school_name || 'Dijital Bilgi Panosu'}
+        </h1>
+        {settings?.header_subtitle && (
+          <p className="font-medium leading-tight" style={{ fontSize: px(16), marginTop: px(4), color: theme?.text ? theme.text + 'aa' : '#64748b' }}>
+            {settings.header_subtitle}
+          </p>
+        )}
+      </div>
+
+      {/* Weather */}
+      {weather && weatherInfo && (
+        <div className="flex flex-col items-center justify-center flex-shrink-0 bg-white/40 rounded-xl"
+          style={{ padding: `${px(8)} ${px(16)}`, gap: px(2) }}>
+          <div className="flex items-center" style={{ gap: px(8) }}>
+            <span style={{ fontSize: px(28) }}>{weatherInfo.emoji}</span>
+            <span className="font-mono font-black leading-none" style={{ fontSize: px(32), color: theme?.text || '#1e293b' }}>
+              {Math.round(weather.temperature_2m)}°
+            </span>
+          </div>
+          <p className="font-semibold text-center" style={{ fontSize: px(11), color: theme?.text || '#64748b' }}>{cityName}</p>
+          <p className="text-center" style={{ fontSize: px(10), color: theme?.text ? theme.text + 'aa' : '#94a3b8' }}>{weatherInfo.label}</p>
+          <div className="flex items-center justify-center" style={{ gap: px(10) }}>
+            <span className="flex items-center font-mono" style={{ gap: px(3), fontSize: px(10), color: theme?.text || '#64748b' }}>
+              <Droplets style={{ width: px(11), height: px(11) }} />
+              {weather.relative_humidity_2m}%
+            </span>
+            <span className="flex items-center font-mono" style={{ gap: px(3), fontSize: px(10), color: theme?.text || '#64748b' }}>
+              <Wind style={{ width: px(11), height: px(11) }} />
+              {Math.round(weather.wind_speed_10m)} km/s
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Clock */}
+      <div className="flex flex-col items-end justify-center flex-shrink-0">
+        <p className="font-mono font-black tabular-nums leading-none"
+          style={{ fontSize: px(36), color: theme?.text || '#1e293b' }}>{timeStr}</p>
+        <p className="font-medium leading-none capitalize"
+          style={{ fontSize: px(13), marginTop: px(4), color: theme?.text ? theme.text + 'aa' : '#94a3b8' }}>{dateStr}</p>
+      </div>
+    </div>
+  );
+}

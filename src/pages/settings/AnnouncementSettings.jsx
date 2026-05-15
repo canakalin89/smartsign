@@ -1,0 +1,143 @@
+import React, { useState } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Trash2, Pencil, X, Save } from 'lucide-react';
+import { toast } from 'sonner';
+
+export default function AnnouncementSettings() {
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState({ content: '', is_active: true });
+
+  const { data: announcements, isLoading } = useQuery({
+    queryKey: ['announcements'],
+    queryFn: () => base44.entities.Announcement.list('-created_date'),
+    initialData: [],
+  });
+
+  const onMutationError = (err) => {
+    console.error(err);
+    toast.error('İşlem başarısız');
+  };
+
+  const createMutation = useMutation({
+    mutationFn: (data) => base44.entities.Announcement.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['announcements'] });
+      resetForm();
+      toast.success('Duyuru eklendi');
+    },
+    onError: onMutationError,
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.Announcement.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['announcements'] });
+      resetForm();
+      toast.success('Duyuru güncellendi');
+    },
+    onError: onMutationError,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => base44.entities.Announcement.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['announcements'] });
+      toast.success('Duyuru silindi');
+    },
+    onError: onMutationError,
+  });
+
+  const resetForm = () => {
+    setForm({ content: '', is_active: true });
+    setEditing(null);
+  };
+
+  const handleSave = () => {
+    if (!form.content) {
+      toast.error('İçerik zorunludur');
+      return;
+    }
+    const data = { ...form, title: 'Duyuru' };
+    if (editing) {
+      updateMutation.mutate({ id: editing, data });
+    } else {
+      createMutation.mutate(data);
+    }
+  };
+
+  const startEdit = (ann) => {
+    setForm({ content: ann.content, is_active: ann.is_active });
+    setEditing(ann.id);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-heading font-bold">Duyurular</h2>
+        <p className="text-sm text-muted-foreground mt-1">Panoda gösterilecek duyuruları yönetin</p>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{editing ? 'Duyuru Düzenle' : 'Yeni Duyuru'}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Textarea
+              value={form.content}
+              onChange={e => {
+                const content = e.target.value.slice(0, 255);
+                setForm(prev => ({ ...prev, content }));
+              }}
+              placeholder="Duyuru yazısı (Max 255 karakter)"
+              rows={5}
+              maxLength={255}
+            />
+            <p className="text-xs text-muted-foreground text-right">{form.content.length}/255</p>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <Switch
+                checked={form.is_active}
+                onCheckedChange={val => setForm(prev => ({ ...prev, is_active: val }))}
+              />
+              <label className="text-xs font-medium">Aktif</label>
+            </div>
+            <div className="ml-auto flex gap-2">
+              {editing && (
+                <Button variant="outline" onClick={resetForm}><X className="w-4 h-4 mr-1" /> İptal</Button>
+              )}
+              <Button onClick={handleSave}>
+                <Save className="w-4 h-4 mr-1" /> {editing ? 'Güncelle' : 'Ekle'}
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="space-y-3">
+        {announcements.map(ann => (
+          <Card key={ann.id} className={`transition-all ${!ann.is_active ? 'opacity-50' : ''}`}>
+            <CardContent className="py-4 flex items-start gap-4">
+              <div className="flex-1">
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{ann.content}</p>
+                {!ann.is_active && <Badge variant="secondary" className="mt-2">Pasif</Badge>}
+              </div>
+              <div className="flex gap-1 flex-shrink-0">
+                <Button variant="ghost" size="icon" onClick={() => startEdit(ann)}><Pencil className="w-4 h-4" /></Button>
+                <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(ann.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}

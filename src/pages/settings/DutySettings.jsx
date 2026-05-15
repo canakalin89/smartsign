@@ -1,0 +1,270 @@
+import React, { useState } from 'react';
+import { base44 } from '@/api/base44Client';
+import { chunkedBulkCreate } from '@/api/entities';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Plus, Trash2, FileUp, Download } from 'lucide-react';
+import { toast } from 'sonner';
+import * as XLSX from 'xlsx';
+
+export default function DutySettings() {
+  const queryClient = useQueryClient();
+  const [newEntry, setNewEntry] = useState({ area: '', teacher_name: '', date: '' });
+  const [filterDate, setFilterDate] = useState('');
+  const [selected, setSelected] = useState([]);
+
+  const toggleSelect = (id) => setSelected(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  const toggleAll = () => setSelected(selected.length === filtered.length ? [] : filtered.map(d => d.id));
+
+  const { data: dutyStaff, isLoading } = useQuery({
+    queryKey: ['dutyStaff'],
+    queryFn: () => base44.entities.DutyStaff.list(),
+    initialData: [],
+  });
+
+  const onMutationError = (err) => {
+    console.error(err);
+    toast.error('İşlem başarısız');
+  };
+
+  const createMutation = useMutation({
+    mutationFn: (data) => base44.entities.DutyStaff.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dutyStaff'] });
+      setNewEntry({ area: '', teacher_name: '', date: '' });
+      toast.success('Nöbet eklendi');
+    },
+    onError: onMutationError,
+  });
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (ids) => Promise.all(ids.map(id => base44.entities.DutyStaff.delete(id))),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dutyStaff'] });
+      setSelected([]);
+      toast.success('Seçili nöbetler silindi');
+    },
+    onError: onMutationError,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => base44.entities.DutyStaff.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dutyStaff'] });
+      toast.success('Nöbet silindi');
+    },
+    onError: onMutationError,
+  });
+
+  const handleAdd = () => {
+    if (!newEntry.area || !newEntry.teacher_name || !newEntry.date) {
+      toast.error('Lütfen tüm alanları doldurun');
+      return;
+    }
+    createMutation.mutate(newEntry);
+  };
+
+  const handleExcelUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    try {
+      const data = await file.arrayBuffer();
+      const workbook = XLSX.read(data, { type: 'array' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet);
+
+      if (rows.length === 0) {
+        toast.error('Excel dosyası boş');
+        return;
+      }
+
+      let skipped = 0;
+      const records = rows.reduce((acc, row) => {
+        const area = (row['Nöbet Yeri'] ?? '').toString().trim();
+        const teacherName = (row['Öğretmen Adı'] ?? '').toString().trim();
+        const dateStr = (row['Gün'] ?? '').toString().trim();
+        if (!area || !teacherName || !dateStr) { skipped += 1; return acc; }
+        const parts = dateStr.split('.');
+        if (parts.length !== 3) { skipped += 1; return acc; }
+        const [day, month, year] = parts.map(Number);
+        if (!Number.isFinite(day) || !Number.isFinite(month) || !Number.isFinite(year)) {
+          skipped += 1;
+          return acc;
+        }
+        if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1900 || year > 2100) {
+          skipped += 1;
+          return acc;
+        }
+        const probe = new Date(year, month - 1, day);
+        if (probe.getFullYear() !== year || probe.getMonth() !== month - 1 || probe.getDate() !== day) {
+          skipped += 1;
+          return acc;
+        }
+        const isoDate = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        acc.push({ area, teacher_name: teacherName, date: isoDate });
+        return acc;
+      }, []);
+
+      if (records.length === 0) {
+        toast.error('Geçerli kayıt bulunamadı (tarih formatı: gg.aa.yyyy)');
+        return;
+      }
+
+      const { created, failedChunks } = await chunkedBulkCreate(base44.entities.DutyStaff, records);
+      queryClient.invalidateQueries({ queryKey: ['dutyStaff'] });
+      let msg = `${created} nöbet yüklendi`;
+      if (skipped > 0) msg += `, ${skipped} satır atlandı (tarih formatı: gg.aa.yyyy)`;
+      if (failedChunks > 0) msg += `, ${failedChunks} grup sunucu hatası`;
+      if (failedChunks > 0) toast.error(msg); else toast.success(msg);
+      e.target.value = '';
+    } catch (error) {
+      toast.error('Excel dosyası yüklenemedi');
+      console.error(error);
+    }
+  };
+
+  const filtered = filterDate === '' ? dutyStaff : dutyStaff.filter(d => d.date === filterDate);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-heading font-bold">Nöbet Programı</h2>
+        <p className="text-sm text-muted-foreground mt-1">Nöbetçi öğretmen bilgilerini yönetin</p>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <CardTitle>Yeni Nöbet Ekle</CardTitle>
+            <div className="flex items-center gap-2">
+              <a
+                href="/ornek-ogretmen-nobet.xlsx"
+                download
+                className="flex items-center gap-2 px-3 py-2 border rounded-lg hover:bg-muted transition-colors text-sm text-slate-600"
+                title="Örnek Excel şablonunu indir (Gün, Nöbet Yeri, Öğretmen Adı)"
+              >
+                <Download className="w-4 h-4" /> Örnek İndir
+              </a>
+              <label className="cursor-pointer">
+                <div className="flex items-center gap-2 px-3 py-2 border rounded-lg hover:bg-muted transition-colors text-sm">
+                  <FileUp className="w-4 h-4" /> Excel Yükle
+                </div>
+                <input type="file" accept=".xlsx,.xls" onChange={handleExcelUpload} className="hidden" />
+              </label>
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">
+            Excel sütunları: <span className="font-medium">Gün</span> (gg.aa.yyyy) · <span className="font-medium">Nöbet Yeri</span> · <span className="font-medium">Öğretmen Adı</span>
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="flex gap-3 items-end">
+            <div className="flex-1 space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Nöbet Alanı</label>
+              <Input
+                value={newEntry.area}
+                onChange={e => setNewEntry(prev => ({ ...prev, area: e.target.value }))}
+                placeholder="Örn: Bahçe, 1. Kat"
+              />
+            </div>
+            <div className="flex-1 space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Öğretmen Adı</label>
+              <Input
+                value={newEntry.teacher_name}
+                onChange={e => setNewEntry(prev => ({ ...prev, teacher_name: e.target.value }))}
+                placeholder="Ad Soyad"
+              />
+            </div>
+            <div className="w-44 space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Tarih</label>
+              <Input
+                type="date"
+                value={newEntry.date}
+                onChange={e => setNewEntry(prev => ({ ...prev, date: e.target.value }))}
+              />
+            </div>
+            <Button onClick={handleAdd} disabled={createMutation.isPending}>
+              <Plus className="w-4 h-4 mr-1" /> Ekle
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle>Nöbet Listesi</CardTitle>
+            <div className="flex items-center gap-3">
+              <Input
+                type="date"
+                value={filterDate}
+                onChange={e => setFilterDate(e.target.value)}
+                className="w-40"
+              />
+              {selected.length > 0 && (
+                <Button variant="destructive" size="sm" onClick={() => bulkDeleteMutation.mutate(selected)} disabled={bulkDeleteMutation.isPending}>
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  {selected.length} Sil
+                </Button>
+              )}
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="flex justify-center py-8"><div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></div>
+          ) : filtered.length === 0 ? (
+            <p className="text-center text-muted-foreground py-8">Henüz nöbet kaydı yok</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-10">
+                    <input
+                      type="checkbox"
+                      checked={selected.length === filtered.length && filtered.length > 0}
+                      onChange={toggleAll}
+                      className="cursor-pointer"
+                    />
+                  </TableHead>
+                  <TableHead>Tarih</TableHead>
+                  <TableHead>Nöbet Alanı</TableHead>
+                  <TableHead>Öğretmen</TableHead>
+                  <TableHead className="w-12"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map(staff => (
+                  <TableRow key={staff.id} className={selected.includes(staff.id) ? 'bg-muted/50' : ''}>
+                    <TableCell>
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(staff.id)}
+                        onChange={() => toggleSelect(staff.id)}
+                        className="cursor-pointer"
+                      />
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {new Date(staff.date + 'T00:00:00').toLocaleDateString('tr-TR', { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'long' })}
+                    </TableCell>
+                    <TableCell>{staff.area}</TableCell>
+                    <TableCell>{staff.teacher_name}</TableCell>
+                    <TableCell>
+                      <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(staff.id)}>
+                        <Trash2 className="w-4 h-4 text-destructive" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -1,0 +1,41 @@
+{
+  "name": "ClassSchedule",
+  "type": "object",
+  "properties": {
+    "class_name": {
+      "type": "string",
+      "description": "S\u0131n\u0131f ad\u0131 (\u00f6rn: 9-A)"
+    },
+    "day_of_week": {
+      "type": "string",
+      "enum": [
+        "Pazartesi",
+        "Sal\u0131",
+        "\u00c7ar\u015famba",
+        "Per\u015fembe",
+        "Cuma",
+        "Cumartesi"
+      ],
+      "description": "G\u00fcn"
+    },
+    "lessons": {
+      "type": "array",
+      "description": "Ders listesi (s\u0131ras\u0131yla)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "lesson_number": {
+            "type": "number"
+          },
+          "subject": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "class_name",
+    "day_of_week"
+  ]
+}

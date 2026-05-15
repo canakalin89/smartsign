@@ -1,0 +1,42 @@
+{
+  "name": "YouTube",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Video/Playlist ba\u015fl\u0131\u011f\u0131"
+    },
+    "url": {
+      "type": "string",
+      "description": "YouTube URL (video, canl\u0131 yay\u0131n veya playlist)"
+    },
+    "autoplay": {
+      "type": "boolean",
+      "default": true,
+      "description": "Otomatik oynatma"
+    },
+    "muted": {
+      "type": "boolean",
+      "default": true,
+      "description": "Sessize a\u00e7"
+    },
+    "is_widget": {
+      "type": "boolean",
+      "default": false,
+      "description": "Panoda widget olarak g\u00f6ster"
+    },
+    "order": {
+      "type": "number",
+      "default": 0,
+      "description": "S\u0131ralama"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Aktif mi"
+    }
+  },
+  "required": [
+    "url"
+  ]
+}
