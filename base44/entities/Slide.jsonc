@@ -8,7 +8,13 @@
     },
     "image_url": {
       "type": "string",
-      "description": "G\u00f6rsel URL"
+      "description": "Medya URL (g\u00f6rsel veya video)"
+    },
+    "media_type": {
+      "type": "string",
+      "enum": ["image", "video"],
+      "default": "image",
+      "description": "Medya tipi: image veya video"
     },
     "fit_mode": {
       "type": "string",

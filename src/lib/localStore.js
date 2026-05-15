@@ -1,30 +1,60 @@
-const STORAGE_PREFIX = 'pano_';
+const DB_NAME = 'pano_db';
+const DB_VERSION = 1;
+const STORE_NAME = 'entities';
 
 function getKey(entityName) {
-  return `${STORAGE_PREFIX}${entityName.toLowerCase()}`;
+  return `pano_${entityName.toLowerCase()}`;
 }
 
-function load(entityName) {
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => resolve(request.result);
+    request.onupgradeneeded = (event) => {
+      const db = event.target.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME);
+      }
+    };
+  });
+}
+
+async function load(entityName) {
   try {
-    const raw = localStorage.getItem(getKey(entityName));
-    const val = raw ? JSON.parse(raw) : [];
-    console.log('[localStore] load', entityName, val.length, 'records');
-    return Promise.resolve(val);
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const request = store.get(getKey(entityName));
+      request.onsuccess = () => {
+        const val = request.result || [];
+        console.log('[localStore] load', entityName, val.length, 'records');
+        resolve(val);
+      };
+      request.onerror = () => reject(request.error);
+    });
   } catch (err) {
     console.error('[localStore] load error', entityName, err);
-    return Promise.resolve([]);
+    return [];
   }
 }
 
-function save(entityName, records) {
+async function save(entityName, records) {
   try {
-    localStorage.setItem(getKey(entityName), JSON.stringify(records));
+    const db = await openDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const request = store.put(records, getKey(entityName));
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    });
     console.log('[localStore] save', entityName, records.length, 'records');
   } catch (err) {
     console.error('[localStore] save error', entityName, err);
     throw err;
   }
-  return Promise.resolve();
 }
 
 function generateId() {

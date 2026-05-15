@@ -6,8 +6,19 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Upload, Trash2, Image as ImageIcon } from 'lucide-react';
+import { Upload, Trash2, Image as ImageIcon, FolderOpen } from 'lucide-react';
 import { toast } from 'sonner';
+import { localUploadFile } from '@/lib/localUpload';
+
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
+const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime', 'video/ogg'];
+const ALLOWED_TYPES = [...IMAGE_TYPES, ...VIDEO_TYPES];
+
+function getMediaType(fileType) {
+  if (IMAGE_TYPES.includes(fileType)) return 'image';
+  if (VIDEO_TYPES.includes(fileType)) return 'video';
+  return 'image';
+}
 
 export default function SlideSettings() {
   const queryClient = useQueryClient();
@@ -48,27 +59,10 @@ export default function SlideSettings() {
     onError: onMutationError,
   });
 
-  const handleUpload = async (e) => {
-    const files = Array.from(e.target.files);
-    if (files.length === 0) return;
-
-    const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
-    const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-
-    for (const file of files) {
-      if (file.size > MAX_FILE_SIZE) {
-        toast.error(`${file.name}: Dosya 10MB'den büyük olamaz`);
-        continue;
-      }
-      if (!ALLOWED_TYPES.includes(file.type)) {
-        toast.error(`${file.name}: Sadece PNG, JPG, GIF, WebP desteklenir`);
-        continue;
-      }
-    }
-
-    const validFiles = files.filter(f => f.size <= MAX_FILE_SIZE && ALLOWED_TYPES.includes(f.type));
+  const processFiles = async (files) => {
+    const validFiles = files.filter(f => ALLOWED_TYPES.includes(f.type));
     if (validFiles.length === 0) {
-      e.target.value = '';
+      toast.error('Desteklenmeyen dosya formatı');
       return;
     }
 
@@ -76,10 +70,11 @@ export default function SlideSettings() {
     let failed = 0;
     for (const file of validFiles) {
       try {
-        const { file_url } = await base44.integrations.Core.UploadFile({ file });
+        const { file_url } = await localUploadFile({ file });
         await createMutation.mutateAsync({
           title: file.name.split('.')[0],
           image_url: file_url,
+          media_type: getMediaType(file.type),
           fit_mode: 'cover',
           order: slides.length,
           is_active: true,
@@ -93,22 +88,56 @@ export default function SlideSettings() {
     if (failed > 0) {
       toast.error(`${failed} dosya yüklenemedi`);
     }
+  };
+
+  const handleUpload = async (e) => {
+    const files = Array.from(e.target.files);
+    if (files.length === 0) return;
+    await processFiles(files);
     e.target.value = '';
+  };
+
+  const handleFolderSelect = async () => {
+    try {
+      if (!window.showDirectoryPicker) {
+        toast.error('Tarayıcınız klasör seçimini desteklemiyor (Chrome/Edge önerilir)');
+        return;
+      }
+      const dirHandle = await window.showDirectoryPicker();
+      const files = [];
+      for await (const entry of dirHandle.values()) {
+        if (entry.kind === 'file') {
+          const file = await entry.getFile();
+          if (ALLOWED_TYPES.includes(file.type)) {
+            files.push(file);
+          }
+        }
+      }
+      if (files.length === 0) {
+        toast.error('Klasörde desteklenen dosya bulunamadı');
+        return;
+      }
+      await processFiles(files);
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      console.error(err);
+      toast.error('Klasör seçilemedi');
+    }
   };
 
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-heading font-bold">Slayt Alanı</h2>
-        <p className="text-sm text-muted-foreground mt-1">Panoda gösterilecek görselleri yönetin</p>
+        <p className="text-sm text-muted-foreground mt-1">Panoda gösterilecek görselleri ve videoları yönetin</p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Görsel Ekle</CardTitle>
-          <CardDescription>Birden fazla görsel aynı anda yükleyebilirsiniz</CardDescription>
+          <CardTitle>Medya Ekle</CardTitle>
+          <CardDescription>Görsel veya video yükleyin, veya bilgisayardaki bir klasörden seçin</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-3">
           <label className="cursor-pointer">
             <div className="border-2 border-dashed rounded-xl p-8 text-center hover:bg-muted/50 transition-colors">
               {uploading ? (
@@ -119,13 +148,22 @@ export default function SlideSettings() {
               ) : (
                 <div className="flex flex-col items-center gap-2">
                   <Upload className="w-10 h-10 text-muted-foreground" />
-                  <p className="text-sm font-medium">Görselleri sürükleyin veya tıklayın</p>
-                  <p className="text-xs text-muted-foreground">PNG, JPG, GIF, WebP (Maksimum 10MB)</p>
+                  <p className="text-sm font-medium">Dosyaları sürükleyin veya tıklayın</p>
+                  <p className="text-xs text-muted-foreground">PNG, JPG, GIF, WebP, MP4, WebM</p>
                 </div>
               )}
             </div>
-            <input type="file" accept="image/*" multiple onChange={handleUpload} className="hidden" />
+            <input type="file" accept="image/*,video/*" multiple onChange={handleUpload} className="hidden" />
           </label>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span className="flex-1 h-px bg-border" />
+            veya
+            <span className="flex-1 h-px bg-border" />
+          </div>
+          <Button variant="outline" className="w-full" onClick={handleFolderSelect} disabled={uploading}>
+            <FolderOpen className="w-4 h-4 mr-2" />
+            Klasörden Seç
+          </Button>
         </CardContent>
       </Card>
 
@@ -134,7 +172,11 @@ export default function SlideSettings() {
           <Card key={slide.id} className="overflow-hidden group">
             <div className="aspect-video relative bg-muted">
               {slide.image_url ? (
-                <img src={slide.image_url} alt={slide.title} className="w-full h-full object-cover" />
+                slide.media_type === 'video' ? (
+                  <video src={slide.image_url} className="w-full h-full object-cover" muted />
+                ) : (
+                  <img src={slide.image_url} alt={slide.title} className="w-full h-full object-cover" />
+                )
               ) : (
                 <div className="flex items-center justify-center h-full">
                   <ImageIcon className="w-8 h-8 text-muted-foreground" />
@@ -145,6 +187,11 @@ export default function SlideSettings() {
                   <Trash2 className="w-4 h-4 mr-1" /> Sil
                 </Button>
               </div>
+              {slide.media_type === 'video' && (
+                <div className="absolute top-2 left-2 bg-black/70 text-white text-xs px-2 py-0.5 rounded">
+                  VIDEO
+                </div>
+              )}
             </div>
             <CardContent className="p-3 space-y-2">
               <Input

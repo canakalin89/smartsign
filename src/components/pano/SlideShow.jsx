@@ -30,24 +30,43 @@ export default function SlideShow({ slides, interval = 5 }) {
     center: 'object-none',
   };
 
+  const currentSlide = activeSlides[currentIndex];
+  const isVideo = currentSlide?.media_type === 'video';
+
   return (
     <div className="w-full h-full relative overflow-hidden bg-slate-900">
       <AnimatePresence mode="wait">
-        <motion.img
-          key={currentIndex}
-          src={activeSlides[currentIndex]?.image_url}
-          alt={activeSlides[currentIndex]?.title || 'Slayt'}
-          initial={{ opacity: 0, scale: 1.04 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.97 }}
-          transition={{ duration: 0.7 }}
-          className={`absolute inset-0 w-full h-full ${fitModeClasses[activeSlides[currentIndex]?.fit_mode || 'cover']}`}
-        />
+        {isVideo ? (
+          <motion.video
+            key={currentIndex}
+            src={currentSlide.image_url}
+            autoPlay
+            muted
+            loop
+            playsInline
+            initial={{ opacity: 0, scale: 1.04 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.97 }}
+            transition={{ duration: 0.7 }}
+            className={`absolute inset-0 w-full h-full ${fitModeClasses[currentSlide?.fit_mode || 'cover']}`}
+          />
+        ) : (
+          <motion.img
+            key={currentIndex}
+            src={currentSlide?.image_url}
+            alt={currentSlide?.title || 'Slayt'}
+            initial={{ opacity: 0, scale: 1.04 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.97 }}
+            transition={{ duration: 0.7 }}
+            className={`absolute inset-0 w-full h-full ${fitModeClasses[currentSlide?.fit_mode || 'cover']}`}
+          />
+        )}
       </AnimatePresence>
 
-      {activeSlides[currentIndex]?.title && (
+      {currentSlide?.title && (
         <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent z-10" style={{ padding: `${px(32)} ${px(20)} ${px(16)}` }}>
-          <p className="text-white font-bold" style={{ fontSize: px(20) }}>{activeSlides[currentIndex].title}</p>
+          <p className="text-white font-bold" style={{ fontSize: px(20) }}>{currentSlide.title}</p>
         </div>
       )}
 
