@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 
 function detectYouTubeType(url) {
   if (!url) return { type: 'unknown', id: null };
@@ -9,8 +9,9 @@ function detectYouTubeType(url) {
   }
 
   if (url.includes('list=')) {
-    const match = url.match(/[?&]list=([^&]+)/);
-    return { type: 'playlist', id: match?.[1] || null };
+    const listMatch = url.match(/[?&]list=([^&]+)/);
+    const videoMatch = url.match(/[?&]v=([^&]+)/);
+    return { type: 'playlist', id: listMatch?.[1] || null, videoId: videoMatch?.[1] || null };
   }
 
   const videoPatterns = [
@@ -28,7 +29,7 @@ function detectYouTubeType(url) {
 }
 
 function getYouTubeEmbedUrl(video) {
-  const { type, id } = detectYouTubeType(video.url);
+  const { type, id, videoId } = detectYouTubeType(video.url);
   const autoplay = video.autoplay !== false ? 1 : 0;
   const mute = video.muted !== false ? 1 : 0;
 
@@ -45,6 +46,9 @@ function getYouTubeEmbedUrl(video) {
   if (type === 'playlist') {
     params.set('list', id);
     params.set('loop', '1');
+    if (videoId) {
+      return `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
+    }
     return `https://www.youtube.com/embed/videoseries?${params.toString()}`;
   } else if (type === 'live') {
     return `https://www.youtube.com/embed/${id}?${params.toString()}`;
@@ -55,7 +59,36 @@ function getYouTubeEmbedUrl(video) {
   }
 }
 
+let youtubeApiLoaded = false;
+let youtubeApiCallbacks = [];
+
+function loadYouTubeAPI() {
+  if (youtubeApiLoaded) return Promise.resolve();
+  return new Promise((resolve) => {
+    if (window.YT && window.YT.Player) {
+      youtubeApiLoaded = true;
+      resolve();
+      return;
+    }
+    youtubeApiCallbacks.push(resolve);
+    if (!document.getElementById('youtube-iframe-api')) {
+      const tag = document.createElement('script');
+      tag.id = 'youtube-iframe-api';
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.body.appendChild(tag);
+    }
+    window.onYouTubeIframeAPIReady = () => {
+      youtubeApiLoaded = true;
+      youtubeApiCallbacks.forEach(cb => cb());
+      youtubeApiCallbacks = [];
+    };
+  });
+}
+
 export default function YouTubeWidget({ video }) {
+  const iframeRef = useRef(null);
+  const playerRef = useRef(null);
+
   if (!video) return null;
 
   const embedUrl = getYouTubeEmbedUrl(video);
@@ -67,12 +100,58 @@ export default function YouTubeWidget({ video }) {
     );
   }
 
+  const playerId = `youtube-widget-${video.id}`;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    loadYouTubeAPI().then(() => {
+      if (cancelled || !iframeRef.current) return;
+
+      playerRef.current = new window.YT.Player(playerId, {
+        events: {
+          onStateChange: (event) => {
+            if (event.data === window.YT.PlayerState.ENDED) {
+              // Video veya playlist bitti, başa dön
+              try {
+                const playlist = event.target.getPlaylist();
+                if (playlist && playlist.length > 0) {
+                  event.target.playVideoAt(0);
+                } else {
+                  event.target.seekTo(0, true);
+                  event.target.playVideo();
+                }
+              } catch {
+                event.target.seekTo(0, true);
+                event.target.playVideo();
+              }
+            }
+          },
+        },
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      if (playerRef.current) {
+        try {
+          playerRef.current.destroy();
+        } catch {
+          // ignore
+        }
+        playerRef.current = null;
+      }
+    };
+  }, [embedUrl, playerId]);
+
   return (
     <div className="w-full h-full">
       <iframe
+        ref={iframeRef}
+        id={playerId}
         width="100%"
         height="100%"
-        src={embedUrl}
+        src={`${embedUrl}&enablejsapi=1`}
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
         allowFullScreen
         sandbox="allow-same-origin allow-scripts allow-popups allow-presentation"
