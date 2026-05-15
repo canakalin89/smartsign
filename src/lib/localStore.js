@@ -1,20 +1,21 @@
+import { get, set } from 'idb-keyval';
+
 const STORAGE_PREFIX = 'pano_';
 
 function getKey(entityName) {
   return `${STORAGE_PREFIX}${entityName.toLowerCase()}`;
 }
 
-function load(entityName) {
+async function load(entityName) {
   try {
-    const raw = localStorage.getItem(getKey(entityName));
-    return raw ? JSON.parse(raw) : [];
+    return (await get(getKey(entityName))) || [];
   } catch {
     return [];
   }
 }
 
-function save(entityName, records) {
-  localStorage.setItem(getKey(entityName), JSON.stringify(records));
+async function save(entityName, records) {
+  await set(getKey(entityName), records);
 }
 
 function generateId() {
@@ -49,44 +50,43 @@ function paginate(records, limit, skip) {
 
 export function createLocalEntity(entityName) {
   return {
-    list: (sortField, limit, skip) => {
-      const records = sortRecords(load(entityName), sortField);
-      return Promise.resolve(paginate(records, limit, skip));
+    list: async (sortField, limit, skip) => {
+      const records = sortRecords(await load(entityName), sortField);
+      return paginate(records, limit, skip);
     },
 
-    filter: (filterObj, sortField, limit, skip) => {
-      // filterObj şu an kullanılmıyor — tüm kayıtları döndür
-      const records = sortRecords(load(entityName), sortField);
-      return Promise.resolve(paginate(records, limit, skip));
+    filter: async (filterObj, sortField, limit, skip) => {
+      const records = sortRecords(await load(entityName), sortField);
+      return paginate(records, limit, skip);
     },
 
-    create: (data) => {
-      const records = load(entityName);
+    create: async (data) => {
+      const records = await load(entityName);
       const now = new Date().toISOString();
       const newRecord = { ...data, id: generateId(), created_date: now, updated_date: now };
       records.push(newRecord);
-      save(entityName, records);
-      return Promise.resolve(newRecord);
+      await save(entityName, records);
+      return newRecord;
     },
 
-    update: (id, data) => {
-      const records = load(entityName);
+    update: async (id, data) => {
+      const records = await load(entityName);
       const idx = records.findIndex(r => r.id === id);
-      if (idx === -1) return Promise.reject(new Error('Record not found'));
+      if (idx === -1) throw new Error('Record not found');
       records[idx] = { ...records[idx], ...data, updated_date: new Date().toISOString() };
-      save(entityName, records);
-      return Promise.resolve(records[idx]);
+      await save(entityName, records);
+      return records[idx];
     },
 
-    delete: (id) => {
-      const records = load(entityName);
+    delete: async (id) => {
+      const records = await load(entityName);
       const filtered = records.filter(r => r.id !== id);
-      save(entityName, filtered);
-      return Promise.resolve({ success: true });
+      await save(entityName, filtered);
+      return { success: true };
     },
 
-    bulkCreate: (recordsToCreate) => {
-      const existing = load(entityName);
+    bulkCreate: async (recordsToCreate) => {
+      const existing = await load(entityName);
       const now = new Date().toISOString();
       const newRecords = recordsToCreate.map(r => ({
         ...r,
@@ -94,8 +94,8 @@ export function createLocalEntity(entityName) {
         created_date: now,
         updated_date: now,
       }));
-      save(entityName, [...existing, ...newRecords]);
-      return Promise.resolve({ created: newRecords.length });
+      await save(entityName, [...existing, ...newRecords]);
+      return { created: newRecords.length };
     },
   };
 }
