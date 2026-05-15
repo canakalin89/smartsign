@@ -83,6 +83,9 @@ function HtmlEditor({ value, onChange }) {
   }, [value]);
 
   const exec = (command, val = null) => {
+    if (editorRef.current) {
+      editorRef.current.focus();
+    }
     document.execCommand(command, false, val);
     if (editorRef.current) {
       onChange(editorRef.current.innerHTML);
@@ -93,6 +96,40 @@ function HtmlEditor({ value, onChange }) {
     if (editorRef.current) {
       onChange(editorRef.current.innerHTML);
     }
+  };
+
+  const insertHtmlAtCursor = (html) => {
+    const editor = editorRef.current;
+    if (!editor) return;
+
+    editor.focus();
+
+    const selection = window.getSelection();
+    let range;
+
+    if (selection.rangeCount > 0) {
+      range = selection.getRangeAt(0);
+      // Eğer selection editör dışındaysa sonuna ekle
+      if (!editor.contains(range.commonAncestorContainer)) {
+        range = document.createRange();
+        range.selectNodeContents(editor);
+        range.collapse(false);
+      }
+    } else {
+      range = document.createRange();
+      range.selectNodeContents(editor);
+      range.collapse(false);
+    }
+
+    range.deleteContents();
+    const fragment = range.createContextualFragment(html);
+    range.insertNode(fragment);
+    range.collapse(false);
+    selection.removeAllRanges();
+    selection.addRange(range);
+
+    // Değişikliği state'e yansıt
+    handleInput();
   };
 
   const insertYouTube = () => {
@@ -106,7 +143,7 @@ function HtmlEditor({ value, onChange }) {
       return;
     }
     const html = `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;margin:8px 0;"><iframe src="${embedUrl}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>`;
-    exec('insertHTML', html);
+    insertHtmlAtCursor(html);
     setShowYtDialog(false);
     setYtUrl('');
     toast.success('YouTube videosu eklendi');
@@ -118,7 +155,7 @@ function HtmlEditor({ value, onChange }) {
       return;
     }
     const html = `<iframe src="${iframeUrl}" width="${iframeWidth}" height="${iframeHeight}" frameborder="0" style="border:0;margin:8px 0;max-width:100%;" loading="lazy"></iframe>`;
-    exec('insertHTML', html);
+    insertHtmlAtCursor(html);
     setShowIframeDialog(false);
     setIframeUrl('');
     toast.success('iframe eklendi');
