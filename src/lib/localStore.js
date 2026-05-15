@@ -1,34 +1,33 @@
-import { get, set } from 'idb-keyval';
-
 const STORAGE_PREFIX = 'pano_';
 
 function getKey(entityName) {
   return `${STORAGE_PREFIX}${entityName.toLowerCase()}`;
 }
 
-async function load(entityName) {
+function load(entityName) {
   try {
-    const val = await get(getKey(entityName));
-    console.log('[localStore] load', entityName, val?.length ?? 0, 'records');
-    return val || [];
+    const raw = localStorage.getItem(getKey(entityName));
+    const val = raw ? JSON.parse(raw) : [];
+    console.log('[localStore] load', entityName, val.length, 'records');
+    return Promise.resolve(val);
   } catch (err) {
     console.error('[localStore] load error', entityName, err);
-    return [];
+    return Promise.resolve([]);
   }
 }
 
-async function save(entityName, records) {
+function save(entityName, records) {
   try {
-    await set(getKey(entityName), records);
+    localStorage.setItem(getKey(entityName), JSON.stringify(records));
     console.log('[localStore] save', entityName, records.length, 'records');
   } catch (err) {
     console.error('[localStore] save error', entityName, err);
     throw err;
   }
+  return Promise.resolve();
 }
 
 function generateId() {
-  // crypto.randomUUID sadece secure context'te (https/localhost) calisir
   try {
     if (typeof crypto !== 'undefined' && crypto.randomUUID) {
       return crypto.randomUUID();
