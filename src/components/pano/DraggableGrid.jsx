@@ -98,9 +98,9 @@ export default function DraggableGrid({
 
   const { width: containerWidth, height: containerHeight } = containerSize;
 
-  // Compute square-ish row height based on container height and row count
-  const rowHeight = containerHeight > 0
-    ? Math.floor((containerHeight - MARGIN * (ROWS - 1)) / ROWS)
+  // Compute square row height based on container width so cells are perfect squares
+  const rowHeight = containerWidth > 0
+    ? Math.floor((containerWidth - MARGIN * (COLS - 1)) / COLS)
     : 60;
 
   // Cell size for background grid
