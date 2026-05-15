@@ -74,8 +74,6 @@ export default function DraggableGrid({
       y: 50 + idx * 4,
       w: 4,
       h: 4,
-      minW: 2,
-      minH: 2,
     }));
 
   const youtubeKeys = new Set(youtubeWidgets.map(w => w.key));
