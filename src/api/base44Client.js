@@ -1,17 +1,19 @@
-import { createClient } from '@base44/sdk';
-import { appParams } from '@/lib/app-params';
+import { createLocalEntity } from '@/lib/localStore';
+import { localUploadFile } from '@/lib/localUpload';
 
-const { appId, token, functionsVersion, appBaseUrl } = appParams;
-
-console.log('[Base44] appParams:', { appId, token: token ? '***' : null, functionsVersion, appBaseUrl });
-
-//Create a client with authentication required
-export const base44 = createClient({
-  appId,
-  token,
-  functionsVersion,
-  requiresAuth: false,
-  ...(appBaseUrl ? { appBaseUrl } : {})
-});
-
-console.log('[Base44] client created, entities:', Object.keys(base44.entities || {}));
+export const base44 = {
+  entities: {
+    SchoolSettings: createLocalEntity('SchoolSettings'),
+    Announcement: createLocalEntity('Announcement'),
+    DutyStaff: createLocalEntity('DutyStaff'),
+    Slide: createLocalEntity('Slide'),
+    SchoolBirthday: createLocalEntity('SchoolBirthday'),
+    YouTube: createLocalEntity('YouTube'),
+    ClassSchedule: createLocalEntity('ClassSchedule'),
+  },
+  integrations: {
+    Core: {
+      UploadFile: localUploadFile,
+    },
+  },
+};
