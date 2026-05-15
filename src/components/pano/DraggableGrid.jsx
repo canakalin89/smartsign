@@ -44,8 +44,8 @@ const TILE_COLORS = {
   lessontimer:   { bg: '#eff6ff', border: '#93c5fd' },
 };
 
-const COLS = 12;
-const ROWS = 10;
+const COLS = 24;
+const ROWS = 20;
 const MARGIN = 6;
 
 

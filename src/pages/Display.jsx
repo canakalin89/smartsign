@@ -11,7 +11,7 @@ import TemplatePanel from '../components/pano/TemplatePanel';
 import { TEMPLATES } from '../components/pano/layoutTemplates';
 import { ScaleProvider } from '../hooks/useScale.jsx';
 
-const STORAGE_KEY = 'pano_grid_layout_v5';
+const STORAGE_KEY = 'pano_grid_layout_v6';
 const TEMPLATE_KEY = 'pano_active_template';
 
 const DISTANCE_SCALES = { 2: 1.0, 3: 0.72, 5: 0.48, 8: 0.32 };
