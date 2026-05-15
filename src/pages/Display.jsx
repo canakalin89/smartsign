@@ -107,9 +107,7 @@ export default function Display() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       return next;
     });
-    if (!key.startsWith('youtube_')) {
-      setActiveTemplateId('custom');
-    }
+    setActiveTemplateId('custom');
   }, []);
 
   const addWidget = useCallback((key) => {
@@ -182,9 +180,9 @@ export default function Display() {
     refetchInterval: 3600000,
   });
 
-  const { data: videos } = useQuery({
-    queryKey: ['youtube'],
-    queryFn: () => base44.entities.YouTube.list('order'),
+  const { data: customModules } = useQuery({
+    queryKey: ['customModules'],
+    queryFn: () => base44.entities.CustomModule.list('order'),
     initialData: [],
     refetchInterval: 300000,
   });
@@ -311,7 +309,7 @@ export default function Display() {
             announcements={announcements}
             slides={slides}
             birthdays={birthdays}
-            videos={videos}
+            customModules={customModules}
             editMode={editMode}
             layout={layout}
             onLayoutChange={handleLayoutChange}

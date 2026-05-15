@@ -10,10 +10,10 @@ import AnnouncementsWidget from './AnnouncementsWidget';
 import BirthdayWidget from './BirthdayWidget';
 import SlideShow from './SlideShow';
 import CountdownWidget from './CountdownWidget';
+import CustomWidget from './CustomWidget';
 
 import CalendarWidget from './CalendarWidget';
 import LessonTimerWidget from './LessonTimerWidget';
-import YouTubeWidget from './YouTubeWidget';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
@@ -26,11 +26,12 @@ export const WIDGET_LABELS = {
   slideshow:     'Slayt',
   countdown:     'Geri Sayım',
   lessontimer:   'Ders Saati',
+  custom:        'Özel Modül',
 };
 
 export const WIDGET_ICONS = { calendar: '📅', ataturk: '🏛',
   duty: '👮', announcements: '📢', birthday: '🎂', slideshow: '🖼', countdown: '⏱',
-  lessontimer: '📚',
+  lessontimer: '📚', custom: '🎨',
 };
 
 const TILE_COLORS = {
@@ -42,46 +43,19 @@ const TILE_COLORS = {
   slideshow:     { bg: '#0f172a', border: '#0f172a' },
   countdown:     { bg: '#fff7ed', border: '#fdba74' },
   lessontimer:   { bg: '#eff6ff', border: '#93c5fd' },
+  custom:        { bg: '#f8fafc', border: '#94a3b8' },
 };
 
 const COLS = 24;
 const ROWS = 20;
 const MARGIN = 6;
 
-
-
 export default function DraggableGrid({
-  settings, dutyStaff, announcements, slides, birthdays, videos,
+  settings, dutyStaff, announcements, slides, birthdays, customModules,
   editMode, layout, onLayoutChange, onRemoveWidget,
 }) {
   const containerRef = useRef(null);
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
-
-  // Generate dynamic YouTube widgets from videos marked as is_widget
-  const youtubeWidgets = videos
-    ?.filter(v => v.is_widget)
-    .map((video) => ({
-      key: `youtube_${video.id}`,
-      video,
-    })) || [];
-
-  // Add YouTube widgets to layout if they're not already there
-  const youtubeLayoutItems = youtubeWidgets
-    .filter(w => !layout.some(l => l.i === w.key))
-    .map((w, idx) => ({
-      i: w.key,
-      x: 0,
-      y: 50 + idx * 4,
-      w: 4,
-      h: 4,
-    }));
-
-  const youtubeKeys = new Set(youtubeWidgets.map(w => w.key));
-  
-  const layoutWithYoutube = [
-    ...layout.filter(item => !item.i.startsWith('youtube_') || youtubeKeys.has(item.i)),
-    ...youtubeLayoutItems.filter(item => youtubeKeys.has(item.i))
-  ];
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -116,11 +90,7 @@ export default function DraggableGrid({
     if (key === 'slideshow') return <SlideShow slides={slides} interval={settings?.slide_interval || 5} />;
     if (key === 'countdown') return <CountdownWidget settings={settings} />;
     if (key === 'lessontimer') return <LessonTimerWidget settings={settings} />;
-    if (key.startsWith('youtube_')) {
-      const video = youtubeWidgets.find(w => w.key === key)?.video;
-      if (!video) return null;
-      return <YouTubeWidget video={video} editMode={editMode} />;
-    }
+    if (key === 'custom') return <CustomWidget customModules={customModules} editMode={editMode} />;
     return null;
   };
 
@@ -142,7 +112,7 @@ export default function DraggableGrid({
       )}
       <ResponsiveGridLayout
         className="layout"
-        layouts={{ lg: layoutWithYoutube }}
+        layouts={{ lg: layout }}
         breakpoints={{ lg: 0 }}
         cols={{ lg: COLS }}
         rowHeight={rowHeight}
@@ -156,9 +126,9 @@ export default function DraggableGrid({
         draggableHandle=".drag-handle"
         resizeHandles={['se', 'sw', 'ne', 'nw', 's', 'e']}
       >
-        {layoutWithYoutube.map(({ i: key }) => {
-          const isYouTubeWidget = key.startsWith('youtube_');
-          const color = isYouTubeWidget ? { bg: '#0f172a', border: '#0f172a' } : TILE_COLORS[key] || { bg: '#ffffff', border: '#d0d5dd' };
+        {layout.map(({ i: key }) => {
+          const isCustomWidget = key === 'custom';
+          const color = TILE_COLORS[key] || { bg: '#ffffff', border: '#d0d5dd' };
           return (
             <div key={key} className="relative group">
               {/* Tile background */}
@@ -182,7 +152,7 @@ export default function DraggableGrid({
                     style={{ background: 'rgba(30,58,138,0.82)', backdropFilter: 'blur(2px)' }}
                   >
                     <span className="text-white/70 text-xs font-semibold truncate ml-1">
-                      {isYouTubeWidget ? `▶️ ${youtubeWidgets.find(w => w.key === key)?.video?.title || 'YouTube'}` : `${WIDGET_ICONS[key]} ${WIDGET_LABELS[key]}`}
+                      {isCustomWidget ? '🎨 Özel Modül' : `${WIDGET_ICONS[key]} ${WIDGET_LABELS[key]}`}
                     </span>
                     <GripHorizontal className="w-4 h-4 text-white/60 flex-shrink-0" />
                   </div>

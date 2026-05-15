@@ -1,13 +1,13 @@
 import React from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { Settings, Users, Megaphone, Image, Cake, Clock, Monitor, GraduationCap, Play, DatabaseBackup } from 'lucide-react';
+import { Settings, Users, Megaphone, Image, Cake, Clock, Monitor, GraduationCap, Puzzle, DatabaseBackup } from 'lucide-react';
 
 const navItems = [
   { path: '/settings', label: 'Genel Ayarlar', icon: Settings, exact: true },
   { path: '/settings/duty', label: 'Nöbet Programı', icon: Users },
   { path: '/settings/announcements', label: 'Duyurular', icon: Megaphone },
   { path: '/settings/slides', label: 'Slayt Alanı', icon: Image },
-  { path: '/settings/youtube', label: 'YouTube', icon: Play },
+  { path: '/settings/custom-modules', label: 'Özel Modüller', icon: Puzzle },
   { path: '/settings/birthdays', label: 'Doğum Günleri', icon: Cake },
   { path: '/settings/lesson-times', label: 'Ders Saatleri', icon: Clock },
   { path: '/settings/backup', label: 'Yedekleme', icon: DatabaseBackup },

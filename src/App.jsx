@@ -14,7 +14,7 @@ import AnnouncementSettings from './pages/settings/AnnouncementSettings';
 import SlideSettings from './pages/settings/SlideSettings';
 import BirthdaySettings from './pages/settings/BirthdaySettings';
 import LessonTimeSettings from './pages/settings/LessonTimeSettings';
-import YouTubeSettings from './pages/settings/YouTubeSettings';
+import CustomModuleSettings from './pages/settings/CustomModuleSettings';
 import BackupSettings from './pages/settings/BackupSettings';
 
 const AuthenticatedApp = () => {
@@ -47,7 +47,7 @@ const AuthenticatedApp = () => {
         <Route path="slides" element={<SlideSettings />} />
         <Route path="birthdays" element={<BirthdaySettings />} />
         <Route path="lesson-times" element={<LessonTimeSettings />} />
-        <Route path="youtube" element={<YouTubeSettings />} />
+        <Route path="custom-modules" element={<CustomModuleSettings />} />
         <Route path="backup" element={<BackupSettings />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
@@ -68,4 +68,4 @@ function App() {
   )
 }
 
-export default App
+export default App;

@@ -8,8 +8,8 @@ export const base44 = {
     DutyStaff: createLocalEntity('DutyStaff'),
     Slide: createLocalEntity('Slide'),
     SchoolBirthday: createLocalEntity('SchoolBirthday'),
-    YouTube: createLocalEntity('YouTube'),
     ClassSchedule: createLocalEntity('ClassSchedule'),
+    CustomModule: createLocalEntity('CustomModule'),
   },
   integrations: {
     Core: {
