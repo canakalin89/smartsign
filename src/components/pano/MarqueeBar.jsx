@@ -49,7 +49,7 @@ export default function MarqueeBar({
         onAnimationEnd={handleAnimationEnd}
       >
         <span
-          className="font-heading font-medium tracking-widest uppercase px-12"
+          className="font-heading font-black tracking-widest uppercase px-12"
           style={{ color: textColor, fontSize }}
         >
           {lines[currentIndex]}
