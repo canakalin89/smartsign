@@ -1,8 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 
-export default function CustomWidget({ customModules, editMode }) {
+export default function CustomWidget({ module, editMode }) {
   const containerRef = useRef(null);
-  const modules = customModules?.filter(m => m.is_widget) || [];
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -10,28 +9,46 @@ export default function CustomWidget({ customModules, editMode }) {
     iframes.forEach(iframe => {
       iframe.style.pointerEvents = editMode ? 'none' : 'auto';
     });
-  }, [editMode, modules]);
+  }, [editMode, module?.id]);
 
-  if (modules.length === 0) {
+  if (!module) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-slate-900">
-        <p className="text-slate-400 text-xs text-center px-4">
-          Özel modül bulunmuyor<br />
-          <span className="opacity-60">Ayarlar &gt; Özel Modüller'den ekleyin</span>
-        </p>
+      <div className="w-full h-full flex items-center justify-center bg-slate-100">
+        <p className="text-slate-400 text-xs">Modül bulunamadı</p>
       </div>
     );
   }
 
+  const bgColor = module.bg_color || '#ffffff';
+  const textColor = module.text_color || '#1e293b';
+  const padding = module.padding ?? 16;
+
   return (
-    <div ref={containerRef} className="w-full h-full overflow-auto bg-white">
-      {modules.map(module => (
+    <div className="w-full h-full flex flex-col overflow-hidden">
+      {/* Başlık */}
+      {module.title && (
         <div
-          key={module.id}
-          className="w-full"
-          dangerouslySetInnerHTML={{ __html: module.html || '' }}
-        />
-      ))}
+          className="flex-shrink-0 px-3 py-1.5 text-xs font-bold truncate border-b"
+          style={{
+            background: bgColor,
+            color: textColor,
+            borderColor: 'rgba(0,0,0,0.08)',
+          }}
+        >
+          {module.title}
+        </div>
+      )}
+      {/* İçerik */}
+      <div
+        ref={containerRef}
+        className="flex-1 overflow-auto"
+        style={{
+          background: bgColor,
+          color: textColor,
+          padding: `${padding}px`,
+        }}
+        dangerouslySetInnerHTML={{ __html: module.html || '' }}
+      />
     </div>
   );
 }

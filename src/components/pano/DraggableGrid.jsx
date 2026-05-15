@@ -26,12 +26,11 @@ export const WIDGET_LABELS = {
   slideshow:     'Slayt',
   countdown:     'Geri Sayım',
   lessontimer:   'Ders Saati',
-  custom:        'Özel Modül',
 };
 
 export const WIDGET_ICONS = { calendar: '📅', ataturk: '🏛',
   duty: '👮', announcements: '📢', birthday: '🎂', slideshow: '🖼', countdown: '⏱',
-  lessontimer: '📚', custom: '🎨',
+  lessontimer: '📚',
 };
 
 const TILE_COLORS = {
@@ -43,7 +42,6 @@ const TILE_COLORS = {
   slideshow:     { bg: '#0f172a', border: '#0f172a' },
   countdown:     { bg: '#fff7ed', border: '#fdba74' },
   lessontimer:   { bg: '#eff6ff', border: '#93c5fd' },
-  custom:        { bg: '#f8fafc', border: '#94a3b8' },
 };
 
 const COLS = 24;
@@ -90,7 +88,11 @@ export default function DraggableGrid({
     if (key === 'slideshow') return <SlideShow slides={slides} interval={settings?.slide_interval || 5} />;
     if (key === 'countdown') return <CountdownWidget settings={settings} />;
     if (key === 'lessontimer') return <LessonTimerWidget settings={settings} />;
-    if (key === 'custom') return <CustomWidget customModules={customModules} editMode={editMode} />;
+    if (key.startsWith('custom_')) {
+      const moduleId = key.replace('custom_', '');
+      const module = customModules?.find(m => m.id === moduleId);
+      return <CustomWidget module={module} editMode={editMode} />;
+    }
     return null;
   };
 
@@ -127,8 +129,11 @@ export default function DraggableGrid({
         resizeHandles={['se', 'sw', 'ne', 'nw', 's', 'e']}
       >
         {layout.map(({ i: key }) => {
-          const isCustomWidget = key === 'custom';
-          const color = TILE_COLORS[key] || { bg: '#ffffff', border: '#d0d5dd' };
+          const isCustomWidget = key.startsWith('custom_');
+          const customModule = isCustomWidget ? customModules?.find(m => m.id === key.replace('custom_', '')) : null;
+          const color = isCustomWidget
+            ? { bg: customModule?.bg_color || '#ffffff', border: 'rgba(0,0,0,0.1)' }
+            : (TILE_COLORS[key] || { bg: '#ffffff', border: '#d0d5dd' });
           return (
             <div key={key} className="relative group">
               {/* Tile background */}
@@ -152,7 +157,7 @@ export default function DraggableGrid({
                     style={{ background: 'rgba(30,58,138,0.82)', backdropFilter: 'blur(2px)' }}
                   >
                     <span className="text-white/70 text-xs font-semibold truncate ml-1">
-                      {isCustomWidget ? '🎨 Özel Modül' : `${WIDGET_ICONS[key]} ${WIDGET_LABELS[key]}`}
+                      {isCustomWidget ? `🎨 ${customModule?.title || 'Özel Modül'}` : `${WIDGET_ICONS[key]} ${WIDGET_LABELS[key]}`}
                     </span>
                     <GripHorizontal className="w-4 h-4 text-white/60 flex-shrink-0" />
                   </div>

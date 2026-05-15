@@ -280,7 +280,10 @@ export default function CustomModuleSettings() {
       title: `Yeni Modül ${modules.length + 1}`,
       html: '<p>İçerik buraya...</p>',
       order: modules.length,
-      is_widget: true,
+      is_widget: false,
+      bg_color: '#ffffff',
+      text_color: '#1e293b',
+      padding: 16,
     });
   };
 
@@ -328,6 +331,45 @@ export default function CustomModuleSettings() {
                 >
                   <Trash2 className="w-4 h-4" />
                 </Button>
+              </div>
+
+              {/* Ayarlar */}
+              <div className="grid grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-500">Arka Plan</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={module.bg_color || '#ffffff'}
+                      onChange={(e) => updateMutation.mutate({ id: module.id, data: { bg_color: e.target.value } })}
+                      className="w-8 h-8 rounded border p-0 cursor-pointer"
+                    />
+                    <span className="text-xs text-slate-400">{module.bg_color || '#ffffff'}</span>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-500">Yazı Rengi</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={module.text_color || '#1e293b'}
+                      onChange={(e) => updateMutation.mutate({ id: module.id, data: { text_color: e.target.value } })}
+                      className="w-8 h-8 rounded border p-0 cursor-pointer"
+                    />
+                    <span className="text-xs text-slate-400">{module.text_color || '#1e293b'}</span>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-500">Padding (px)</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={64}
+                    value={module.padding ?? 16}
+                    onChange={(e) => updateMutation.mutate({ id: module.id, data: { padding: parseInt(e.target.value) || 0 } })}
+                    className="h-8 text-sm"
+                  />
+                </div>
               </div>
 
               <Button

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Settings, Maximize, Minimize, LayoutGrid, Lock, LayoutTemplate, PlusCircle } from 'lucide-react';
 
@@ -40,8 +40,11 @@ function loadTemplateId() {
 const ALL_WIDGETS = Object.keys(WIDGET_LABELS);
 
 // Widget add panel — shows widgets not currently on grid
-function AddWidgetPanel({ currentKeys, onAdd, onClose }) {
-  const available = ALL_WIDGETS.filter(k => !currentKeys.includes(k));
+function AddWidgetPanel({ currentKeys, customModules, onAdd, onClose }) {
+  const availableWidgets = ALL_WIDGETS.filter(k => !currentKeys.includes(k));
+  const availableModules = (customModules || []).filter(m => !currentKeys.includes(`custom_${m.id}`));
+  const hasAny = availableWidgets.length > 0 || availableModules.length > 0;
+
   return (
     <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
@@ -52,25 +55,46 @@ function AddWidgetPanel({ currentKeys, onAdd, onClose }) {
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h3 className="font-bold text-slate-800">Widget Ekle</h3>
-            <p className="text-xs text-slate-400 mt-0.5">Panoya eklemek istediğin widget'ı seç</p>
+            <p className="text-xs text-slate-400 mt-0.5">Panoya eklemek istediğin widget'ı veya modülü seç</p>
           </div>
           <button onClick={onClose} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400">✕</button>
         </div>
         <div className="p-4">
-          {available.length === 0 ? (
-            <p className="text-sm text-slate-400 text-center py-4">Tüm widget'lar zaten eklenmiş.</p>
+          {!hasAny ? (
+            <p className="text-sm text-slate-400 text-center py-4">Tüm widget'lar ve modüller zaten eklenmiş.</p>
           ) : (
-            <div className="grid grid-cols-2 gap-2">
-              {available.map(key => (
-                <button
-                  key={key}
-                  onClick={() => { onAdd(key); onClose(); }}
-                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition-all text-left"
-                >
-                  <span className="text-xl">{WIDGET_ICONS[key]}</span>
-                  <span className="text-sm font-medium text-slate-700">{WIDGET_LABELS[key]}</span>
-                </button>
-              ))}
+            <div className="space-y-3 max-h-[60vh] overflow-auto">
+              {availableWidgets.length > 0 && (
+                <div className="grid grid-cols-2 gap-2">
+                  {availableWidgets.map(key => (
+                    <button
+                      key={key}
+                      onClick={() => { onAdd(key); onClose(); }}
+                      className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition-all text-left"
+                    >
+                      <span className="text-xl">{WIDGET_ICONS[key]}</span>
+                      <span className="text-sm font-medium text-slate-700">{WIDGET_LABELS[key]}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {availableModules.length > 0 && (
+                <>
+                  {availableWidgets.length > 0 && <div className="text-xs font-medium text-slate-400 px-1 pt-1">Özel Modüller</div>}
+                  <div className="grid grid-cols-1 gap-2">
+                    {availableModules.map(module => (
+                      <button
+                        key={module.id}
+                        onClick={() => { onAdd(`custom_${module.id}`); onClose(); }}
+                        className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition-all text-left"
+                      >
+                        <span className="text-xl">🎨</span>
+                        <span className="text-sm font-medium text-slate-700 truncate">{module.title || 'Özel Modül'}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -80,6 +104,7 @@ function AddWidgetPanel({ currentKeys, onAdd, onClose }) {
 }
 
 export default function Display() {
+  const queryClient = useQueryClient();
   const [contextMenu, setContextMenu] = useState(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -101,19 +126,28 @@ export default function Display() {
     localStorage.setItem(TEMPLATE_KEY, template.id);
   }, []);
 
+  const updateModuleMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.CustomModule.update(id, data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['customModules'] }),
+  });
+
   const removeWidget = useCallback((key) => {
     setLayout(prev => {
       const next = prev.filter(item => item.i !== key);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       return next;
     });
+    if (key.startsWith('custom_')) {
+      const moduleId = key.replace('custom_', '');
+      updateModuleMutation.mutate({ id: moduleId, data: { is_widget: false } });
+    }
     setActiveTemplateId('custom');
-  }, []);
+  }, [updateModuleMutation]);
 
   const addWidget = useCallback((key) => {
     setLayout(prev => {
       // Add at bottom-left with default size
-      const newItem = { i: key, x: 0, y: 100, w: 3, h: 4 };
+      const newItem = { i: key, x: 0, y: 100, w: 4, h: 4 };
       const next = [...prev, newItem];
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       return next;
@@ -341,6 +375,7 @@ export default function Display() {
       {showAddWidget && (
         <AddWidgetPanel
           currentKeys={currentKeys}
+          customModules={customModules}
           onAdd={addWidget}
           onClose={() => setShowAddWidget(false)}
         />
