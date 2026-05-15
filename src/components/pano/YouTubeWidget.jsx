@@ -85,7 +85,7 @@ function loadYouTubeAPI() {
   });
 }
 
-export default function YouTubeWidget({ video }) {
+export default function YouTubeWidget({ video, editMode }) {
   const iframeRef = useRef(null);
   const playerRef = useRef(null);
 
@@ -103,6 +103,7 @@ export default function YouTubeWidget({ video }) {
   const playerId = `youtube-widget-${video.id}`;
 
   useEffect(() => {
+    if (editMode) return;
     let cancelled = false;
 
     loadYouTubeAPI().then(() => {
@@ -142,7 +143,7 @@ export default function YouTubeWidget({ video }) {
         playerRef.current = null;
       }
     };
-  }, [embedUrl, playerId]);
+  }, [embedUrl, playerId, editMode]);
 
   return (
     <div className="w-full h-full">
@@ -156,7 +157,7 @@ export default function YouTubeWidget({ video }) {
         allowFullScreen
         sandbox="allow-same-origin allow-scripts allow-popups allow-presentation"
         referrerPolicy="strict-origin-when-cross-origin"
-        style={{ border: 'none' }}
+        style={{ border: 'none', pointerEvents: editMode ? 'none' : 'auto' }}
         title={video.title || 'YouTube'}
       />
     </div>

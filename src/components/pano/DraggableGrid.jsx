@@ -119,7 +119,7 @@ export default function DraggableGrid({
     if (key.startsWith('youtube_')) {
       const video = youtubeWidgets.find(w => w.key === key)?.video;
       if (!video) return null;
-      return <YouTubeWidget video={video} />;
+      return <YouTubeWidget video={video} editMode={editMode} />;
     }
     return null;
   };
