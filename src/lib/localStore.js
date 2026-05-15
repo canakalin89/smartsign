@@ -8,19 +8,33 @@ function getKey(entityName) {
 
 async function load(entityName) {
   try {
-    return (await get(getKey(entityName))) || [];
-  } catch {
+    const val = await get(getKey(entityName));
+    console.log('[localStore] load', entityName, val?.length ?? 0, 'records');
+    return val || [];
+  } catch (err) {
+    console.error('[localStore] load error', entityName, err);
     return [];
   }
 }
 
 async function save(entityName, records) {
-  await set(getKey(entityName), records);
+  try {
+    await set(getKey(entityName), records);
+    console.log('[localStore] save', entityName, records.length, 'records');
+  } catch (err) {
+    console.error('[localStore] save error', entityName, err);
+    throw err;
+  }
 }
 
 function generateId() {
-  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-    return crypto.randomUUID();
+  // crypto.randomUUID sadece secure context'te (https/localhost) calisir
+  try {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+      return crypto.randomUUID();
+    }
+  } catch {
+    // ignore
   }
   return `${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
 }
