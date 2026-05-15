@@ -16,9 +16,18 @@ export default function GeneralSettings() {
   const queryClient = useQueryClient();
   const [form, setForm] = useState({});
 
-  const { data: settingsArr, isLoading } = useQuery({
+  const { data: settingsArr, isLoading, error: queryError } = useQuery({
     queryKey: ['settings'],
-    queryFn: () => base44.entities.SchoolSettings.list(),
+    queryFn: async () => {
+      try {
+        const res = await base44.entities.SchoolSettings.list();
+        console.log('[Settings] list response:', res);
+        return res;
+      } catch (err) {
+        console.error('[Settings] list error:', err);
+        throw err;
+      }
+    },
     initialData: [],
   });
   const settings = settingsArr?.[0];
@@ -32,18 +41,28 @@ export default function GeneralSettings() {
 
   const saveMutation = useMutation({
     mutationFn: async (data) => {
-      if (settings?.id) {
-        return base44.entities.SchoolSettings.update(settings.id, data);
+      console.log('[Settings] saving, has id?', !!settings?.id, 'data:', data);
+      try {
+        if (settings?.id) {
+          const res = await base44.entities.SchoolSettings.update(settings.id, data);
+          console.log('[Settings] update response:', res);
+          return res;
+        }
+        const res = await base44.entities.SchoolSettings.create(data);
+        console.log('[Settings] create response:', res);
+        return res;
+      } catch (err) {
+        console.error('[Settings] save error:', err);
+        throw err;
       }
-      return base44.entities.SchoolSettings.create(data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['settings'] });
       toast.success('Ayarlar kaydedildi');
     },
     onError: (err) => {
-      console.error(err);
-      toast.error('Ayarlar kaydedilemedi');
+      console.error('[Settings] mutation error:', err);
+      toast.error('Ayarlar kaydedilemedi: ' + (err?.message || err?.response?.data?.message || 'Bilinmeyen hata'));
     },
   });
 
@@ -63,10 +82,19 @@ export default function GeneralSettings() {
 
   const handleSave = () => {
     const { id, created_date, updated_date, created_by, updated_by, ...cleanData } = form;
+    console.log('[Settings] handleSave cleanData:', cleanData);
     saveMutation.mutate(cleanData);
   };
 
   if (isLoading) return <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" /></div>;
+
+  if (queryError) return (
+    <div className="p-6 border border-red-200 bg-red-50 rounded-lg text-red-700">
+      <h3 className="font-bold mb-2">Veri yüklenirken hata oluştu</h3>
+      <p className="text-sm">{queryError?.message || 'Bilinmeyen hata'}</p>
+      <p className="text-xs mt-2">Console&apos;u (F12) kontrol edin.</p>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
