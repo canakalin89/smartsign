@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Image as ImageIcon } from 'lucide-react';
-import { useScale } from '@/hooks/useScale.jsx';
+import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 
 export default function SlideShow({ slides, interval = 5 }) {
-  const { px } = useScale();
+  const { ref, px } = useContainerScale(600);
   const [currentIndex, setCurrentIndex] = useState(0);
   const activeSlides = slides?.filter(s => s.is_active !== false) || [];
 
@@ -16,7 +16,7 @@ export default function SlideShow({ slides, interval = 5 }) {
 
   if (activeSlides.length === 0) {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-slate-100">
+      <div ref={ref} className="w-full h-full flex flex-col items-center justify-center gap-3 bg-slate-100">
         <ImageIcon className="text-slate-300" style={{ width: px(56), height: px(56) }} />
         <p className="text-slate-400 uppercase tracking-widest" style={{ fontSize: px(13) }}>Slayt eklenmedi</p>
       </div>
@@ -34,7 +34,7 @@ export default function SlideShow({ slides, interval = 5 }) {
   const isVideo = currentSlide?.media_type === 'video';
 
   return (
-    <div className="w-full h-full relative overflow-hidden bg-slate-900">
+    <div ref={ref} className="w-full h-full relative overflow-hidden bg-slate-900">
       <AnimatePresence mode="wait">
         {isVideo ? (
           <motion.video

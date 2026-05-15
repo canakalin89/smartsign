@@ -2,9 +2,9 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 
 // Reference: a "small" widget cell ~200px wide
 // px(16) at scale=1 => 16px, at 400px container => 32px etc.
-const BASE_WIDTH = 200;
+const DEFAULT_BASE_WIDTH = 200;
 
-export function useContainerScale() {
+export function useContainerScale(baseWidth = DEFAULT_BASE_WIDTH) {
   const ref = useRef(null);
   const [scale, setScale] = useState(1);
 
@@ -13,7 +13,7 @@ export function useContainerScale() {
     if (!el) return;
 
     const update = (w) => {
-      const s = w / BASE_WIDTH;
+      const s = w / baseWidth;
       setScale(Math.min(6, Math.max(0.3, s)));
     };
 
