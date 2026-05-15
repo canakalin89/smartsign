@@ -298,7 +298,7 @@ export default function Display() {
         <PanoHeader settings={settings} />
 
         {/* Main Grid */}
-        <div className="flex-1 overflow-hidden p-3">
+        <div className="flex-1 overflow-hidden p-3 relative z-20">
           <DraggableGrid
             settings={settings}
             dutyStaff={dutyStaff}
