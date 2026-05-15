@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Upload, Trash2, Image as ImageIcon, FolderOpen } from 'lucide-react';
+import { Upload, Trash2, Image as ImageIcon, FolderOpen, MonitorPlay } from 'lucide-react';
 import { toast } from 'sonner';
 import { localUploadFile } from '@/lib/localUpload';
 
@@ -20,9 +20,36 @@ function getMediaType(fileType) {
   return 'image';
 }
 
+/* ─── YouTube Helpers ─── */
+function getYouTubeVideoId(url) {
+  if (!url) return null;
+  const patterns = [
+    /youtube\.com\/watch\?v=([^&]+)/,
+    /youtu\.be\/([^?]+)/,
+    /youtube\.com\/embed\/([^?]+)/,
+    /youtube\.com\/live\/([^?&]+)/,
+  ];
+  for (const p of patterns) {
+    const m = url.match(p);
+    if (m) return m[1];
+  }
+  const vMatch = url.match(/[?&]v=([^&]+)/);
+  if (vMatch) return vMatch[1];
+  return null;
+}
+
+function getYouTubeThumbnail(url) {
+  const id = getYouTubeVideoId(url);
+  return id ? `https://img.youtube.com/vi/${id}/mqdefault.jpg` : null;
+}
+
 export default function SlideSettings() {
   const queryClient = useQueryClient();
   const [uploading, setUploading] = useState(false);
+  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [ytAutoplay, setYtAutoplay] = useState(true);
+  const [ytMute, setYtMute] = useState(true);
+  const [ytLoop, setYtLoop] = useState(false);
 
   const { data: slides, isLoading } = useQuery({
     queryKey: ['slides'],
@@ -125,13 +152,37 @@ export default function SlideSettings() {
     }
   };
 
+  const handleAddYouTube = () => {
+    if (!youtubeUrl.trim()) {
+      toast.error('YouTube URL giriniz');
+      return;
+    }
+    if (!getYouTubeVideoId(youtubeUrl)) {
+      toast.error('Geçersiz YouTube URL');
+      return;
+    }
+    createMutation.mutate({
+      title: 'YouTube Videosu',
+      image_url: youtubeUrl,
+      media_type: 'youtube',
+      youtube_autoplay: ytAutoplay,
+      youtube_mute: ytMute,
+      youtube_loop: ytLoop,
+      fit_mode: 'cover',
+      order: slides.length,
+      is_active: true,
+    });
+    setYoutubeUrl('');
+  };
+
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-heading font-bold">Slayt Alanı</h2>
-        <p className="text-sm text-muted-foreground mt-1">Panoda gösterilecek görselleri ve videoları yönetin</p>
+        <p className="text-sm text-muted-foreground mt-1">Panoda gösterilecek görselleri, videoları ve YouTube linklerini yönetin</p>
       </div>
 
+      {/* Medya Yükle */}
       <Card>
         <CardHeader>
           <CardTitle>Medya Ekle</CardTitle>
@@ -167,59 +218,112 @@ export default function SlideSettings() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-        {slides.map(slide => (
-          <Card key={slide.id} className="overflow-hidden group">
-            <div className="aspect-video relative bg-muted">
-              {slide.image_url ? (
-                slide.media_type === 'video' ? (
-                  <video src={slide.image_url} className="w-full h-full object-cover" muted />
-                ) : (
-                  <img src={slide.image_url} alt={slide.title} className="w-full h-full object-cover" />
-                )
-              ) : (
-                <div className="flex items-center justify-center h-full">
-                  <ImageIcon className="w-8 h-8 text-muted-foreground" />
-                </div>
-              )}
-              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                <Button variant="destructive" size="sm" onClick={() => deleteMutation.mutate(slide.id)}>
-                  <Trash2 className="w-4 h-4 mr-1" /> Sil
-                </Button>
-              </div>
-              {slide.media_type === 'video' && (
-                <div className="absolute top-2 left-2 bg-black/70 text-white text-xs px-2 py-0.5 rounded">
-                  VIDEO
-                </div>
-              )}
+      {/* YouTube Ekle */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <MonitorPlay className="w-5 h-5 text-red-500" />
+            YouTube Ekle
+          </CardTitle>
+          <CardDescription>YouTube video, canlı yayın veya playlist linkini slayt olarak ekleyin</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <Input
+            placeholder="https://www.youtube.com/watch?v=..."
+            value={youtubeUrl}
+            onChange={(e) => setYoutubeUrl(e.target.value)}
+            onKeyPress={(e) => e.key === 'Enter' && handleAddYouTube()}
+          />
+          <div className="flex items-center gap-4 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Switch checked={ytAutoplay} onCheckedChange={setYtAutoplay} />
+              <label className="text-xs font-medium text-slate-600">Otomatik Oynat</label>
             </div>
-            <CardContent className="p-3 space-y-2">
-              <Input
-                value={slide.title || ''}
-                onChange={e => updateMutation.mutate({ id: slide.id, data: { title: e.target.value } })}
-                placeholder="Başlık"
-                className="text-sm h-8"
-              />
-              <div className="flex gap-2 items-center">
-                <Select value={slide.fit_mode || 'cover'} onValueChange={val => updateMutation.mutate({ id: slide.id, data: { fit_mode: val } })}>
-                  <SelectTrigger className="h-8 text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="cover">Doldur</SelectItem>
-                    <SelectItem value="contain">Sığdır</SelectItem>
-                    <SelectItem value="fill">Genişlet</SelectItem>
-                    <SelectItem value="center">Ortala</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Switch
-                  checked={slide.is_active !== false}
-                  onCheckedChange={val => updateMutation.mutate({ id: slide.id, data: { is_active: val } })}
-                />
+            <div className="flex items-center gap-2">
+              <Switch checked={ytMute} onCheckedChange={setYtMute} />
+              <label className="text-xs font-medium text-slate-600">Sessiz</label>
+            </div>
+            <div className="flex items-center gap-2">
+              <Switch checked={ytLoop} onCheckedChange={setYtLoop} />
+              <label className="text-xs font-medium text-slate-600">Tekrar</label>
+            </div>
+          </div>
+          <Button onClick={handleAddYouTube} variant="outline" className="w-full">
+            <MonitorPlay className="w-4 h-4 mr-2" /> YouTube Slayt Ekle
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Slayt Listesi */}
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+        {slides.map(slide => {
+          const ytThumb = slide.media_type === 'youtube' ? getYouTubeThumbnail(slide.image_url) : null;
+          return (
+            <Card key={slide.id} className="overflow-hidden group">
+              <div className="aspect-video relative bg-muted">
+                {slide.image_url ? (
+                  slide.media_type === 'video' ? (
+                    <video src={slide.image_url} className="w-full h-full object-cover" muted />
+                  ) : slide.media_type === 'youtube' ? (
+                    ytThumb ? (
+                      <img src={ytThumb} alt={slide.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="flex items-center justify-center h-full bg-red-50">
+                        <MonitorPlay className="w-8 h-8 text-red-400" />
+                      </div>
+                    )
+                  ) : (
+                    <img src={slide.image_url} alt={slide.title} className="w-full h-full object-cover" />
+                  )
+                ) : (
+                  <div className="flex items-center justify-center h-full">
+                    <ImageIcon className="w-8 h-8 text-muted-foreground" />
+                  </div>
+                )}
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+                  <Button variant="destructive" size="sm" onClick={() => deleteMutation.mutate(slide.id)}>
+                    <Trash2 className="w-4 h-4 mr-1" /> Sil
+                  </Button>
+                </div>
+                {slide.media_type === 'video' && (
+                  <div className="absolute top-2 left-2 bg-black/70 text-white text-xs px-2 py-0.5 rounded">
+                    VIDEO
+                  </div>
+                )}
+                {slide.media_type === 'youtube' && (
+                  <div className="absolute top-2 left-2 bg-red-600 text-white text-xs px-2 py-0.5 rounded flex items-center gap-1">
+                    <MonitorPlay className="w-3 h-3" /> YOUTUBE
+                  </div>
+                )}
               </div>
-            </CardContent>
-          </Card>
-        ))}
+              <CardContent className="p-3 space-y-2">
+                <Input
+                  value={slide.title || ''}
+                  onChange={e => updateMutation.mutate({ id: slide.id, data: { title: e.target.value } })}
+                  placeholder="Başlık"
+                  className="text-sm h-8"
+                />
+                <div className="flex gap-2 items-center">
+                  <Select value={slide.fit_mode || 'cover'} onValueChange={val => updateMutation.mutate({ id: slide.id, data: { fit_mode: val } })}>
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cover">Doldur</SelectItem>
+                      <SelectItem value="contain">Sığdır</SelectItem>
+                      <SelectItem value="fill">Genişlet</SelectItem>
+                      <SelectItem value="center">Ortala</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Switch
+                    checked={slide.is_active !== false}
+                    onCheckedChange={val => updateMutation.mutate({ id: slide.id, data: { is_active: val } })}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
     </div>
   );

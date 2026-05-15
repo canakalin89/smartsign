@@ -10,6 +10,7 @@ export const base44 = {
     SchoolBirthday: createLocalEntity('SchoolBirthday'),
     ClassSchedule: createLocalEntity('ClassSchedule'),
     CustomModule: createLocalEntity('CustomModule'),
+    YouTube: createLocalEntity('YouTube'),
   },
   integrations: {
     Core: {

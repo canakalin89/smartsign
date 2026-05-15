@@ -221,6 +221,13 @@ export default function Display() {
     refetchInterval: 300000,
   });
 
+  const { data: videos } = useQuery({
+    queryKey: ['youtube'],
+    queryFn: () => base44.entities.YouTube.list('order'),
+    initialData: [],
+    refetchInterval: 300000,
+  });
+
   const simulatedScale = simulation
     ? (Math.min(simulation.width / 1920, simulation.height / 1080)) * DISTANCE_SCALES[simulation.distance]
     : null;
@@ -344,6 +351,7 @@ export default function Display() {
             slides={slides}
             birthdays={birthdays}
             customModules={customModules}
+            videos={videos}
             editMode={editMode}
             layout={layout}
             onLayoutChange={handleLayoutChange}

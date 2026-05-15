@@ -11,6 +11,7 @@ import BirthdayWidget from './BirthdayWidget';
 import SlideShow from './SlideShow';
 import CountdownWidget from './CountdownWidget';
 import CustomWidget from './CustomWidget';
+import YouTubeWidget from './YouTubeWidget';
 
 import CalendarWidget from './CalendarWidget';
 import LessonTimerWidget from './LessonTimerWidget';
@@ -26,11 +27,12 @@ export const WIDGET_LABELS = {
   slideshow:     'Slayt',
   countdown:     'Geri Sayım',
   lessontimer:   'Ders Saati',
+  youtube:       'YouTube',
 };
 
 export const WIDGET_ICONS = { calendar: '📅', ataturk: '🏛',
   duty: '👮', announcements: '📢', birthday: '🎂', slideshow: '🖼', countdown: '⏱',
-  lessontimer: '📚',
+  lessontimer: '📚', youtube: '▶️',
 };
 
 const TILE_COLORS = {
@@ -42,6 +44,7 @@ const TILE_COLORS = {
   slideshow:     { bg: '#0f172a', border: '#0f172a' },
   countdown:     { bg: '#fff7ed', border: '#fdba74' },
   lessontimer:   { bg: '#eff6ff', border: '#93c5fd' },
+  youtube:       { bg: '#0f172a', border: '#1e293b' },
 };
 
 const COLS = 24;
@@ -49,7 +52,7 @@ const ROWS = 20;
 const MARGIN = 6;
 
 export default function DraggableGrid({
-  settings, dutyStaff, announcements, slides, birthdays, customModules,
+  settings, dutyStaff, announcements, slides, birthdays, customModules, videos,
   editMode, layout, onLayoutChange, onRemoveWidget,
 }) {
   const containerRef = useRef(null);
@@ -88,6 +91,7 @@ export default function DraggableGrid({
     if (key === 'slideshow') return <SlideShow slides={slides} interval={settings?.slide_interval || 5} />;
     if (key === 'countdown') return <CountdownWidget settings={settings} />;
     if (key === 'lessontimer') return <LessonTimerWidget settings={settings} />;
+    if (key === 'youtube') return <YouTubeWidget videos={videos} editMode={editMode} />;
     if (key.startsWith('custom_')) {
       const moduleId = key.replace('custom_', '');
       const module = customModules?.find(m => m.id === moduleId);

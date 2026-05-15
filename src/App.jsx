@@ -15,6 +15,7 @@ import SlideSettings from './pages/settings/SlideSettings';
 import BirthdaySettings from './pages/settings/BirthdaySettings';
 import LessonTimeSettings from './pages/settings/LessonTimeSettings';
 import CustomModuleSettings from './pages/settings/CustomModuleSettings';
+import YouTubeSettings from './pages/settings/YouTubeSettings';
 import BackupSettings from './pages/settings/BackupSettings';
 
 const AuthenticatedApp = () => {
@@ -48,6 +49,7 @@ const AuthenticatedApp = () => {
         <Route path="birthdays" element={<BirthdaySettings />} />
         <Route path="lesson-times" element={<LessonTimeSettings />} />
         <Route path="custom-modules" element={<CustomModuleSettings />} />
+        <Route path="youtube" element={<YouTubeSettings />} />
         <Route path="backup" element={<BackupSettings />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
