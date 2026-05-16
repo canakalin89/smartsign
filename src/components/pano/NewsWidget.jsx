@@ -163,6 +163,11 @@ export default function NewsWidget() {
     setImageOk(true);
   }, [current?.id]);
 
+  // Container yüksekliğine göre dinamik ayarlar
+  const showSummary = containerH > 80 && summary;
+  const lineClamp = containerH < 120 ? 1 : containerH < 170 ? 2 : 3;
+  const showDots = containerH > 100 && items.length > 1;
+
   // Auto-fit başlık fontu — yarısı (alt) açıklama için ayrılır
   useLayoutEffect(() => {
     if (!title || containerH <= 0 || containerW <= 0) {
@@ -174,8 +179,9 @@ export default function NewsWidget() {
 
     const padH = Math.round(containerW * 0.05);
     const availableW = Math.max(60, containerW - padH * 2);
-    // Başlığın alacağı maksimum dikey alan: alttaki özet için ~%25 rezerve.
-    const reservedDesc = summary ? Math.round(containerH * 0.28) : Math.round(containerH * 0.12);
+    // Başlığın alacağı maksimum dikey alan: alttaki özet için dinamik rezerve.
+    const descRatio = showSummary ? (lineClamp === 1 ? 0.15 : lineClamp === 2 ? 0.22 : 0.28) : 0.12;
+    const reservedDesc = Math.round(containerH * descRatio);
     const availableH = Math.max(48, containerH - reservedDesc - Math.round(containerH * 0.18));
 
     measure.style.width = `${availableW}px`;
@@ -322,14 +328,14 @@ export default function NewsWidget() {
               {title}
             </p>
 
-            {summary && (
+            {showSummary && (
               <p
                 className="text-slate-200/95 mt-2"
                 style={{
                   fontSize: px(13),
                   lineHeight: 1.4,
                   display: '-webkit-box',
-                  WebkitLineClamp: 3,
+                  WebkitLineClamp: lineClamp,
                   WebkitBoxOrient: 'vertical',
                   overflow: 'hidden',
                   textShadow: hasImage ? '0 1px 8px rgba(0,0,0,0.7)' : 'none',
@@ -343,7 +349,7 @@ export default function NewsWidget() {
       </div>
 
       {/* Alt sağ nokta göstergesi */}
-      {items.length > 1 && (
+      {showDots && (
         <div
           className="absolute z-10 flex items-center overflow-x-auto max-w-full"
           style={{ bottom: px(10), right: px(12), gap: px(5) }}
