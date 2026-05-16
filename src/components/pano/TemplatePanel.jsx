@@ -4,9 +4,14 @@ import { X, Check } from 'lucide-react';
 import { TEMPLATES } from './layoutTemplates';
 
 const WIDGET_LABELS = {
-  clock: 'Saat', weather: 'Hava Durumu', calendar: 'Takvim', ataturk: 'Atatürk',
-  duty: 'Nöbet', announcements: 'Duyurular', birthday: 'Doğum Günleri',
-  slideshow: 'Slayt', countdown: 'Geri Sayım',
+  calendar: 'Takvim',
+  ataturk: 'Atatürk',
+  duty: 'Nöbet',
+  announcements: 'Duyurular',
+  birthday: 'Doğum Günleri',
+  slideshow: 'Slayt',
+  countdown: 'Geri Sayım',
+  lessontimer: 'Ders Saati',
 };
 
 export default function TemplatePanel({ currentTemplateId, onApply, onClose }) {
@@ -41,7 +46,7 @@ export default function TemplatePanel({ currentTemplateId, onApply, onClose }) {
           </div>
 
           {/* Templates grid */}
-          <div className="p-6 grid grid-cols-2 gap-4">
+          <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-[72vh] overflow-y-auto">
             {TEMPLATES.map((t) => {
               const isActive = t.id === currentTemplateId;
               const widgetKeys = t.layout.map(l => l.i);

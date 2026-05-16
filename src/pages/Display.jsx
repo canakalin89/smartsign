@@ -10,8 +10,9 @@ import DraggableGrid, { WIDGET_LABELS, WIDGET_ICONS } from '../components/pano/D
 import TemplatePanel from '../components/pano/TemplatePanel';
 import { TEMPLATES } from '../components/pano/layoutTemplates';
 import { ScaleProvider } from '../hooks/useScale.jsx';
+import { ensurePlaceholderData } from '@/lib/placeholderData';
 
-const STORAGE_KEY = 'pano_grid_layout_v6';
+const STORAGE_KEY = 'pano_grid_layout_v7';
 const TEMPLATE_KEY = 'pano_active_template';
 
 const DISTANCE_SCALES = { 2: 1.0, 3: 0.72, 5: 0.48, 8: 0.32 };
@@ -33,7 +34,8 @@ function loadLayout() {
 }
 
 function loadTemplateId() {
-  return localStorage.getItem(TEMPLATE_KEY) || 'normal';
+  const saved = localStorage.getItem(TEMPLATE_KEY);
+  return TEMPLATES.some(t => t.id === saved) ? saved : TEMPLATES[0].id;
 }
 
 // All possible widget keys
@@ -131,6 +133,14 @@ export default function Display() {
   const [showAddWidget, setShowAddWidget] = useState(false);
   const [activeTemplateId, setActiveTemplateId] = useState(loadTemplateId);
   const [layout, setLayout] = useState(loadLayout);
+
+  useEffect(() => {
+    let cancelled = false;
+    ensurePlaceholderData().then((seeded) => {
+      if (!cancelled && seeded) queryClient.invalidateQueries();
+    }).catch((err) => console.warn('Placeholder data could not be loaded', err));
+    return () => { cancelled = true; };
+  }, [queryClient]);
 
   const handleLayoutChange = useCallback((newLayout) => {
     setLayout(newLayout);
