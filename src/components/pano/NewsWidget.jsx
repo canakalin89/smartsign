@@ -298,7 +298,7 @@ export default function NewsWidget() {
 
       {/* İçerik: başlık + açıklama, alt hizalı */}
       <div
-        className="absolute inset-0 flex flex-col justify-end z-10 overflow-y-auto"
+        className="absolute inset-0 flex flex-col justify-end z-10"
         style={{ padding: `${px(18)} ${px(20)}` }}
       >
         <AnimatePresence mode="wait">
@@ -328,6 +328,10 @@ export default function NewsWidget() {
                 style={{
                   fontSize: px(13),
                   lineHeight: 1.4,
+                  display: '-webkit-box',
+                  WebkitLineClamp: 3,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden',
                   textShadow: hasImage ? '0 1px 8px rgba(0,0,0,0.7)' : 'none',
                 }}
               >
