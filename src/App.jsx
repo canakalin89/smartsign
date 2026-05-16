@@ -17,7 +17,6 @@ const AnnouncementSettings = lazy(() => import('./pages/settings/AnnouncementSet
 const SlideSettings = lazy(() => import('./pages/settings/SlideSettings'));
 const BirthdaySettings = lazy(() => import('./pages/settings/BirthdaySettings'));
 const LessonTimeSettings = lazy(() => import('./pages/settings/LessonTimeSettings'));
-const ScheduleSettings = lazy(() => import('./pages/settings/ScheduleSettings'));
 const CustomModuleSettings = lazy(() => import('./pages/settings/CustomModuleSettings'));
 const YouTubeSettings = lazy(() => import('./pages/settings/YouTubeSettings'));
 const BackupSettings = lazy(() => import('./pages/settings/BackupSettings'));
@@ -39,7 +38,6 @@ const AuthenticatedApp = () => {
         <Route path="slides" element={<Suspense fallback={<SettingsFallback />}><SlideSettings /></Suspense>} />
         <Route path="birthdays" element={<Suspense fallback={<SettingsFallback />}><BirthdaySettings /></Suspense>} />
         <Route path="lesson-times" element={<Suspense fallback={<SettingsFallback />}><LessonTimeSettings /></Suspense>} />
-        <Route path="schedules" element={<Suspense fallback={<SettingsFallback />}><ScheduleSettings /></Suspense>} />
         <Route path="custom-modules" element={<Suspense fallback={<SettingsFallback />}><CustomModuleSettings /></Suspense>} />
         <Route path="youtube" element={<Suspense fallback={<SettingsFallback />}><YouTubeSettings /></Suspense>} />
         <Route path="backup" element={<Suspense fallback={<SettingsFallback />}><BackupSettings /></Suspense>} />

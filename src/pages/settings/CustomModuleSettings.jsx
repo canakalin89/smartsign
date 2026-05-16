@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import { panoApi } from '@/api/localClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -336,7 +336,7 @@ export default function CustomModuleSettings() {
 
   const { data: modules = [] } = useQuery({
     queryKey: ['customModules'],
-    queryFn: () => base44.entities.CustomModule.list('order'),
+    queryFn: () => panoApi.entities.CustomModule.list('order'),
     initialData: [],
   });
 
@@ -346,7 +346,7 @@ export default function CustomModuleSettings() {
   };
 
   const createMutation = useMutation({
-    mutationFn: (data) => base44.entities.CustomModule.create(data),
+    mutationFn: (data) => panoApi.entities.CustomModule.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['customModules'] });
       toast.success('Modül eklendi');
@@ -355,13 +355,13 @@ export default function CustomModuleSettings() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.CustomModule.update(id, data),
+    mutationFn: ({ id, data }) => panoApi.entities.CustomModule.update(id, data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['customModules'] }),
     onError: onMutationError,
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id) => base44.entities.CustomModule.delete(id),
+    mutationFn: (id) => panoApi.entities.CustomModule.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['customModules'] });
       toast.success('Modül silindi');

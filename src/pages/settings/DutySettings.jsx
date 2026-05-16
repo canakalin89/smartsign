@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { panoApi } from '@/api/localClient';
 import { chunkedBulkCreate } from '@/api/entities';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
@@ -21,7 +21,7 @@ export default function DutySettings() {
 
   const { data: dutyStaff, isLoading } = useQuery({
     queryKey: ['dutyStaff'],
-    queryFn: () => base44.entities.DutyStaff.list(),
+    queryFn: () => panoApi.entities.DutyStaff.list(),
     initialData: [],
   });
 
@@ -31,7 +31,7 @@ export default function DutySettings() {
   };
 
   const createMutation = useMutation({
-    mutationFn: (data) => base44.entities.DutyStaff.create(data),
+    mutationFn: (data) => panoApi.entities.DutyStaff.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dutyStaff'] });
       setNewEntry({ area: '', teacher_name: '', date: '' });
@@ -41,7 +41,7 @@ export default function DutySettings() {
   });
 
   const bulkDeleteMutation = useMutation({
-    mutationFn: async (ids) => Promise.all(ids.map(id => base44.entities.DutyStaff.delete(id))),
+    mutationFn: async (ids) => Promise.all(ids.map(id => panoApi.entities.DutyStaff.delete(id))),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dutyStaff'] });
       setSelected([]);
@@ -51,7 +51,7 @@ export default function DutySettings() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id) => base44.entities.DutyStaff.delete(id),
+    mutationFn: (id) => panoApi.entities.DutyStaff.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dutyStaff'] });
       toast.success('Nöbet silindi');
@@ -114,7 +114,7 @@ export default function DutySettings() {
         return;
       }
 
-      const { created, failedChunks } = await chunkedBulkCreate(base44.entities.DutyStaff, records);
+      const { created, failedChunks } = await chunkedBulkCreate(panoApi.entities.DutyStaff, records);
       queryClient.invalidateQueries({ queryKey: ['dutyStaff'] });
       let msg = `${created} nöbet yüklendi`;
       if (skipped > 0) msg += `, ${skipped} satır atlandı (tarih formatı: gg.aa.yyyy)`;

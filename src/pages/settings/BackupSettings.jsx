@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { panoApi } from '@/api/localClient';
 import { fetchAllPaged, chunkedBulkCreate } from '@/api/entities';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,6 @@ const ENTITY_MAP = {
   Slide: 'slides',
   SchoolBirthday: 'birthdays',
   YouTube: 'youtube',
-  ClassSchedule: 'class_schedules',
 };
 
 const LOCAL_KEYS = ['pano_grid_layout_v4', 'pano_active_template'];
@@ -22,7 +21,7 @@ const LOCAL_KEYS = ['pano_grid_layout_v4', 'pano_active_template'];
 const BACKUP_VERSION = 1;
 
 async function fetchAllForBackup(entityName) {
-  const entity = base44.entities[entityName];
+  const entity = panoApi.entities[entityName];
   if (!entity) return [];
   try {
     return await fetchAllPaged(entity);
@@ -57,7 +56,7 @@ export default function BackupSettings() {
       const payload = {
         version: BACKUP_VERSION,
         exported_at: new Date().toISOString(),
-        app: 'pano_base44',
+        app: 'smartsign',
         entities: {},
         local: {},
       };
@@ -124,7 +123,7 @@ export default function BackupSettings() {
         const rows = data.entities?.[key];
         if (!Array.isArray(rows) || rows.length === 0) continue;
         setProgress(`İçe aktarılıyor: ${entityName} (${rows.length})...`);
-        const entity = base44.entities[entityName];
+        const entity = panoApi.entities[entityName];
         if (!entity) { totalFailed += rows.length; continue; }
 
         const cleaned = rows.map(stripServerFields);
@@ -198,7 +197,7 @@ export default function BackupSettings() {
             <Download className="w-5 h-5 text-primary" /> Yedek Al
           </CardTitle>
           <CardDescription>
-            Tüm pano verilerini (ayarlar, duyurular, nöbet, slayt, doğum günleri, YouTube, ders programı) ve yerel pano düzenini tek bir JSON dosyası olarak indirin.
+            Tüm pano verilerini (ayarlar, duyurular, nöbet, slayt, doğum günleri, YouTube) ve yerel pano düzenini tek bir JSON dosyası olarak indirin.
           </CardDescription>
         </CardHeader>
         <CardContent>

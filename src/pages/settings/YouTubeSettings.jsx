@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { panoApi } from '@/api/localClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -32,7 +32,7 @@ export default function YouTubeSettings() {
 
   const { data: videos = [] } = useQuery({
     queryKey: ['youtube'],
-    queryFn: () => base44.entities.YouTube.list('order'),
+    queryFn: () => panoApi.entities.YouTube.list('order'),
     initialData: [],
   });
 
@@ -42,7 +42,7 @@ export default function YouTubeSettings() {
   };
 
   const createMutation = useMutation({
-    mutationFn: (data) => base44.entities.YouTube.create(data),
+    mutationFn: (data) => panoApi.entities.YouTube.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['youtube'] });
       setNewUrl('');
@@ -53,13 +53,13 @@ export default function YouTubeSettings() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.YouTube.update(id, data),
+    mutationFn: ({ id, data }) => panoApi.entities.YouTube.update(id, data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['youtube'] }),
     onError: onMutationError,
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id) => base44.entities.YouTube.delete(id),
+    mutationFn: (id) => panoApi.entities.YouTube.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['youtube'] });
       toast.success('Video silindi');

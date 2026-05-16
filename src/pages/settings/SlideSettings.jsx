@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { panoApi } from '@/api/localClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -53,7 +53,7 @@ export default function SlideSettings() {
 
   const { data: slides, isLoading } = useQuery({
     queryKey: ['slides'],
-    queryFn: () => base44.entities.Slide.list('order'),
+    queryFn: () => panoApi.entities.Slide.list('order'),
     initialData: [],
   });
 
@@ -63,7 +63,7 @@ export default function SlideSettings() {
   };
 
   const createMutation = useMutation({
-    mutationFn: (data) => base44.entities.Slide.create(data),
+    mutationFn: (data) => panoApi.entities.Slide.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['slides'] });
       toast.success('Slayt eklendi');
@@ -72,13 +72,13 @@ export default function SlideSettings() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Slide.update(id, data),
+    mutationFn: ({ id, data }) => panoApi.entities.Slide.update(id, data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['slides'] }),
     onError: onMutationError,
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id) => base44.entities.Slide.delete(id),
+    mutationFn: (id) => panoApi.entities.Slide.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['slides'] });
       toast.success('Slayt silindi');

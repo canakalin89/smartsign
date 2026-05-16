@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { base44 } from '@/api/base44Client';
+import { panoApi } from '@/api/localClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Settings, Maximize, Minimize, LayoutGrid, Lock, LayoutTemplate, PlusCircle } from 'lucide-react';
@@ -145,7 +145,7 @@ export default function Display() {
   }, []);
 
   const updateModuleMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.CustomModule.update(id, data),
+    mutationFn: ({ id, data }) => panoApi.entities.CustomModule.update(id, data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['customModules'] }),
   });
 
@@ -199,49 +199,49 @@ export default function Display() {
 
   const { data: settingsArr } = useQuery({
     queryKey: ['settings'],
-    queryFn: () => base44.entities.SchoolSettings.list(),
+    queryFn: () => panoApi.entities.SchoolSettings.list(),
     initialData: [],
   });
   const settings = settingsArr?.[0];
 
   const { data: dutyStaff } = useQuery({
     queryKey: ['dutyStaff'],
-    queryFn: () => base44.entities.DutyStaff.list(),
+    queryFn: () => panoApi.entities.DutyStaff.list(),
     initialData: [],
     refetchInterval: 60000,
   });
 
   const { data: announcements } = useQuery({
     queryKey: ['announcements'],
-    queryFn: () => base44.entities.Announcement.list('-created_date'),
+    queryFn: () => panoApi.entities.Announcement.list('-created_date'),
     initialData: [],
     refetchInterval: 30000,
   });
 
   const { data: slides } = useQuery({
     queryKey: ['slides'],
-    queryFn: () => base44.entities.Slide.list('order'),
+    queryFn: () => panoApi.entities.Slide.list('order'),
     initialData: [],
     refetchInterval: 60000,
   });
 
   const { data: birthdays } = useQuery({
     queryKey: ['birthdays'],
-    queryFn: () => base44.entities.SchoolBirthday.list(),
+    queryFn: () => panoApi.entities.SchoolBirthday.list(),
     initialData: [],
     refetchInterval: 3600000,
   });
 
   const { data: customModules } = useQuery({
     queryKey: ['customModules'],
-    queryFn: () => base44.entities.CustomModule.list('order'),
+    queryFn: () => panoApi.entities.CustomModule.list('order'),
     initialData: [],
     refetchInterval: 300000,
   });
 
   const { data: videos } = useQuery({
     queryKey: ['youtube'],
-    queryFn: () => base44.entities.YouTube.list('order'),
+    queryFn: () => panoApi.entities.YouTube.list('order'),
     initialData: [],
     refetchInterval: 300000,
   });

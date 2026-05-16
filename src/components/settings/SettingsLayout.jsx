@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { Settings, Users, Megaphone, Image, Cake, Clock, Monitor, GraduationCap, Puzzle, Play, DatabaseBackup, CalendarDays } from 'lucide-react';
+import { Settings, Users, Megaphone, Image, Cake, Clock, Monitor, GraduationCap, Puzzle, Play, DatabaseBackup } from 'lucide-react';
 
 const navItems = [
   { path: '/settings', label: 'Genel Ayarlar', icon: Settings, exact: true },
@@ -11,7 +11,6 @@ const navItems = [
   { path: '/settings/custom-modules', label: 'Özel Modüller', icon: Puzzle },
   { path: '/settings/birthdays', label: 'Doğum Günleri', icon: Cake },
   { path: '/settings/lesson-times', label: 'Ders Saatleri', icon: Clock },
-  { path: '/settings/schedules', label: 'Ders Programı', icon: CalendarDays },
   { path: '/settings/backup', label: 'Yedekleme', icon: DatabaseBackup },
 ];
 

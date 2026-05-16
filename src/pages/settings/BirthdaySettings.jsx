@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { panoApi } from '@/api/localClient';
 import { chunkedBulkCreate } from '@/api/entities';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
@@ -29,7 +29,7 @@ export default function BirthdaySettings() {
   };
 
   const bulkDeleteMutation = useMutation({
-    mutationFn: async (ids) => Promise.all(ids.map(id => base44.entities.SchoolBirthday.delete(id))),
+    mutationFn: async (ids) => Promise.all(ids.map(id => panoApi.entities.SchoolBirthday.delete(id))),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['birthdays'] });
       setSelected([]);
@@ -45,7 +45,7 @@ export default function BirthdaySettings() {
       let skip = 0;
       const pageSize = 100;
       while (true) {
-        const page = await base44.entities.SchoolBirthday.list('created_date', pageSize, skip);
+        const page = await panoApi.entities.SchoolBirthday.list('created_date', pageSize, skip);
         all = [...all, ...page];
         if (page.length < pageSize) break;
         skip += pageSize;
@@ -56,7 +56,7 @@ export default function BirthdaySettings() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (data) => base44.entities.SchoolBirthday.create(data),
+    mutationFn: (data) => panoApi.entities.SchoolBirthday.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['birthdays'] });
       setForm({ name: '', birth_date: '', role: 'student', class_name: '', photo_url: '' });
@@ -66,7 +66,7 @@ export default function BirthdaySettings() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.SchoolBirthday.update(id, data),
+    mutationFn: ({ id, data }) => panoApi.entities.SchoolBirthday.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['birthdays'] });
       setEditingId(null);
@@ -81,7 +81,7 @@ export default function BirthdaySettings() {
       let skip = 0;
       const pageSize = 100;
       while (true) {
-        const page = await base44.entities.SchoolBirthday.filter({}, 'created_date', pageSize, skip);
+        const page = await panoApi.entities.SchoolBirthday.filter({}, 'created_date', pageSize, skip);
         all = [...all, ...page];
         if (page.length < pageSize) break;
         skip += pageSize;
@@ -93,7 +93,7 @@ export default function BirthdaySettings() {
         // Yerel saatte gün kaydır; getFullYear/getMonth/getDate yerel — toISOString kullanma (UTC kayması)
         const next = new Date(y, m - 1, d + direction);
         const newDate = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
-        await base44.entities.SchoolBirthday.update(b.id, { birth_date: newDate });
+        await panoApi.entities.SchoolBirthday.update(b.id, { birth_date: newDate });
       }
       return all.length;
     },
@@ -106,7 +106,7 @@ export default function BirthdaySettings() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id) => base44.entities.SchoolBirthday.delete(id),
+    mutationFn: (id) => panoApi.entities.SchoolBirthday.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['birthdays'] });
       toast.success('Silindi');
@@ -118,7 +118,7 @@ export default function BirthdaySettings() {
     const file = e.target.files[0];
     if (!file) return;
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const { file_url } = await panoApi.integrations.Core.UploadFile({ file });
       setForm(prev => ({ ...prev, photo_url: file_url }));
     } catch (err) {
       console.error(err);
@@ -184,7 +184,7 @@ export default function BirthdaySettings() {
         return;
       }
 
-      const { created, failedChunks } = await chunkedBulkCreate(base44.entities.SchoolBirthday, records);
+      const { created, failedChunks } = await chunkedBulkCreate(panoApi.entities.SchoolBirthday, records);
       queryClient.invalidateQueries({ queryKey: ['birthdays'] });
       let msg = `${created} doğum günü yüklendi`;
       if (skipped > 0) msg += `, ${skipped} satır atlandı (tarih formatı: gg.aa.yyyy)`;

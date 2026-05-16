@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { panoApi } from '@/api/localClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,7 @@ export default function AnnouncementSettings() {
 
   const { data: announcements, isLoading } = useQuery({
     queryKey: ['announcements'],
-    queryFn: () => base44.entities.Announcement.list('-created_date'),
+    queryFn: () => panoApi.entities.Announcement.list('-created_date'),
     initialData: [],
   });
 
@@ -27,7 +27,7 @@ export default function AnnouncementSettings() {
   };
 
   const createMutation = useMutation({
-    mutationFn: (data) => base44.entities.Announcement.create(data),
+    mutationFn: (data) => panoApi.entities.Announcement.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['announcements'] });
       resetForm();
@@ -37,7 +37,7 @@ export default function AnnouncementSettings() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Announcement.update(id, data),
+    mutationFn: ({ id, data }) => panoApi.entities.Announcement.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['announcements'] });
       resetForm();
@@ -47,7 +47,7 @@ export default function AnnouncementSettings() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id) => base44.entities.Announcement.delete(id),
+    mutationFn: (id) => panoApi.entities.Announcement.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['announcements'] });
       toast.success('Duyuru silindi');

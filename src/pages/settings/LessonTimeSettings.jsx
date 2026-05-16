@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import { panoApi } from '@/api/localClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,7 @@ export default function LessonTimeSettings() {
 
   const { data: settingsArr } = useQuery({
     queryKey: ['settings'],
-    queryFn: () => base44.entities.SchoolSettings.list(),
+    queryFn: () => panoApi.entities.SchoolSettings.list(),
     initialData: [],
   });
   const settings = settingsArr?.[0];
@@ -36,9 +36,9 @@ export default function LessonTimeSettings() {
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (settings?.id) {
-        return base44.entities.SchoolSettings.update(settings.id, { lesson_times: lessonTimes });
+        return panoApi.entities.SchoolSettings.update(settings.id, { lesson_times: lessonTimes });
       }
-      return base44.entities.SchoolSettings.create({ school_name: 'Okul', lesson_times: lessonTimes });
+      return panoApi.entities.SchoolSettings.create({ school_name: 'Okul', lesson_times: lessonTimes });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['settings'] });

@@ -1,8 +1,8 @@
-import { base44 } from './base44Client';
+import { panoApi } from './localClient';
 
 // Merkezi entity erişimi. Tüm sayfalar bu modül üzerinden çalışır; ileride backend
 // değişikliği veya wrapper eklenmesi gerekirse yalnızca burası güncellenir.
-const ent = base44.entities;
+const ent = panoApi.entities;
 
 export const Entities = {
   SchoolSettings: ent.SchoolSettings,
@@ -11,7 +11,6 @@ export const Entities = {
   Slide: ent.Slide,
   SchoolBirthday: ent.SchoolBirthday,
   YouTube: ent.YouTube,
-  ClassSchedule: ent.ClassSchedule,
 };
 
 // Sunucuyu büyük tek istekle yormamak için bulkCreate'i parçalara böl

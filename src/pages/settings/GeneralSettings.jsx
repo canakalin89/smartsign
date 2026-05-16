@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import { panoApi } from '@/api/localClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,7 +19,7 @@ export default function GeneralSettings() {
 
   const { data: settingsArr, isLoading } = useQuery({
     queryKey: ['settings'],
-    queryFn: () => base44.entities.SchoolSettings.list(),
+    queryFn: () => panoApi.entities.SchoolSettings.list(),
     initialData: [],
   });
   const settings = settingsArr?.[0];
@@ -34,9 +34,9 @@ export default function GeneralSettings() {
   const saveMutation = useMutation({
     mutationFn: async (data) => {
       if (settings?.id) {
-        return base44.entities.SchoolSettings.update(settings.id, data);
+        return panoApi.entities.SchoolSettings.update(settings.id, data);
       }
-      return base44.entities.SchoolSettings.create(data);
+      return panoApi.entities.SchoolSettings.create(data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['settings'] });
@@ -52,7 +52,7 @@ export default function GeneralSettings() {
     const file = e.target.files[0];
     if (!file) return;
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const { file_url } = await panoApi.integrations.Core.UploadFile({ file });
       setForm(prev => ({ ...prev, logo_url: file_url }));
     } catch (err) {
       console.error(err);
