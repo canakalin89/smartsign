@@ -88,7 +88,7 @@ export default function DraggableGrid({
     if (key === 'ataturk') return <AtaturkWidget />;
     if (key === 'duty') return <DutyStaffWidget dutyStaff={dutyStaff} />;
     if (key === 'announcements') return <AnnouncementsWidget announcements={announcements} />;
-    if (key === 'birthday') return <BirthdayWidget birthdays={birthdays} />;
+    if (key === 'birthday') return <BirthdayWidget birthdays={birthdays} settings={settings} />;
     if (key === 'slideshow') return <SlideShow slides={slides} interval={settings?.slide_interval || 5} />;
     if (key === 'countdown') return <CountdownWidget settings={settings} />;
     if (key === 'lessontimer') return <LessonTimerWidget settings={settings} />;
