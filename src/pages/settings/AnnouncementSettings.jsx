@@ -94,14 +94,19 @@ export default function AnnouncementSettings() {
             <Textarea
               value={form.content}
               onChange={e => {
-                const content = e.target.value.slice(0, 255);
+                if (e.target.value.length > 140) {
+                  toast.warning('Duyuru en fazla 140 karakter olabilir');
+                }
+                const content = e.target.value.slice(0, 140);
                 setForm(prev => ({ ...prev, content }));
               }}
-              placeholder="Duyuru yazısı (Max 255 karakter)"
-              rows={5}
-              maxLength={255}
+              placeholder="Duyuru yazısı (Max 140 karakter)"
+              rows={3}
+              maxLength={140}
             />
-            <p className="text-xs text-muted-foreground text-right">{form.content.length}/255</p>
+            <p className={`text-xs text-right ${form.content.length >= 140 ? 'text-destructive font-bold' : 'text-muted-foreground'}`}>
+              {form.content.length}/140
+            </p>
           </div>
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
