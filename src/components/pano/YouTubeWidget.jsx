@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useId } from 'react';
 
 /* ─── Helpers ─── */
 function getYouTubeVideoId(url) {
@@ -24,151 +24,160 @@ function getYouTubePlaylistId(url) {
   return m?.[1] || null;
 }
 
-/* ─── YouTube Iframe API Loader ─── */
-let youtubeApiLoaded = false;
-let youtubeApiCallbacks = [];
+/* ─── YouTube Iframe API Loader (tek seferlik) ─── */
+let youtubeApiPromise = null;
 
 function loadYouTubeAPI() {
-  if (youtubeApiLoaded) return Promise.resolve();
-  return new Promise((resolve) => {
+  if (youtubeApiPromise) return youtubeApiPromise;
+  youtubeApiPromise = new Promise((resolve) => {
     if (window.YT && window.YT.Player) {
-      youtubeApiLoaded = true;
-      resolve();
+      resolve(window.YT);
       return;
     }
-    youtubeApiCallbacks.push(resolve);
+    const prevCallback = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      if (typeof prevCallback === 'function') {
+        try { prevCallback(); } catch { /* ignore */ }
+      }
+      resolve(window.YT);
+    };
     if (!document.getElementById('youtube-iframe-api')) {
       const tag = document.createElement('script');
       tag.id = 'youtube-iframe-api';
       tag.src = 'https://www.youtube.com/iframe_api';
       document.body.appendChild(tag);
     }
-    window.onYouTubeIframeAPIReady = () => {
-      youtubeApiLoaded = true;
-      youtubeApiCallbacks.forEach(cb => cb());
-      youtubeApiCallbacks = [];
-    };
   });
+  return youtubeApiPromise;
 }
 
-/* ─── Component ─── */
-export default function YouTubeWidget({ videos, editMode }) {
-  const activeVideos = (videos || [])
-    .filter(v => v.is_active !== false)
-    .sort((a, b) => (a.order || 0) - (b.order || 0));
-
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isReady, setIsReady] = useState(false);
+/**
+ * Tek bir YouTube videosunu oynatan widget.
+ * Panoda birden fazla widget olabilir; her biri kendi video prop'u ile çalışır.
+ */
+export default function YouTubeWidget({ video, editMode }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, ''); // YT API DOM ID için güvenli
+  const playerId = `yt-player-${uid}`;
+  const containerRef = useRef(null);
   const playerRef = useRef(null);
+  const [status, setStatus] = useState('loading'); // loading | ready | error | empty
 
-  const currentVideo = activeVideos[currentIndex];
-  const videoId = currentVideo ? getYouTubeVideoId(currentVideo.url) : null;
+  const videoId = video ? getYouTubeVideoId(video.url) : null;
+  const playlistId = video ? getYouTubePlaylistId(video.url) : null;
 
-  /* Player oluştur / güncelle */
   useEffect(() => {
-    if (editMode || !videoId) return;
+    if (editMode) return;
+    if (!video) { setStatus('empty'); return; }
+    if (!videoId && !playlistId) { setStatus('error'); return; }
+
     let cancelled = false;
 
-    loadYouTubeAPI().then(() => {
+    loadYouTubeAPI().then((YT) => {
       if (cancelled) return;
 
       // Eski player'ı temizle
       if (playerRef.current) {
-        try { playerRef.current.destroy(); } catch {}
+        try { playerRef.current.destroy(); } catch { /* ignore */ }
         playerRef.current = null;
       }
 
-      const playerId = 'youtube-widget-player';
-      const iframe = document.getElementById(playerId);
-      if (!iframe) return;
+      const mount = document.getElementById(playerId);
+      if (!mount) return;
 
-      playerRef.current = new window.YT.Player(playerId, {
-        videoId,
-        playerVars: {
-          autoplay: currentVideo.autoplay !== false ? 1 : 0,
-          mute: currentVideo.muted !== false ? 1 : 0,
-          modestbranding: 1,
-          rel: 0,
-          controls: currentVideo.controls !== false ? 1 : 0,
-          fs: 1,
-          loop: currentVideo.loop !== false ? 1 : 0,
-          playlist: currentVideo.loop !== false ? videoId : undefined,
-          start: currentVideo.start || 0,
-          list: getYouTubePlaylistId(currentVideo.url) || undefined,
-        },
-        events: {
-          onReady: () => setIsReady(true),
-          onStateChange: (event) => {
-            if (event.data === window.YT.PlayerState.ENDED) {
-              if (activeVideos.length > 1) {
-                setCurrentIndex(prev => (prev + 1) % activeVideos.length);
-              } else if (currentVideo.loop !== false) {
-                event.target.seekTo(currentVideo.start || 0, true);
-                event.target.playVideo();
+      const playerVars = {
+        autoplay: video.autoplay !== false ? 1 : 0,
+        mute: video.muted !== false ? 1 : 0,
+        modestbranding: 1,
+        rel: 0,
+        controls: video.controls !== false ? 1 : 0,
+        fs: 1,
+        playsinline: 1,
+      };
+
+      if (playlistId) {
+        playerVars.listType = 'playlist';
+        playerVars.list = playlistId;
+        if (video.loop !== false) playerVars.loop = 1;
+      } else if (video.loop !== false && videoId) {
+        playerVars.loop = 1;
+        playerVars.playlist = videoId; // tek video loop için bu gerekli
+      }
+
+      try {
+        playerRef.current = new YT.Player(playerId, {
+          videoId: playlistId ? undefined : videoId,
+          playerVars,
+          events: {
+            onReady: (e) => {
+              setStatus('ready');
+              if (video.muted !== false) {
+                try { e.target.mute(); } catch { /* ignore */ }
               }
-            }
+              if (video.autoplay !== false) {
+                try { e.target.playVideo(); } catch { /* ignore */ }
+              }
+            },
+            onError: () => setStatus('error'),
           },
-        },
-      });
+        });
+      } catch (err) {
+        if (import.meta.env.DEV) console.error('[YouTubeWidget] init failed', err);
+        setStatus('error');
+      }
     });
 
     return () => {
       cancelled = true;
       if (playerRef.current) {
-        try { playerRef.current.destroy(); } catch {}
+        try { playerRef.current.destroy(); } catch { /* ignore */ }
         playerRef.current = null;
       }
-      setIsReady(false);
     };
-  }, [currentVideo?.id, editMode, activeVideos.length]);
+  }, [video?.id, video?.url, video?.autoplay, video?.muted, video?.controls, video?.loop, videoId, playlistId, playerId, editMode]);
 
-  if (activeVideos.length === 0) {
+  if (!video) {
     return (
       <div className="w-full h-full flex items-center justify-center bg-slate-900">
         <p className="text-slate-400 text-xs text-center px-4">
-          Video bulunmuyor<br />
-          <span className="opacity-60">Ayarlar &gt; YouTube'dan ekleyin</span>
+          Video atanmadı<br />
+          <span className="opacity-60">Ayarlar &gt; YouTube&apos;dan video seçin</span>
+        </p>
+      </div>
+    );
+  }
+
+  if (!videoId && !playlistId) {
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-slate-900">
+        <p className="text-amber-300 text-xs text-center px-4">
+          Geçersiz YouTube URL<br />
+          <span className="opacity-60 text-slate-400">{video.url || 'URL boş'}</span>
         </p>
       </div>
     );
   }
 
   return (
-    <div className="w-full h-full relative bg-black">
-      <iframe
-        id="youtube-widget-player"
-        width="100%"
-        height="100%"
-        style={{ border: 'none', pointerEvents: editMode ? 'none' : 'auto' }}
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-        allowFullScreen
-      />
+    <div ref={containerRef} className="w-full h-full relative bg-black">
+      {/* Mount noktası: YT.Player burayı iframe ile değiştirir */}
+      <div id={playerId} className="w-full h-full" style={{ pointerEvents: editMode ? 'none' : 'auto' }} />
+
+      {status === 'loading' && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/40 pointer-events-none">
+          <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+        </div>
+      )}
+
+      {status === 'error' && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/70 pointer-events-none">
+          <p className="text-red-300 text-xs px-4 text-center">Video oynatılamadı</p>
+        </div>
+      )}
 
       {/* Başlık overlay */}
-      {currentVideo?.title && (
+      {video?.title && status !== 'loading' && (
         <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-black/70 to-transparent z-10 px-3 py-2 pointer-events-none">
-          <p className="text-white text-xs font-bold truncate">{currentVideo.title}</p>
-        </div>
-      )}
-
-      {/* Sıra göstergesi (dot) */}
-      {activeVideos.length > 1 && (
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-black/60 rounded-full px-3 py-1.5 z-10">
-          {activeVideos.map((v, idx) => (
-            <button
-              key={v.id}
-              onClick={() => setCurrentIndex(idx)}
-              className={`h-2 rounded-full transition-all ${idx === currentIndex ? 'bg-white w-4' : 'bg-white/40 hover:bg-white/60'}`}
-              title={v.title || `Video ${idx + 1}`}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Sayıcı */}
-      {activeVideos.length > 1 && (
-        <div className="absolute bottom-3 right-3 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded z-10">
-          {currentIndex + 1} / {activeVideos.length}
+          <p className="text-white text-xs font-bold truncate">{video.title}</p>
         </div>
       )}
     </div>

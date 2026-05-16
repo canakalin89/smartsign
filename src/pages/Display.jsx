@@ -40,10 +40,11 @@ function loadTemplateId() {
 const ALL_WIDGETS = Object.keys(WIDGET_LABELS);
 
 // Widget add panel — shows widgets not currently on grid
-function AddWidgetPanel({ currentKeys, customModules, onAdd, onClose }) {
+function AddWidgetPanel({ currentKeys, customModules, videos, onAdd, onClose }) {
   const availableWidgets = ALL_WIDGETS.filter(k => !currentKeys.includes(k));
   const availableModules = (customModules || []).filter(m => !currentKeys.includes(`custom_${m.id}`));
-  const hasAny = availableWidgets.length > 0 || availableModules.length > 0;
+  const availableVideos = (videos || []).filter(v => v.is_active !== false && !currentKeys.includes(`youtube_${v.id}`));
+  const hasAny = availableWidgets.length > 0 || availableModules.length > 0 || availableVideos.length > 0;
 
   return (
     <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center" onClick={onClose}>
@@ -90,6 +91,23 @@ function AddWidgetPanel({ currentKeys, customModules, onAdd, onClose }) {
                       >
                         <span className="text-xl">🎨</span>
                         <span className="text-sm font-medium text-slate-700 truncate">{module.title || 'Özel Modül'}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {availableVideos.length > 0 && (
+                <>
+                  <div className="text-xs font-medium text-slate-400 px-1 pt-1">YouTube Videoları</div>
+                  <div className="grid grid-cols-1 gap-2">
+                    {availableVideos.map(video => (
+                      <button
+                        key={video.id}
+                        onClick={() => { onAdd(`youtube_${video.id}`); onClose(); }}
+                        className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-red-50 hover:border-red-300 transition-all text-left"
+                      >
+                        <span className="text-xl">▶️</span>
+                        <span className="text-sm font-medium text-slate-700 truncate">{video.title || 'YouTube Videosu'}</span>
                       </button>
                     ))}
                   </div>
@@ -384,6 +402,7 @@ export default function Display() {
         <AddWidgetPanel
           currentKeys={currentKeys}
           customModules={customModules}
+          videos={videos}
           onAdd={addWidget}
           onClose={() => setShowAddWidget(false)}
         />

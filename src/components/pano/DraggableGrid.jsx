@@ -27,12 +27,11 @@ export const WIDGET_LABELS = {
   slideshow:     'Slayt',
   countdown:     'Geri Sayım',
   lessontimer:   'Ders Saati',
-  youtube:       'YouTube',
 };
 
 export const WIDGET_ICONS = { calendar: '📅', ataturk: '🏛',
   duty: '👮', announcements: '📢', birthday: '🎂', slideshow: '🖼', countdown: '⏱',
-  lessontimer: '📚', youtube: '▶️',
+  lessontimer: '📚',
 };
 
 const TILE_COLORS = {
@@ -44,7 +43,6 @@ const TILE_COLORS = {
   slideshow:     { bg: '#0f172a', border: '#0f172a' },
   countdown:     { bg: '#fff7ed', border: '#fdba74' },
   lessontimer:   { bg: '#eff6ff', border: '#93c5fd' },
-  youtube:       { bg: '#0f172a', border: '#1e293b' },
 };
 
 const COLS = 24;
@@ -91,7 +89,11 @@ export default function DraggableGrid({
     if (key === 'slideshow') return <SlideShow slides={slides} interval={settings?.slide_interval || 5} />;
     if (key === 'countdown') return <CountdownWidget settings={settings} />;
     if (key === 'lessontimer') return <LessonTimerWidget settings={settings} />;
-    if (key === 'youtube') return <YouTubeWidget videos={videos} editMode={editMode} />;
+    if (key.startsWith('youtube_')) {
+      const videoId = key.replace('youtube_', '');
+      const video = videos?.find(v => v.id === videoId);
+      return <YouTubeWidget video={video} editMode={editMode} />;
+    }
     if (key.startsWith('custom_')) {
       const moduleId = key.replace('custom_', '');
       const module = customModules?.find(m => m.id === moduleId);
@@ -134,9 +136,13 @@ export default function DraggableGrid({
       >
         {layout.map(({ i: key }) => {
           const isCustomWidget = key.startsWith('custom_');
+          const isYouTubeWidget = key.startsWith('youtube_');
           const customModule = isCustomWidget ? customModules?.find(m => m.id === key.replace('custom_', '')) : null;
+          const youtubeVideo = isYouTubeWidget ? videos?.find(v => v.id === key.replace('youtube_', '')) : null;
           const color = isCustomWidget
             ? { bg: customModule?.bg_color || '#ffffff', border: 'rgba(0,0,0,0.1)' }
+            : isYouTubeWidget
+            ? { bg: '#0f172a', border: '#1e293b' }
             : (TILE_COLORS[key] || { bg: '#ffffff', border: '#d0d5dd' });
           return (
             <div key={key} className="relative group">
@@ -161,7 +167,11 @@ export default function DraggableGrid({
                     style={{ background: 'rgba(30,58,138,0.82)', backdropFilter: 'blur(2px)' }}
                   >
                     <span className="text-white/70 text-xs font-semibold truncate ml-1">
-                      {isCustomWidget ? `🎨 ${customModule?.title || 'Özel Modül'}` : `${WIDGET_ICONS[key]} ${WIDGET_LABELS[key]}`}
+                      {isCustomWidget
+                        ? `🎨 ${customModule?.title || 'Özel Modül'}`
+                        : isYouTubeWidget
+                        ? `▶️ ${youtubeVideo?.title || 'YouTube'}`
+                        : `${WIDGET_ICONS[key]} ${WIDGET_LABELS[key]}`}
                     </span>
                     <GripHorizontal className="w-4 h-4 text-white/60 flex-shrink-0" />
                   </div>
