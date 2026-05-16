@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useLayoutEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 
@@ -9,6 +9,8 @@ const PRIORITY_STYLES = {
   important: { accent: '#ea580c', label: 'ÖNEMLİ',  pulse: false },
   normal:    { accent: '#475569', label: null,      pulse: false },
 };
+
+const DISPLAY_MS = 12000; // sabit gösterim süresi
 
 function sortAnnouncements(list) {
   return [...list].sort((a, b) => {
@@ -21,29 +23,9 @@ function sortAnnouncements(list) {
   });
 }
 
-// Bir duyuru için gösterim süresi (ms)
-function computeTotalMs(text, overflowPx) {
-  const len = (text || '').length;
-  if (overflowPx > 0) {
-    // ~32 px/sn yumuşak kaydırma + başta 1.5sn + sonda 2sn dwell
-    const scrollMs = Math.max(4000, Math.round((overflowPx / 32) * 1000));
-    return scrollMs + 3500;
-  }
-  if (len <= 80) return 7000;
-  if (len <= 200) return 11000;
-  return 14000;
-}
-
-// İçeriği container yüksekliğine sığdırmak için font boyutunu seç
-// (auto-fit: önce ideal font, gerekirse minimuma kadar küçült, sonra kaydır)
-const FONT_STEPS = [28, 26, 24, 22, 20, 18, 17, 16, 15, 14, 13];
-
 export default function AnnouncementsWidget({ announcements }) {
-  const { ref, px, width: containerW, height: containerH } = useContainerScale();
-  const measureRef = useRef(null);
+  const { ref, px } = useContainerScale();
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [fontSize, setFontSize] = useState(22);
-  const [overflowPx, setOverflowPx] = useState(0);
 
   const sorted = useMemo(() => {
     const active = (announcements || []).filter(a => a.is_active !== false);
@@ -54,67 +36,19 @@ export default function AnnouncementsWidget({ announcements }) {
   const priority = current?.priority || 'normal';
   const style = PRIORITY_STYLES[priority] || PRIORITY_STYLES.normal;
   const hasBadge = !!style.label;
-  const showCounter = sorted.length > 1;
+  const showDots = sorted.length > 1;
 
-  // Otomatik font boyutu seçimi — gizli measure div ile dene
-  useLayoutEffect(() => {
-    if (!current?.content || containerH <= 0 || containerW <= 0) {
-      setFontSize(Math.max(11, parseInt(px(22))));
-      setOverflowPx(0);
-      return;
-    }
-    const measure = measureRef.current;
-    if (!measure) return;
-
-    // Padding hesabı: üst/alt + sol/sağ
-    const padV = Math.round(containerH * 0.06) + (showCounter ? Math.round(containerH * 0.08) : 0);
-    const padH = priority !== 'normal' ? 28 : 22;
-    const availableH = Math.max(40, containerH - padV * 2 - 8);
-    const availableW = Math.max(60, containerW - padH * 2);
-
-    measure.style.width = `${availableW}px`;
-    measure.style.fontFamily = 'Georgia, "Times New Roman", serif';
-    measure.style.lineHeight = '1.45';
-    measure.style.fontWeight = '500';
-    measure.style.whiteSpace = 'pre-wrap';
-    measure.style.wordBreak = 'break-word';
-    measure.textContent = current.content;
-
-    // Mümkün olan en büyük font seç (sığarsa)
-    let chosen = FONT_STEPS[FONT_STEPS.length - 1];
-    let neededOverflow = 0;
-    for (const f of FONT_STEPS) {
-      const size = Math.max(11, parseInt(px(f)));
-      measure.style.fontSize = `${size}px`;
-      if (measure.scrollHeight <= availableH) {
-        chosen = f;
-        neededOverflow = 0;
-        break;
-      }
-      chosen = f; // şu anki en küçük denenen
-      neededOverflow = measure.scrollHeight - availableH;
-    }
-    const finalSize = Math.max(11, parseInt(px(chosen)));
-    setFontSize(`${finalSize}px`);
-    setOverflowPx(neededOverflow > 8 ? neededOverflow : 0);
-  }, [current?.content, current?.id, containerH, containerW, priority, showCounter, px]);
-
-  const totalMs = useMemo(
-    () => computeTotalMs(current?.content, overflowPx),
-    [current?.content, overflowPx]
-  );
-
-  // Zaman dolduğunda sonraki duyuruya geç
+  // Otomatik geçiş
   useEffect(() => {
     if (sorted.length <= 1) return;
     if (!current) return;
     const t = setTimeout(() => {
       setCurrentIndex(prev => (prev + 1) % sorted.length);
-    }, totalMs);
+    }, DISPLAY_MS);
     return () => clearTimeout(t);
-  }, [currentIndex, sorted.length, current, totalMs]);
+  }, [currentIndex, sorted.length, current]);
 
-  // Mevcut index güvenliği (duyurular silinirse)
+  // Index güvenliği
   useEffect(() => {
     if (currentIndex >= sorted.length && sorted.length > 0) {
       setCurrentIndex(0);
@@ -123,61 +57,59 @@ export default function AnnouncementsWidget({ announcements }) {
 
   if (sorted.length === 0) {
     return (
-      <div ref={ref} className="w-full h-full flex items-center justify-center bg-stone-50" aria-live="polite">
+      <div ref={ref} className="w-full h-full flex items-center justify-center bg-stone-50">
         <p className="text-stone-400" style={{ fontSize: px(13) }}>Aktif duyuru yok</p>
       </div>
     );
   }
+
+  // Font boyutu: sabit büyük, minimum 16px
+  const fontSize = Math.max(16, parseInt(px(22)));
 
   return (
     <div
       ref={ref}
       className="w-full h-full flex flex-col overflow-hidden relative"
       style={{ background: '#fafaf9' }}
-      role="status"
-      aria-live="polite"
     >
-      {/* Sol kenar öncelik şeridi — sadece urgent/important için */}
+      {/* Sol kenar öncelik şeridi */}
       {priority !== 'normal' && (
         <div
           className={`absolute top-0 bottom-0 left-0 z-10 ${style.pulse ? 'pano-urgent-pulse' : ''}`}
           style={{ width: px(5), background: style.accent }}
-          aria-hidden="true"
         />
       )}
 
-      {/* Gizli ölçüm div'i — font seçimi için */}
-      <div
-        ref={measureRef}
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          visibility: 'hidden',
-          pointerEvents: 'none',
-          top: 0,
-          left: 0,
-          zIndex: -1,
-        }}
-      />
-
-      {/* İçerik */}
-      <div className="flex-1 relative overflow-hidden">
-        {/* Öncelik rozeti — sağ üst köşede minimal */}
-        {hasBadge && (
-          <div
-            className={`absolute top-0 right-0 z-20 font-bold uppercase ${style.pulse ? 'pano-urgent-pulse' : ''}`}
+      {/* Öncelik rozeti — sağ üst köşe küçük nokta */}
+      {hasBadge && (
+        <div
+          className="absolute top-0 right-0 z-20 flex items-center gap-1"
+          style={{ padding: px(10) }}
+        >
+          <span
+            className={`rounded-full ${style.pulse ? 'pano-urgent-pulse' : ''}`}
             style={{
+              width: px(8),
+              height: px(8),
               background: style.accent,
-              color: '#ffffff',
-              padding: `${px(3)} ${px(10)}`,
+              display: 'inline-block',
+            }}
+          />
+          <span
+            className="font-bold uppercase"
+            style={{
               fontSize: px(10),
-              letterSpacing: '0.2em',
-              borderBottomLeftRadius: px(6),
+              color: style.accent,
+              letterSpacing: '0.15em',
             }}
           >
             {style.label}
-          </div>
-        )}
+          </span>
+        </div>
+      )}
+
+      {/* İçerik */}
+      <div className="flex-1 relative overflow-hidden">
         <AnimatePresence mode="wait">
           <motion.div
             key={current?.id || currentIndex}
@@ -185,74 +117,60 @@ export default function AnnouncementsWidget({ announcements }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.4 }}
-            className="absolute inset-0 flex"
+            className="absolute inset-0 flex flex-col"
             style={{
               padding: `${px(20)} ${px(22)}`,
               paddingLeft: priority !== 'normal' ? px(28) : px(22),
             }}
           >
-            <div className="flex-1 overflow-hidden" style={{ position: 'relative' }}>
-              <div
-                key={`scroll-${current?.id || currentIndex}`}
-                className={overflowPx > 0 ? 'pano-announcement-scroll' : ''}
+            <div
+              className="flex-1 pano-scrollbar-hide"
+              style={{
+                overflowY: 'auto',
+                display: 'flex',
+                alignItems: 'center',
+              }}
+            >
+              <p
                 style={{
-                  // CSS değişkeni keyframe için
-                  ['--scroll-distance']: `-${overflowPx}px`,
-                  animationDuration: overflowPx > 0 ? `${Math.max(4000, Math.round((overflowPx / 32) * 1000))}ms` : undefined,
-                  animationDelay: overflowPx > 0 ? '1500ms' : undefined,
                   fontFamily: 'Georgia, "Times New Roman", serif',
                   color: '#0f172a',
                   fontSize: `${fontSize}px`,
-                  lineHeight: 1.45,
+                  lineHeight: 1.5,
                   fontWeight: 500,
                   whiteSpace: 'pre-wrap',
                   wordBreak: 'break-word',
+                  width: '100%',
                 }}
               >
                 {current?.content}
-              </div>
+              </p>
             </div>
           </motion.div>
         </AnimatePresence>
       </div>
 
-      {/* Alt bilgi şeridi: progress bar + sayaç */}
-      {showCounter && (
+      {/* Alt nokta göstergesi */}
+      {showDots && (
         <div
-          className="flex-shrink-0 flex items-center"
+          className="flex-shrink-0 flex items-center justify-center"
           style={{
-            background: '#0f172a0a',
-            padding: `${px(6)} ${px(14)}`,
-            gap: px(10),
+            padding: `${px(8)} 0`,
+            gap: px(6),
           }}
         >
-          {/* Progress bar */}
-          <div
-            className="flex-1 overflow-hidden rounded-full"
-            style={{
-              background: '#e2e8f0',
-              height: px(4),
-            }}
-          >
-            <div
-              key={`progress-${current?.id}-${currentIndex}`}
-              className="pano-progress-fill h-full rounded-full"
+          {sorted.map((_, i) => (
+            <span
+              key={i}
+              className="rounded-full transition-all"
               style={{
-                background: style.accent,
-                animationDuration: `${totalMs}ms`,
+                width: px(6),
+                height: px(6),
+                background: i === currentIndex ? style.accent : '#cbd5e1',
+                opacity: i === currentIndex ? 1 : 0.6,
               }}
             />
-          </div>
-          <span
-            className="font-mono font-bold flex-shrink-0"
-            style={{
-              fontSize: px(11),
-              color: '#475569',
-              letterSpacing: '0.05em',
-            }}
-          >
-            {currentIndex + 1}/{sorted.length}
-          </span>
+          ))}
         </div>
       )}
     </div>
