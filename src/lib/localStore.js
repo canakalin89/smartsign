@@ -1,15 +1,32 @@
 const DB_NAME = 'pano_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'entities';
+const STORAGE_PREFIX = 'smartsign_entity_';
+
+let dbPromise = null;
+const memoryCache = new Map();
 
 function getKey(entityName) {
   return `pano_${entityName.toLowerCase()}`;
 }
 
+function getStorageKey(entityName) {
+  return `${STORAGE_PREFIX}${entityName}`;
+}
+
 function openDB() {
-  return new Promise((resolve, reject) => {
+  if (dbPromise) return dbPromise;
+  if (typeof indexedDB === 'undefined') {
+    dbPromise = Promise.resolve(null);
+    return dbPromise;
+  }
+
+  dbPromise = new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onerror = () => reject(request.error);
+    request.onerror = () => {
+      dbPromise = null;
+      reject(request.error);
+    };
     request.onsuccess = () => resolve(request.result);
     request.onupgradeneeded = (event) => {
       const db = event.target.result;
@@ -18,42 +35,94 @@ function openDB() {
       }
     };
   });
+
+  return dbPromise;
+}
+
+function readLocal(entityName) {
+  if (memoryCache.has(entityName)) return memoryCache.get(entityName);
+
+  try {
+    const raw = localStorage.getItem(getStorageKey(entityName));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const records = Array.isArray(parsed) ? parsed : [];
+    memoryCache.set(entityName, records);
+    return records;
+  } catch (err) {
+    if (import.meta.env.DEV) console.warn('[localStore] localStorage read error', entityName, err);
+    return null;
+  }
+}
+
+function writeLocal(entityName, records) {
+  memoryCache.set(entityName, records);
+  try {
+    localStorage.setItem(getStorageKey(entityName), JSON.stringify(records));
+    return true;
+  } catch (err) {
+    // Büyük slayt/görsel verileri localStorage kotasını aşabilir; IndexedDB yedek olarak devam eder.
+    if (import.meta.env.DEV) console.warn('[localStore] localStorage write skipped', entityName, err);
+    return false;
+  }
+}
+
+async function loadIndexed(entityName) {
+  return new Promise((resolve, reject) => {
+    openDB()
+      .then((db) => {
+        if (!db) {
+          resolve([]);
+          return;
+        }
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const store = tx.objectStore(STORE_NAME);
+        const request = store.get(getKey(entityName));
+        request.onsuccess = () => resolve(request.result || []);
+        request.onerror = () => reject(request.error);
+      })
+      .catch(reject);
+  });
 }
 
 async function load(entityName) {
+  const localRecords = readLocal(entityName);
+  if (localRecords) {
+    if (import.meta.env.DEV) console.log('[localStore] load local', entityName, localRecords.length, 'records');
+    return localRecords;
+  }
+
   try {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const store = tx.objectStore(STORE_NAME);
-      const request = store.get(getKey(entityName));
-      request.onsuccess = () => {
-        const val = request.result || [];
-        if (import.meta.env.DEV) console.log('[localStore] load', entityName, val.length, 'records');
-        resolve(val);
-      };
-      request.onerror = () => reject(request.error);
-    });
+    const records = await loadIndexed(entityName);
+    writeLocal(entityName, records);
+    if (import.meta.env.DEV) console.log('[localStore] migrate indexed', entityName, records.length, 'records');
+    return records;
   } catch (err) {
     if (import.meta.env.DEV) console.error('[localStore] load error', entityName, err);
     return [];
   }
 }
 
+async function saveIndexed(entityName, records) {
+  const db = await openDB();
+  if (!db) return;
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    const request = store.put(records, getKey(entityName));
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+  });
+}
+
 async function save(entityName, records) {
+  const savedLocal = writeLocal(entityName, records);
   try {
-    const db = await openDB();
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      const request = store.put(records, getKey(entityName));
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error);
-    });
+    await saveIndexed(entityName, records);
     if (import.meta.env.DEV) console.log('[localStore] save', entityName, records.length, 'records');
   } catch (err) {
     if (import.meta.env.DEV) console.error('[localStore] save error', entityName, err);
-    throw err;
+    if (!savedLocal) throw err;
   }
 }
 
@@ -93,6 +162,11 @@ function paginate(records, limit, skip) {
 
 export function createLocalEntity(entityName) {
   return {
+    listSync: (sortField, limit, skip) => {
+      const records = sortRecords(readLocal(entityName) || [], sortField);
+      return paginate(records, limit, skip);
+    },
+
     list: async (sortField, limit, skip) => {
       const records = sortRecords(await load(entityName), sortField);
       return paginate(records, limit, skip);

@@ -200,49 +200,49 @@ export default function Display() {
   const { data: settingsArr } = useQuery({
     queryKey: ['settings'],
     queryFn: () => panoApi.entities.SchoolSettings.list(),
-    initialData: [],
+    initialData: () => panoApi.entities.SchoolSettings.listSync(),
   });
   const settings = settingsArr?.[0];
 
   const { data: dutyStaff } = useQuery({
     queryKey: ['dutyStaff'],
     queryFn: () => panoApi.entities.DutyStaff.list(),
-    initialData: [],
+    initialData: () => panoApi.entities.DutyStaff.listSync(),
     refetchInterval: 60000,
   });
 
   const { data: announcements } = useQuery({
     queryKey: ['announcements'],
     queryFn: () => panoApi.entities.Announcement.list('-created_date'),
-    initialData: [],
+    initialData: () => panoApi.entities.Announcement.listSync('-created_date'),
     refetchInterval: 30000,
   });
 
   const { data: slides } = useQuery({
     queryKey: ['slides'],
     queryFn: () => panoApi.entities.Slide.list('order'),
-    initialData: [],
+    initialData: () => panoApi.entities.Slide.listSync('order'),
     refetchInterval: 60000,
   });
 
   const { data: birthdays } = useQuery({
     queryKey: ['birthdays'],
     queryFn: () => panoApi.entities.SchoolBirthday.list(),
-    initialData: [],
+    initialData: () => panoApi.entities.SchoolBirthday.listSync(),
     refetchInterval: 3600000,
   });
 
   const { data: customModules } = useQuery({
     queryKey: ['customModules'],
     queryFn: () => panoApi.entities.CustomModule.list('order'),
-    initialData: [],
+    initialData: () => panoApi.entities.CustomModule.listSync('order'),
     refetchInterval: 300000,
   });
 
   const { data: videos } = useQuery({
     queryKey: ['youtube'],
     queryFn: () => panoApi.entities.YouTube.list('order'),
-    initialData: [],
+    initialData: () => panoApi.entities.YouTube.listSync('order'),
     refetchInterval: 300000,
   });
 

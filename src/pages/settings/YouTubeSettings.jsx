@@ -33,7 +33,7 @@ export default function YouTubeSettings() {
   const { data: videos = [] } = useQuery({
     queryKey: ['youtube'],
     queryFn: () => panoApi.entities.YouTube.list('order'),
-    initialData: [],
+    initialData: () => panoApi.entities.YouTube.listSync('order'),
   });
 
   const onMutationError = (err) => {

@@ -20,7 +20,7 @@ export default function GeneralSettings() {
   const { data: settingsArr, isLoading } = useQuery({
     queryKey: ['settings'],
     queryFn: () => panoApi.entities.SchoolSettings.list(),
-    initialData: [],
+    initialData: () => panoApi.entities.SchoolSettings.listSync(),
   });
   const settings = settingsArr?.[0];
 

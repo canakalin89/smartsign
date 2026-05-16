@@ -18,7 +18,7 @@ export default function AnnouncementSettings() {
   const { data: announcements, isLoading } = useQuery({
     queryKey: ['announcements'],
     queryFn: () => panoApi.entities.Announcement.list('-created_date'),
-    initialData: [],
+    initialData: () => panoApi.entities.Announcement.listSync('-created_date'),
   });
 
   const onMutationError = (err) => {

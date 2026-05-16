@@ -16,7 +16,7 @@ const ENTITY_MAP = {
   YouTube: 'youtube',
 };
 
-const LOCAL_KEYS = ['pano_grid_layout_v4', 'pano_active_template'];
+const LOCAL_KEYS = ['pano_grid_layout_v6', 'pano_active_template'];
 
 const BACKUP_VERSION = 1;
 

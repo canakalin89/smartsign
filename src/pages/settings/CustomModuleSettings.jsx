@@ -337,7 +337,7 @@ export default function CustomModuleSettings() {
   const { data: modules = [] } = useQuery({
     queryKey: ['customModules'],
     queryFn: () => panoApi.entities.CustomModule.list('order'),
-    initialData: [],
+    initialData: () => panoApi.entities.CustomModule.listSync('order'),
   });
 
   const onMutationError = (err) => {

@@ -22,7 +22,7 @@ export default function DutySettings() {
   const { data: dutyStaff, isLoading } = useQuery({
     queryKey: ['dutyStaff'],
     queryFn: () => panoApi.entities.DutyStaff.list(),
-    initialData: [],
+    initialData: () => panoApi.entities.DutyStaff.listSync(),
   });
 
   const onMutationError = (err) => {

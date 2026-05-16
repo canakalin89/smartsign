@@ -52,7 +52,7 @@ export default function BirthdaySettings() {
       }
       return all;
     },
-    initialData: [],
+    initialData: () => panoApi.entities.SchoolBirthday.listSync('created_date'),
   });
 
   const createMutation = useMutation({

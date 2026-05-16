@@ -54,7 +54,7 @@ export default function SlideSettings() {
   const { data: slides, isLoading } = useQuery({
     queryKey: ['slides'],
     queryFn: () => panoApi.entities.Slide.list('order'),
-    initialData: [],
+    initialData: () => panoApi.entities.Slide.listSync('order'),
   });
 
   const onMutationError = (err) => {
