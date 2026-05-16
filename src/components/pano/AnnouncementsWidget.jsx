@@ -103,7 +103,7 @@ export default function AnnouncementsWidget({ announcements }) {
         </div>
       )}
 
-      {/* İçerik — sabit büyük font, ortalanmış */}
+      {/* İçerik — makul font, taşarsa scroll */}
       <div className="flex-1 relative overflow-hidden">
         <AnimatePresence mode="wait">
           <motion.div
@@ -112,18 +112,19 @@ export default function AnnouncementsWidget({ announcements }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.4 }}
-            className="absolute inset-0 flex items-center"
+            className="absolute inset-0 flex items-center pano-scrollbar-hide"
             style={{
-              padding: `${px(20)} ${px(22)}`,
-              paddingLeft: priority !== 'normal' ? px(28) : px(22),
+              padding: `${px(16)} ${px(20)}`,
+              paddingLeft: priority !== 'normal' ? px(24) : px(20),
+              overflowY: 'auto',
             }}
           >
             <p
               style={{
                 fontFamily: 'Georgia, "Times New Roman", serif',
                 color: '#0f172a',
-                fontSize: px(22),
-                lineHeight: 1.45,
+                fontSize: Math.min(20, Math.max(13, parseInt(px(16)))),
+                lineHeight: 1.35,
                 fontWeight: 500,
                 whiteSpace: 'pre-wrap',
                 wordBreak: 'break-word',
