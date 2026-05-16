@@ -29,11 +29,21 @@ export default function BirthdaySettings() {
   };
 
   const bulkDeleteMutation = useMutation({
-    mutationFn: async (ids) => Promise.all(ids.map(id => panoApi.entities.SchoolBirthday.delete(id))),
+    mutationFn: (ids) => panoApi.entities.SchoolBirthday.bulkDelete(ids),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['birthdays'] });
       setSelected([]);
       toast.success('Seçili kayıtlar silindi');
+    },
+    onError: onMutationError,
+  });
+
+  const deleteAllMutation = useMutation({
+    mutationFn: () => panoApi.entities.SchoolBirthday.deleteAll(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['birthdays'] });
+      setSelected([]);
+      toast.success('Tüm doğum günleri silindi');
     },
     onError: onMutationError,
   });
@@ -283,13 +293,13 @@ export default function BirthdaySettings() {
                 size="sm"
                 onClick={() => {
                   if (confirm('TÜM doğum günlerini silmek istediğinizden emin misiniz?')) {
-                    bulkDeleteMutation.mutate(birthdays.map(b => b.id));
+                    deleteAllMutation.mutate();
                   }
                 }}
-                disabled={bulkDeleteMutation.isPending}
+                disabled={deleteAllMutation.isPending}
               >
                 <Trash2 className="w-4 h-4 mr-2" />
-                Tümünü Sil
+                {deleteAllMutation.isPending ? 'Siliniyor...' : 'Tümünü Sil'}
               </Button>
               <Button
                 variant="outline"

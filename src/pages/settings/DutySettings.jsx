@@ -41,7 +41,7 @@ export default function DutySettings() {
   });
 
   const bulkDeleteMutation = useMutation({
-    mutationFn: async (ids) => Promise.all(ids.map(id => panoApi.entities.DutyStaff.delete(id))),
+    mutationFn: (ids) => panoApi.entities.DutyStaff.bulkDelete(ids),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dutyStaff'] });
       setSelected([]);

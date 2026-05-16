@@ -202,6 +202,20 @@ export function createLocalEntity(entityName) {
       return { success: true };
     },
 
+    bulkDelete: async (ids) => {
+      if (!Array.isArray(ids) || ids.length === 0) return { deleted: 0 };
+      const set = new Set(ids);
+      const records = await load(entityName);
+      const filtered = records.filter(r => !set.has(r.id));
+      await save(entityName, filtered);
+      return { deleted: records.length - filtered.length };
+    },
+
+    deleteAll: async () => {
+      await save(entityName, []);
+      return { deleted: true };
+    },
+
     bulkCreate: async (recordsToCreate) => {
       const existing = await load(entityName);
       const now = new Date().toISOString();
