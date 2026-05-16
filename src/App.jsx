@@ -10,6 +10,8 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import Display from './pages/Display';
 import SettingsLayout from './components/settings/SettingsLayout';
 
+const LandingPage = lazy(() => import('./pages/LandingPage'));
+
 // Settings sayfaları lazy yükleniyor — pano sahnesi açılırken bunlar bundle'a girmesin
 const GeneralSettings = lazy(() => import('./pages/settings/GeneralSettings'));
 const DutySettings = lazy(() => import('./pages/settings/DutySettings'));
@@ -30,7 +32,8 @@ const SettingsFallback = () => (
 const AuthenticatedApp = () => {
   return (
     <Routes>
-      <Route path="/" element={<Display />} />
+      <Route path="/" element={<Suspense fallback={<SettingsFallback />}><LandingPage /></Suspense>} />
+      <Route path="/display" element={<Display />} />
       <Route path="/settings" element={<SettingsLayout />}>
         <Route index element={<Suspense fallback={<SettingsFallback />}><GeneralSettings /></Suspense>} />
         <Route path="duty" element={<Suspense fallback={<SettingsFallback />}><DutySettings /></Suspense>} />
