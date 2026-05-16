@@ -285,3 +285,13 @@
   animation-iteration-count: 1;
   animation-fill-mode: forwards;
 }
+
+/* Scrollbar gizleme (haber widget vb.) */
+.pano-scrollbar-hide {
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.pano-scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}

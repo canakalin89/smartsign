@@ -59,13 +59,15 @@ function stripHtml(html) {
     .replace(/\s+/g, ' ').trim();
 }
 
-// Açıklamayı temizle: HTML etiketlerini at, reklam ifadelerini temizle.
-function cleanDescription(text) {
+// Tek cümlelik özet üret: ilk cümleyi tam olarak al.
+function firstSentence(text) {
   if (!text) return '';
-  let cleaned = text.trim();
+  // İlk cümle sonu işareti (. ! ?) ardından boşluk veya tırnak ya da satır sonu.
+  const m = text.match(/^[\s\S]*?[.!?…](?=\s|$|["'»”])/);
+  let sentence = (m ? m[0] : text).trim();
   // Sonundaki yaygın "yazısının devamı için..." gibi reklam ifadelerini at
-  cleaned = cleaned.replace(/\s*(Yazının devamı.*|Devamı.*|Daha fazlası.*|Habere göre.*)$/i, '').trim();
-  return cleaned;
+  sentence = sentence.replace(/\s*(Yazının devamı.*|Devamı.*|Daha fazlası.*|Habere göre.*)$/i, '').trim();
+  return sentence;
 }
 
 function parseRss(xmlText) {
@@ -74,7 +76,7 @@ function parseRss(xmlText) {
   return Array.from(doc.querySelectorAll('item')).slice(0, 12).map((item, index) => ({
     id: textFrom(item, 'guid') || textFrom(item, 'link') || `news-${index}`,
     title: textFrom(item, 'title'),
-    summary: cleanDescription(stripHtml(textFrom(item, 'description'))),
+    summary: firstSentence(stripHtml(textFrom(item, 'description'))),
     image: extractImageUrl(item),
   })).filter(item => item.title);
 }
@@ -163,7 +165,6 @@ export default function NewsWidget() {
 
   // Container yüksekliğine göre dinamik ayarlar
   const showSummary = containerH > 80 && summary;
-  const lineClamp = containerH < 120 ? 1 : containerH < 170 ? 2 : 3;
   const showDots = containerH > 100 && items.length > 1;
 
   // Auto-fit başlık fontu — yarısı (alt) açıklama için ayrılır
@@ -178,7 +179,7 @@ export default function NewsWidget() {
     const padH = Math.round(containerW * 0.05);
     const availableW = Math.max(60, containerW - padH * 2);
     // Başlığın alacağı maksimum dikey alan: alttaki özet için dinamik rezerve.
-    const descRatio = showSummary ? (lineClamp === 1 ? 0.15 : lineClamp === 2 ? 0.22 : 0.28) : 0.12;
+    const descRatio = showSummary ? 0.28 : 0.12;
     const reservedDesc = Math.round(containerH * descRatio);
     const availableH = Math.max(48, containerH - reservedDesc - Math.round(containerH * 0.18));
 
@@ -302,7 +303,7 @@ export default function NewsWidget() {
 
       {/* İçerik: başlık + açıklama, alt hizalı */}
       <div
-        className="absolute inset-0 flex flex-col justify-end z-10"
+        className="absolute inset-0 flex flex-col justify-end z-10 pano-scrollbar-hide"
         style={{ padding: `${px(18)} ${px(20)}` }}
       >
         <AnimatePresence mode="wait">
@@ -332,10 +333,6 @@ export default function NewsWidget() {
                 style={{
                   fontSize: px(13),
                   lineHeight: 1.4,
-                  display: '-webkit-box',
-                  WebkitLineClamp: lineClamp,
-                  WebkitBoxOrient: 'vertical',
-                  overflow: 'hidden',
                   textShadow: hasImage ? '0 1px 8px rgba(0,0,0,0.7)' : 'none',
                 }}
               >
