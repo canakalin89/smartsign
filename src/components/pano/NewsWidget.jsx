@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 
 const TRT_EGITIM_RSS = 'https://www.trthaber.com/egitim_articles.rss';
@@ -19,15 +20,11 @@ function parseRss(xmlText) {
   return Array.from(doc.querySelectorAll('item')).slice(0, 12).map((item, index) => ({
     id: textFrom(item, 'guid') || textFrom(item, 'link') || `news-${index}`,
     title: textFrom(item, 'title'),
-    description: textFrom(item, 'description').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(),
-    link: textFrom(item, 'link'),
-    pubDate: textFrom(item, 'pubDate'),
   })).filter(item => item.title);
 }
 
 async function fetchNews() {
   let lastError = null;
-
   for (const endpoint of NEWS_ENDPOINTS) {
     try {
       const response = await fetch(endpoint, {
@@ -40,26 +37,26 @@ async function fetchNews() {
       lastError = err;
     }
   }
-
   throw lastError || new Error('Haberler alınamadı');
 }
 
-function formatDate(value) {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-}
+// Container yüksekliğine göre başlığın sığacağı en büyük font boyutunu seç
+const FONT_STEPS = [40, 36, 32, 28, 24, 22, 20, 18, 16, 14];
 
 export default function NewsWidget() {
   const { ref, px } = useContainerScale();
+  const wrapperRef = useRef(null);
+  const measureRef = useRef(null);
   const [items, setItems] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [error, setError] = useState('');
+  const [fontSize, setFontSize] = useState(28);
+  const [containerH, setContainerH] = useState(0);
+  const [containerW, setContainerW] = useState(0);
 
+  // RSS yükle
   useEffect(() => {
     let cancelled = false;
-
     const load = async () => {
       try {
         const news = await fetchNews();
@@ -71,7 +68,6 @@ export default function NewsWidget() {
         if (!cancelled) setError(err?.message || 'Haberler alınamadı');
       }
     };
-
     load();
     const timer = setInterval(load, 10 * 60 * 1000);
     return () => {
@@ -80,6 +76,7 @@ export default function NewsWidget() {
     };
   }, []);
 
+  // Otomatik döndürme
   useEffect(() => {
     if (items.length <= 1) return;
     const timer = setInterval(() => {
@@ -88,72 +85,148 @@ export default function NewsWidget() {
     return () => clearInterval(timer);
   }, [items.length]);
 
+  // Container boyutunu izle
+  useLayoutEffect(() => {
+    const el = wrapperRef.current;
+    if (!el) return;
+    const update = () => {
+      setContainerH(el.clientHeight);
+      setContainerW(el.clientWidth);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const current = items[currentIndex % Math.max(items.length, 1)];
-  const secondary = useMemo(() => {
-    if (items.length <= 1) return [];
-    return items.filter((_, index) => index !== currentIndex).slice(0, 3);
-  }, [items, currentIndex]);
+  const title = current?.title || '';
+
+  // Auto-fit: container yüksekliğine sığan en büyük başlık fontunu seç
+  useLayoutEffect(() => {
+    if (!title || containerH <= 0 || containerW <= 0) {
+      setFontSize(px(24));
+      return;
+    }
+    const measure = measureRef.current;
+    if (!measure) return;
+
+    const padH = Math.round(containerW * 0.06);
+    const padV = Math.round(containerH * 0.1);
+    const availableH = Math.max(40, containerH - padV * 2);
+    const availableW = Math.max(60, containerW - padH * 2);
+
+    measure.style.width = `${availableW}px`;
+    measure.style.fontFamily = 'Georgia, "Times New Roman", serif';
+    measure.style.lineHeight = '1.15';
+    measure.style.fontWeight = '900';
+    measure.style.wordBreak = 'break-word';
+    measure.textContent = title;
+
+    let chosen = FONT_STEPS[FONT_STEPS.length - 1];
+    for (const f of FONT_STEPS) {
+      measure.style.fontSize = `${px(f)}px`;
+      if (measure.scrollHeight <= availableH) {
+        chosen = f;
+        break;
+      }
+      chosen = f;
+    }
+    setFontSize(px(chosen));
+  }, [title, containerH, containerW, px]);
 
   if (!items.length && !error) {
     return (
-      <div ref={ref} className="w-full h-full flex items-center justify-center bg-white" style={{ padding: px(16) }}>
-        <p className="font-bold text-slate-400 uppercase tracking-widest" style={{ fontSize: px(11) }}>TRT Eğitim haberleri yükleniyor</p>
+      <div
+        ref={(node) => { ref.current = node; wrapperRef.current = node; }}
+        className="w-full h-full flex items-center justify-center bg-white"
+        style={{ padding: px(16) }}
+      >
+        <p className="font-bold text-slate-400 uppercase tracking-widest" style={{ fontSize: px(11) }}>
+          Haberler yükleniyor…
+        </p>
       </div>
     );
   }
 
   if (error && !items.length) {
     return (
-      <div ref={ref} className="w-full h-full flex flex-col items-center justify-center bg-white" style={{ padding: px(16) }}>
-        <p className="font-black text-slate-700" style={{ fontSize: px(18) }}>TRT Eğitim Haberleri</p>
-        <p className="text-center text-slate-400 mt-2" style={{ fontSize: px(11) }}>{error}</p>
+      <div
+        ref={(node) => { ref.current = node; wrapperRef.current = node; }}
+        className="w-full h-full flex flex-col items-center justify-center bg-white"
+        style={{ padding: px(16) }}
+      >
+        <p className="text-center text-slate-400" style={{ fontSize: px(12) }}>{error}</p>
       </div>
     );
   }
 
   return (
-    <div ref={ref} className="w-full h-full flex flex-col overflow-hidden bg-white" style={{ padding: px(14) }}>
-      <div className="flex items-center justify-between flex-shrink-0" style={{ marginBottom: px(10) }}>
-        <div>
-          <p className="font-black text-slate-800 leading-none" style={{ fontSize: px(16) }}>TRT Eğitim Haberleri</p>
-          <p className="font-bold uppercase tracking-widest text-blue-600" style={{ fontSize: px(8), marginTop: px(4) }}>
-            trthaber.com/egitim
-          </p>
-        </div>
-        <div className="bg-blue-50 text-blue-700 font-black rounded-sm" style={{ fontSize: px(10), padding: `${px(5)} ${px(8)}` }}>
-          RSS
-        </div>
+    <div
+      ref={(node) => { ref.current = node; wrapperRef.current = node; }}
+      className="w-full h-full flex flex-col bg-white relative overflow-hidden"
+    >
+      {/* Sol kırmızı şerit — küçük marka vurgusu */}
+      <div
+        className="absolute top-0 bottom-0 left-0"
+        style={{ width: px(4), background: '#dc2626' }}
+        aria-hidden="true"
+      />
+
+      {/* Gizli ölçüm */}
+      <div
+        ref={measureRef}
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          visibility: 'hidden',
+          pointerEvents: 'none',
+          top: 0,
+          left: 0,
+          zIndex: -1,
+        }}
+      />
+
+      <div
+        className="flex-1 flex items-center justify-center"
+        style={{ padding: `${px(20)} ${px(22)} ${px(20)} ${px(26)}` }}
+      >
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={current?.id || currentIndex}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.4 }}
+            className="font-black text-slate-900 text-center"
+            style={{
+              fontFamily: 'Georgia, "Times New Roman", serif',
+              fontSize: `${fontSize}px`,
+              lineHeight: 1.15,
+              wordBreak: 'break-word',
+            }}
+          >
+            {title}
+          </motion.p>
+        </AnimatePresence>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-hidden">
-        <div className="border-l-4 border-blue-600" style={{ paddingLeft: px(12), marginBottom: px(12) }}>
-          <p className="font-black text-slate-900 leading-tight" style={{ fontSize: px(20) }}>
-            {current?.title}
-          </p>
-          {current?.description && (
-            <p className="text-slate-600 leading-snug" style={{ fontSize: px(12), marginTop: px(8) }}>
-              {current.description}
-            </p>
-          )}
-          {current?.pubDate && (
-            <p className="font-semibold text-slate-400" style={{ fontSize: px(10), marginTop: px(8) }}>
-              {formatDate(current.pubDate)}
-            </p>
-          )}
+      {/* Alt sayaç + nokta göstergesi (sadece birden fazla haber varsa) */}
+      {items.length > 1 && (
+        <div className="flex-shrink-0 flex items-center justify-center" style={{ padding: `${px(6)} ${px(12)}`, gap: px(5) }}>
+          {items.slice(0, 8).map((_, i) => (
+            <span
+              key={i}
+              className="rounded-full transition-all"
+              style={{
+                width: px(5),
+                height: px(5),
+                background: i === currentIndex % Math.min(items.length, 8) ? '#dc2626' : '#e2e8f0',
+              }}
+            />
+          ))}
         </div>
-
-        {secondary.length > 0 && (
-          <div className="space-y-1.5">
-            {secondary.map(item => (
-              <div key={item.id} className="border-t border-slate-100" style={{ paddingTop: px(7) }}>
-                <p className="font-bold text-slate-700 leading-tight line-clamp-2" style={{ fontSize: px(11) }}>
-                  {item.title}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 }
