@@ -360,10 +360,10 @@ export default function LandingPage() {
             </div>
             <h3 className="font-bold text-lg mb-3">iPhone / iPad</h3>
             <ol className="text-sm text-slate-400 space-y-2 list-decimal list-inside leading-relaxed">
-              <li>Safari ile <strong>/display</strong> sayfasını açın</li>
-              <li>Alt kısımdaki <strong>Paylaş</strong> butonuna basın</li>
-              <li>Aşağı kaydırıp <strong>"Ana Ekrana Ekle"</strong> seçeneğine dokunun</li>
-              <li>Adı onaylayıp <strong>"Ekle"</strong>ye basın</li>
+              <li>Önce yukarıdaki <strong>"Uygulamaya Git"</strong> butonuna basın</li>
+              <li>Safari'nin alt kısmındaki <strong>kare içinde ok (Paylaş)</strong> butonuna dokunun</li>
+              <li>Açılan menüde aşağı kaydırıp <strong>"Ana Ekrana Ekle"</strong> seçeneğine basın</li>
+              <li>Sağ üstteki <strong>"Ekle"</strong> butonuna dokunun, hazır!</li>
             </ol>
           </motion.div>
 
@@ -379,10 +379,10 @@ export default function LandingPage() {
             </div>
             <h3 className="font-bold text-lg mb-3">Android Telefon / Tablet</h3>
             <ol className="text-sm text-slate-400 space-y-2 list-decimal list-inside leading-relaxed">
-              <li>Chrome ile <strong>/display</strong> sayfasını açın</li>
-              <li>Üstte çıkan <strong>"Ana ekrana ekle"</strong> bildirimine dokunun</li>
-              <li>Veya Chrome menüsünden (⋮) <strong>"Ana ekrana ekle"</strong> seçin</li>
-              <li><strong>"Ekle"</strong> butonuna basın</li>
+              <li>Önce yukarıdaki <strong>"Uygulamaya Git"</strong> butonuna basın</li>
+              <li>Ekranın altında <strong>"Ana ekrana ekle"</strong> yazısı çıkarsa ona dokunun</li>
+              <li>Çıkmazsa Chrome'un sağ üstündeki <strong>üç nokta (⋮)</strong> menüsüne basın</li>
+              <li>Menüden <strong>"Ana ekrana ekle"</strong> seçeneğine dokunun, hazır!</li>
             </ol>
           </motion.div>
 
@@ -398,10 +398,10 @@ export default function LandingPage() {
             </div>
             <h3 className="font-bold text-lg mb-3">Windows / Mac Bilgisayar</h3>
             <ol className="text-sm text-slate-400 space-y-2 list-decimal list-inside leading-relaxed">
-              <li>Chrome veya Edge ile <strong>/display</strong> sayfasını açın</li>
-              <li>Adres çubuğundaki <strong>yükle ikonuna</strong> (⊕) tıklayın</li>
-              <li>Veya Chrome menüsünden <strong>"Uygulamayı yükle..."</strong> seçin</li>
-              <li><strong>"Yükle"</strong> butonuna basın</li>
+              <li>Önce yukarıdaki <strong>"Uygulamaya Git"</strong> butonuna basın</li>
+              <li>Adres çubuğunun sağ tarafındaki <strong>bilgisayar ekranı ikonuna</strong> tıklayın</li>
+              <li>Yoksa sağ üstteki <strong>üç nokta (⋮)</strong> menüsüne basın</li>
+              <li>Menüden <strong>"Uygulamayı yükle..."</strong> veya <strong>"Kısayol oluştur"</strong> seçin</li>
             </ol>
           </motion.div>
         </div>
