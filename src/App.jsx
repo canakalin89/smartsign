@@ -1,38 +1,48 @@
+import { Suspense, lazy } from 'react';
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider } from '@/lib/AuthContext';
+import ErrorBoundary from '@/components/ErrorBoundary';
 
 import Display from './pages/Display';
 import SettingsLayout from './components/settings/SettingsLayout';
-import GeneralSettings from './pages/settings/GeneralSettings';
-import DutySettings from './pages/settings/DutySettings';
-import AnnouncementSettings from './pages/settings/AnnouncementSettings';
-import SlideSettings from './pages/settings/SlideSettings';
-import BirthdaySettings from './pages/settings/BirthdaySettings';
-import LessonTimeSettings from './pages/settings/LessonTimeSettings';
-import ScheduleSettings from './pages/settings/ScheduleSettings';
-import CustomModuleSettings from './pages/settings/CustomModuleSettings';
-import YouTubeSettings from './pages/settings/YouTubeSettings';
-import BackupSettings from './pages/settings/BackupSettings';
+
+// Settings sayfaları lazy yükleniyor — pano sahnesi açılırken bunlar bundle'a girmesin
+const GeneralSettings = lazy(() => import('./pages/settings/GeneralSettings'));
+const DutySettings = lazy(() => import('./pages/settings/DutySettings'));
+const AnnouncementSettings = lazy(() => import('./pages/settings/AnnouncementSettings'));
+const SlideSettings = lazy(() => import('./pages/settings/SlideSettings'));
+const BirthdaySettings = lazy(() => import('./pages/settings/BirthdaySettings'));
+const LessonTimeSettings = lazy(() => import('./pages/settings/LessonTimeSettings'));
+const ScheduleSettings = lazy(() => import('./pages/settings/ScheduleSettings'));
+const CustomModuleSettings = lazy(() => import('./pages/settings/CustomModuleSettings'));
+const YouTubeSettings = lazy(() => import('./pages/settings/YouTubeSettings'));
+const BackupSettings = lazy(() => import('./pages/settings/BackupSettings'));
+
+const SettingsFallback = () => (
+  <div className="flex justify-center py-12">
+    <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+  </div>
+);
 
 const AuthenticatedApp = () => {
   return (
     <Routes>
       <Route path="/" element={<Display />} />
       <Route path="/settings" element={<SettingsLayout />}>
-        <Route index element={<GeneralSettings />} />
-        <Route path="duty" element={<DutySettings />} />
-        <Route path="announcements" element={<AnnouncementSettings />} />
-        <Route path="slides" element={<SlideSettings />} />
-        <Route path="birthdays" element={<BirthdaySettings />} />
-        <Route path="lesson-times" element={<LessonTimeSettings />} />
-        <Route path="schedules" element={<ScheduleSettings />} />
-        <Route path="custom-modules" element={<CustomModuleSettings />} />
-        <Route path="youtube" element={<YouTubeSettings />} />
-        <Route path="backup" element={<BackupSettings />} />
+        <Route index element={<Suspense fallback={<SettingsFallback />}><GeneralSettings /></Suspense>} />
+        <Route path="duty" element={<Suspense fallback={<SettingsFallback />}><DutySettings /></Suspense>} />
+        <Route path="announcements" element={<Suspense fallback={<SettingsFallback />}><AnnouncementSettings /></Suspense>} />
+        <Route path="slides" element={<Suspense fallback={<SettingsFallback />}><SlideSettings /></Suspense>} />
+        <Route path="birthdays" element={<Suspense fallback={<SettingsFallback />}><BirthdaySettings /></Suspense>} />
+        <Route path="lesson-times" element={<Suspense fallback={<SettingsFallback />}><LessonTimeSettings /></Suspense>} />
+        <Route path="schedules" element={<Suspense fallback={<SettingsFallback />}><ScheduleSettings /></Suspense>} />
+        <Route path="custom-modules" element={<Suspense fallback={<SettingsFallback />}><CustomModuleSettings /></Suspense>} />
+        <Route path="youtube" element={<Suspense fallback={<SettingsFallback />}><YouTubeSettings /></Suspense>} />
+        <Route path="backup" element={<Suspense fallback={<SettingsFallback />}><BackupSettings /></Suspense>} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
@@ -41,14 +51,16 @@ const AuthenticatedApp = () => {
 
 function App() {
   return (
-    <AuthProvider>
-      <QueryClientProvider client={queryClientInstance}>
-        <Router>
-          <AuthenticatedApp />
-        </Router>
-        <Toaster />
-      </QueryClientProvider>
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <QueryClientProvider client={queryClientInstance}>
+          <Router>
+            <AuthenticatedApp />
+          </Router>
+          <Toaster />
+        </QueryClientProvider>
+      </AuthProvider>
+    </ErrorBoundary>
   )
 }
 
