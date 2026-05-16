@@ -59,15 +59,13 @@ function stripHtml(html) {
     .replace(/\s+/g, ' ').trim();
 }
 
-// Tek cümlelik özet üret: ilk cümleyi tam olarak al.
-function firstSentence(text) {
+// Açıklamayı temizle: HTML etiketlerini at, reklam ifadelerini temizle.
+function cleanDescription(text) {
   if (!text) return '';
-  // İlk cümle sonu işareti (. ! ?) ardından boşluk veya tırnak ya da satır sonu.
-  const m = text.match(/^[\s\S]*?[.!?…](?=\s|$|["'»”])/);
-  let sentence = (m ? m[0] : text).trim();
+  let cleaned = text.trim();
   // Sonundaki yaygın "yazısının devamı için..." gibi reklam ifadelerini at
-  sentence = sentence.replace(/\s*(Yazının devamı.*|Devamı.*|Daha fazlası.*|Habere göre.*)$/i, '').trim();
-  return sentence;
+  cleaned = cleaned.replace(/\s*(Yazının devamı.*|Devamı.*|Daha fazlası.*|Habere göre.*)$/i, '').trim();
+  return cleaned;
 }
 
 function parseRss(xmlText) {
@@ -76,7 +74,7 @@ function parseRss(xmlText) {
   return Array.from(doc.querySelectorAll('item')).slice(0, 12).map((item, index) => ({
     id: textFrom(item, 'guid') || textFrom(item, 'link') || `news-${index}`,
     title: textFrom(item, 'title'),
-    summary: firstSentence(stripHtml(textFrom(item, 'description'))),
+    summary: cleanDescription(stripHtml(textFrom(item, 'description'))),
     image: extractImageUrl(item),
   })).filter(item => item.title);
 }
