@@ -21,25 +21,34 @@ function sortAnnouncements(list) {
   });
 }
 
-// İçerik uzunluğuna göre toplam süre (ms) ve kaydırma süresi
-function computeTiming(text, overflowPx) {
+// Bir duyuru için gösterim süresi (ms)
+function computeTotalMs(text, overflowPx) {
   const len = (text || '').length;
   if (overflowPx > 0) {
-    // ~30 px/sn yumuşak kaydırma + 4 sn dwell
-    const scrollMs = Math.max(4000, Math.round(overflowPx / 30 * 1000));
-    return { scrollMs, totalMs: scrollMs + 4000 };
+    // ~32 px/sn yumuşak kaydırma + başta 1.5sn + sonda 2sn dwell
+    const scrollMs = Math.max(4000, Math.round((overflowPx / 32) * 1000));
+    return scrollMs + 3500;
   }
-  if (len <= 80) return { scrollMs: 0, totalMs: 7000 };
-  if (len <= 200) return { scrollMs: 0, totalMs: 11000 };
-  return { scrollMs: 0, totalMs: 14000 };
+  if (len <= 80) return 7000;
+  if (len <= 200) return 11000;
+  return 14000;
 }
+
+// İçeriği container yüksekliğine sığdırmak için font boyutunu seç
+// (auto-fit: önce ideal font, gerekirse minimuma kadar küçült, sonra kaydır)
+const FONT_STEPS = [28, 26, 24, 22, 20, 18, 17, 16, 15, 14, 13];
 
 export default function AnnouncementsWidget({ announcements }) {
   const { ref, px } = useContainerScale();
+  const wrapperRef = useRef(null);
+  const measureRef = useRef(null);
   const contentScrollRef = useRef(null);
   const contentInnerRef = useRef(null);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [fontSize, setFontSize] = useState(22);
   const [overflowPx, setOverflowPx] = useState(0);
+  const [containerH, setContainerH] = useState(0);
+  const [containerW, setContainerW] = useState(0);
 
   const sorted = useMemo(() => {
     const active = (announcements || []).filter(a => a.is_active !== false);
@@ -51,23 +60,67 @@ export default function AnnouncementsWidget({ announcements }) {
   const style = PRIORITY_STYLES[priority] || PRIORITY_STYLES.normal;
   const hasBadge = !!style.label;
 
-  // Overflow ölçümü — içerik değişince yeniden ölç
+  // Container boyutunu ResizeObserver ile izle
   useLayoutEffect(() => {
-    setOverflowPx(0);
-    if (!contentScrollRef.current || !contentInnerRef.current) return;
-    // Layout'un oturmasını bekle
-    const id = requestAnimationFrame(() => {
-      const scroll = contentScrollRef.current;
-      const inner = contentInnerRef.current;
-      if (!scroll || !inner) return;
-      const diff = inner.scrollHeight - scroll.clientHeight;
-      setOverflowPx(diff > 6 ? diff : 0);
-    });
-    return () => cancelAnimationFrame(id);
-  }, [currentIndex, current?.content, sorted.length]);
+    const el = wrapperRef.current;
+    if (!el) return;
+    const update = () => {
+      setContainerH(el.clientHeight);
+      setContainerW(el.clientWidth);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
-  const { scrollMs, totalMs } = useMemo(
-    () => computeTiming(current?.content, overflowPx),
+  // Otomatik font boyutu seçimi — gizli measure div ile dene
+  useLayoutEffect(() => {
+    if (!current?.content || containerH <= 0 || containerW <= 0) {
+      setFontSize(px(22));
+      setOverflowPx(0);
+      return;
+    }
+    const measure = measureRef.current;
+    if (!measure) return;
+
+    // Padding hesabı: üst/alt + sol/sağ
+    const padV = Math.round(containerH * 0.06) + (showCounter() ? Math.round(containerH * 0.08) : 0);
+    const padH = priority !== 'normal' ? 28 : 22;
+    const availableH = Math.max(40, containerH - padV * 2 - 8);
+    const availableW = Math.max(60, containerW - padH * 2);
+
+    measure.style.width = `${availableW}px`;
+    measure.style.fontFamily = 'Georgia, "Times New Roman", serif';
+    measure.style.lineHeight = '1.45';
+    measure.style.fontWeight = '500';
+    measure.style.whiteSpace = 'pre-wrap';
+    measure.style.wordBreak = 'break-word';
+    measure.textContent = current.content;
+
+    // Mümkün olan en büyük font seç (sığarsa)
+    let chosen = FONT_STEPS[FONT_STEPS.length - 1];
+    let neededOverflow = 0;
+    for (const f of FONT_STEPS) {
+      measure.style.fontSize = `${px(f)}px`;
+      if (measure.scrollHeight <= availableH) {
+        chosen = f;
+        neededOverflow = 0;
+        break;
+      }
+      chosen = f; // şu anki en küçük denenen
+      neededOverflow = measure.scrollHeight - availableH;
+    }
+    setFontSize(px(chosen));
+    setOverflowPx(neededOverflow > 8 ? neededOverflow : 0);
+
+    function showCounter() {
+      return sorted.length > 1;
+    }
+  }, [current?.content, current?.id, containerH, containerW, priority, sorted.length, px]);
+
+  const totalMs = useMemo(
+    () => computeTotalMs(current?.content, overflowPx),
     [current?.content, overflowPx]
   );
 
@@ -100,7 +153,7 @@ export default function AnnouncementsWidget({ announcements }) {
 
   return (
     <div
-      ref={ref}
+      ref={(node) => { ref.current = node; wrapperRef.current = node; }}
       className="w-full h-full flex flex-col overflow-hidden relative"
       style={{ background: '#fafaf9' }}
       role="status"
@@ -109,18 +162,32 @@ export default function AnnouncementsWidget({ announcements }) {
       {/* Sol kenar öncelik şeridi — sadece urgent/important için */}
       {priority !== 'normal' && (
         <div
-          className={`absolute top-0 bottom-0 left-0 ${style.pulse ? 'pano-urgent-pulse' : ''}`}
+          className={`absolute top-0 bottom-0 left-0 z-10 ${style.pulse ? 'pano-urgent-pulse' : ''}`}
           style={{ width: px(5), background: style.accent }}
           aria-hidden="true"
         />
       )}
+
+      {/* Gizli ölçüm div'i — font seçimi için */}
+      <div
+        ref={measureRef}
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          visibility: 'hidden',
+          pointerEvents: 'none',
+          top: 0,
+          left: 0,
+          zIndex: -1,
+        }}
+      />
 
       {/* İçerik */}
       <div className="flex-1 relative overflow-hidden">
         {/* Öncelik rozeti — sağ üst köşede minimal */}
         {hasBadge && (
           <div
-            className={`absolute top-0 right-0 z-10 font-bold uppercase ${style.pulse ? 'pano-urgent-pulse' : ''}`}
+            className={`absolute top-0 right-0 z-20 font-bold uppercase ${style.pulse ? 'pano-urgent-pulse' : ''}`}
             style={{
               background: style.accent,
               color: '#ffffff',
@@ -141,7 +208,10 @@ export default function AnnouncementsWidget({ announcements }) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.4 }}
             className="absolute inset-0 flex"
-            style={{ padding: `${px(20)} ${px(22)}`, paddingLeft: priority !== 'normal' ? px(28) : px(22) }}
+            style={{
+              padding: `${px(20)} ${px(22)}`,
+              paddingLeft: priority !== 'normal' ? px(28) : px(22),
+            }}
           >
             <div
               ref={contentScrollRef}
@@ -152,12 +222,13 @@ export default function AnnouncementsWidget({ announcements }) {
                 ref={contentInnerRef}
                 className={overflowPx > 0 ? 'pano-announcement-scroll' : ''}
                 style={{
-                  // CSS değişkenleri keyframe için
+                  // CSS değişkeni keyframe için
                   ['--scroll-distance']: `-${overflowPx}px`,
-                  animationDuration: overflowPx > 0 ? `${scrollMs}ms` : undefined,
+                  animationDuration: overflowPx > 0 ? `${Math.max(4000, Math.round((overflowPx / 32) * 1000))}ms` : undefined,
+                  animationDelay: overflowPx > 0 ? '1500ms' : undefined,
                   fontFamily: 'Georgia, "Times New Roman", serif',
                   color: '#0f172a',
-                  fontSize: px(22),
+                  fontSize: `${fontSize}px`,
                   lineHeight: 1.45,
                   fontWeight: 500,
                   whiteSpace: 'pre-wrap',
