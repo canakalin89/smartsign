@@ -39,16 +39,11 @@ function computeTotalMs(text, overflowPx) {
 const FONT_STEPS = [28, 26, 24, 22, 20, 18, 17, 16, 15, 14, 13];
 
 export default function AnnouncementsWidget({ announcements }) {
-  const { ref, px } = useContainerScale();
-  const wrapperRef = useRef(null);
+  const { ref, px, width: containerW, height: containerH } = useContainerScale();
   const measureRef = useRef(null);
-  const contentScrollRef = useRef(null);
-  const contentInnerRef = useRef(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [fontSize, setFontSize] = useState(22);
   const [overflowPx, setOverflowPx] = useState(0);
-  const [containerH, setContainerH] = useState(0);
-  const [containerW, setContainerW] = useState(0);
 
   const sorted = useMemo(() => {
     const active = (announcements || []).filter(a => a.is_active !== false);
@@ -59,25 +54,12 @@ export default function AnnouncementsWidget({ announcements }) {
   const priority = current?.priority || 'normal';
   const style = PRIORITY_STYLES[priority] || PRIORITY_STYLES.normal;
   const hasBadge = !!style.label;
-
-  // Container boyutunu ResizeObserver ile izle
-  useLayoutEffect(() => {
-    const el = wrapperRef.current;
-    if (!el) return;
-    const update = () => {
-      setContainerH(el.clientHeight);
-      setContainerW(el.clientWidth);
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  const showCounter = sorted.length > 1;
 
   // Otomatik font boyutu seçimi — gizli measure div ile dene
   useLayoutEffect(() => {
     if (!current?.content || containerH <= 0 || containerW <= 0) {
-      setFontSize(px(22));
+      setFontSize(Math.max(11, parseInt(px(22))));
       setOverflowPx(0);
       return;
     }
@@ -85,9 +67,10 @@ export default function AnnouncementsWidget({ announcements }) {
     if (!measure) return;
 
     // Padding hesabı: üst/alt + sol/sağ
-    const padV = Math.round(containerH * 0.06) + (showCounter() ? Math.round(containerH * 0.08) : 0);
+    const padV = Math.round(containerH * 0.06) + (showCounter ? Math.round(containerH * 0.08) : 0);
     const padH = priority !== 'normal' ? 28 : 22;
-    const availableH = Math.max(40, containerH - padV * 2 - 8);
+    const titleEstimatedH = current?.title ? parseInt(px(22)) + parseInt(px(8)) : 0;
+    const availableH = Math.max(40, containerH - padV * 2 - 8 - titleEstimatedH);
     const availableW = Math.max(60, containerW - padH * 2);
 
     measure.style.width = `${availableW}px`;
@@ -102,7 +85,8 @@ export default function AnnouncementsWidget({ announcements }) {
     let chosen = FONT_STEPS[FONT_STEPS.length - 1];
     let neededOverflow = 0;
     for (const f of FONT_STEPS) {
-      measure.style.fontSize = `${px(f)}px`;
+      const size = Math.max(11, parseInt(px(f)));
+      measure.style.fontSize = `${size}px`;
       if (measure.scrollHeight <= availableH) {
         chosen = f;
         neededOverflow = 0;
@@ -111,13 +95,10 @@ export default function AnnouncementsWidget({ announcements }) {
       chosen = f; // şu anki en küçük denenen
       neededOverflow = measure.scrollHeight - availableH;
     }
-    setFontSize(px(chosen));
+    const finalSize = Math.max(11, parseInt(px(chosen)));
+    setFontSize(`${finalSize}px`);
     setOverflowPx(neededOverflow > 8 ? neededOverflow : 0);
-
-    function showCounter() {
-      return sorted.length > 1;
-    }
-  }, [current?.content, current?.id, containerH, containerW, priority, sorted.length, px]);
+  }, [current?.content, current?.title, current?.id, containerH, containerW, priority, showCounter, px]);
 
   const totalMs = useMemo(
     () => computeTotalMs(current?.content, overflowPx),
@@ -149,11 +130,9 @@ export default function AnnouncementsWidget({ announcements }) {
     );
   }
 
-  const showCounter = sorted.length > 1;
-
   return (
     <div
-      ref={(node) => { ref.current = node; wrapperRef.current = node; }}
+      ref={ref}
       className="w-full h-full flex flex-col overflow-hidden relative"
       style={{ background: '#fafaf9' }}
       role="status"
@@ -213,13 +192,25 @@ export default function AnnouncementsWidget({ announcements }) {
               paddingLeft: priority !== 'normal' ? px(28) : px(22),
             }}
           >
-            <div
-              ref={contentScrollRef}
-              className="flex-1 overflow-hidden"
-              style={{ position: 'relative' }}
-            >
+            <div className="flex-1 overflow-hidden" style={{ position: 'relative' }}>
+              {/* Başlık */}
+              {current?.title && (
+                <p
+                  className="font-bold"
+                  style={{
+                    fontFamily: 'Georgia, "Times New Roman", serif',
+                    fontSize: Math.max(12, parseInt(px(16))),
+                    lineHeight: 1.3,
+                    color: '#0f172a',
+                    marginBottom: px(6),
+                    wordBreak: 'break-word',
+                  }}
+                >
+                  {current.title}
+                </p>
+              )}
               <div
-                ref={contentInnerRef}
+                key={`scroll-${current?.id || currentIndex}`}
                 className={overflowPx > 0 ? 'pano-announcement-scroll' : ''}
                 style={{
                   // CSS değişkeni keyframe için

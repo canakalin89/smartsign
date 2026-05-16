@@ -7,26 +7,29 @@ const DEFAULT_BASE_WIDTH = 200;
 export function useContainerScale(baseWidth = DEFAULT_BASE_WIDTH) {
   const ref = useRef(null);
   const [scale, setScale] = useState(1);
+  const [dims, setDims] = useState({ width: 0, height: 0 });
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
 
-    const update = (w) => {
+    const update = (w, h) => {
       const s = w / baseWidth;
       setScale(Math.min(6, Math.max(0.3, s)));
+      setDims({ width: w, height: h });
     };
 
     const ro = new ResizeObserver(entries => {
-      update(entries[0].contentRect.width);
+      const cr = entries[0].contentRect;
+      update(cr.width, cr.height);
     });
     ro.observe(el);
-    update(el.clientWidth);
+    update(el.clientWidth, el.clientHeight);
 
     return () => ro.disconnect();
   }, []);
 
   const px = useCallback((base) => `${Math.round(base * scale)}px`, [scale]);
 
-  return { ref, scale, px };
+  return { ref, scale, px, width: dims.width, height: dims.height };
 }
