@@ -69,8 +69,7 @@ export default function AnnouncementsWidget({ announcements }) {
     // Padding hesabı: üst/alt + sol/sağ
     const padV = Math.round(containerH * 0.06) + (showCounter ? Math.round(containerH * 0.08) : 0);
     const padH = priority !== 'normal' ? 28 : 22;
-    const titleEstimatedH = current?.title ? parseInt(px(22)) + parseInt(px(8)) : 0;
-    const availableH = Math.max(40, containerH - padV * 2 - 8 - titleEstimatedH);
+    const availableH = Math.max(40, containerH - padV * 2 - 8);
     const availableW = Math.max(60, containerW - padH * 2);
 
     measure.style.width = `${availableW}px`;
@@ -98,7 +97,7 @@ export default function AnnouncementsWidget({ announcements }) {
     const finalSize = Math.max(11, parseInt(px(chosen)));
     setFontSize(`${finalSize}px`);
     setOverflowPx(neededOverflow > 8 ? neededOverflow : 0);
-  }, [current?.content, current?.title, current?.id, containerH, containerW, priority, showCounter, px]);
+  }, [current?.content, current?.id, containerH, containerW, priority, showCounter, px]);
 
   const totalMs = useMemo(
     () => computeTotalMs(current?.content, overflowPx),
@@ -193,22 +192,6 @@ export default function AnnouncementsWidget({ announcements }) {
             }}
           >
             <div className="flex-1 overflow-hidden" style={{ position: 'relative' }}>
-              {/* Başlık */}
-              {current?.title && (
-                <p
-                  className="font-bold"
-                  style={{
-                    fontFamily: 'Georgia, "Times New Roman", serif',
-                    fontSize: Math.max(12, parseInt(px(16))),
-                    lineHeight: 1.3,
-                    color: '#0f172a',
-                    marginBottom: px(6),
-                    wordBreak: 'break-word',
-                  }}
-                >
-                  {current.title}
-                </p>
-              )}
               <div
                 key={`scroll-${current?.id || currentIndex}`}
                 className={overflowPx > 0 ? 'pano-announcement-scroll' : ''}
