@@ -59,14 +59,14 @@ export default function AnnouncementsWidget({ announcements }) {
     const measure = measureRef.current;
     if (!measure) return;
 
-    const padV = Math.round(containerH * 0.18); // üst+alt padding tahmini
-    const padH = priority !== 'normal' ? 28 : 22;
-    const availableH = Math.max(40, containerH - padV);
-    const availableW = Math.max(60, containerW - padH * 2);
-
-    measure.style.width = `${availableW}px`;
+    measure.style.width = `${containerW}px`;
+    measure.style.height = `${containerH}px`;
+    measure.style.padding = `${px(20)} ${px(22)}`;
+    measure.style.paddingLeft = priority !== 'normal' ? px(28) : px(22);
+    measure.style.boxSizing = 'border-box';
+    measure.style.overflow = 'hidden';
     measure.style.fontFamily = 'Georgia, "Times New Roman", serif';
-    measure.style.lineHeight = '1.5';
+    measure.style.lineHeight = '1.45';
     measure.style.fontWeight = '500';
     measure.style.whiteSpace = 'pre-wrap';
     measure.style.wordBreak = 'break-word';
@@ -75,19 +75,19 @@ export default function AnnouncementsWidget({ announcements }) {
     let chosen = FONT_STEPS[FONT_STEPS.length - 1];
     let overflow = 0;
     for (const f of FONT_STEPS) {
-      const size = Math.max(12, parseInt(px(f)));
+      const size = Math.max(11, parseInt(px(f)));
       measure.style.fontSize = `${size}px`;
-      if (measure.scrollHeight <= availableH) {
+      if (measure.scrollHeight <= containerH) {
         chosen = f;
         overflow = 0;
         break;
       }
       chosen = f;
-      overflow = measure.scrollHeight - availableH;
+      overflow = measure.scrollHeight - containerH;
     }
-    const finalSize = Math.max(12, parseInt(px(chosen)));
+    const finalSize = Math.max(11, parseInt(px(chosen)));
     setFontSize(finalSize);
-    setNeedsScroll(overflow > 4);
+    setNeedsScroll(overflow > 0);
   }, [current?.content, current?.id, containerH, containerW, priority, px]);
 
   const displayMs = useMemo(
