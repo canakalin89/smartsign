@@ -59,19 +59,15 @@ function stripHtml(html) {
     .replace(/\s+/g, ' ').trim();
 }
 
-// Tek cümlelik özet üret: ilk cümleyi al; çok uzunsa ~140 karakterde kes.
-function firstSentence(text, maxChars = 140) {
+// Tek cümlelik özet üret: ilk cümleyi tam olarak al.
+function firstSentence(text) {
   if (!text) return '';
   // İlk cümle sonu işareti (. ! ?) ardından boşluk veya tırnak ya da satır sonu.
   const m = text.match(/^[\s\S]*?[.!?…](?=\s|$|["'»”])/);
   let sentence = (m ? m[0] : text).trim();
   // Sonundaki yaygın "yazısının devamı için..." gibi reklam ifadelerini at
   sentence = sentence.replace(/\s*(Yazının devamı.*|Devamı.*|Daha fazlası.*|Habere göre.*)$/i, '').trim();
-  if (sentence.length <= maxChars) return sentence;
-  // Maks karakter sınırı: son kelime sınırında kes ve …
-  const cut = sentence.slice(0, maxChars);
-  const lastSpace = cut.lastIndexOf(' ');
-  return (lastSpace > 60 ? cut.slice(0, lastSpace) : cut).trim() + '…';
+  return sentence;
 }
 
 function parseRss(xmlText) {
