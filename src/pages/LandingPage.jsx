@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Monitor, Megaphone, CalendarDays, Image, Clock, Sparkles,
   ChevronRight, CheckCircle2, LayoutGrid, Newspaper, Cake,
-  GraduationCap, Settings, Zap, Eye
+  GraduationCap, Settings, Zap, Eye, Smartphone, Tablet, Download
 } from 'lucide-react';
 
 const FEATURES = [
@@ -332,6 +332,92 @@ export default function LandingPage() {
             </motion.div>
           ))}
         </div>
+      </section>
+
+      {/* Nasıl Kurulur */}
+      <section className="relative z-10 px-6 py-20 max-w-6xl mx-auto border-t border-white/5">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-16"
+        >
+          <h2 className="text-3xl font-bold mb-4">Nasıl Kurulur?</h2>
+          <p className="text-slate-400">SmartSign'i cihazınıza uygulama gibi yükleyin, internet tarayıcısı açmanıza gerek kalmasın.</p>
+        </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: 0 }}
+            className="p-6 rounded-2xl bg-white/[0.03] border border-white/5"
+          >
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500/20 to-cyan-500/20 flex items-center justify-center mb-4">
+              <Smartphone className="w-6 h-6 text-blue-400" />
+            </div>
+            <h3 className="font-bold text-lg mb-3">iPhone / iPad</h3>
+            <ol className="text-sm text-slate-400 space-y-2 list-decimal list-inside leading-relaxed">
+              <li>Safari ile <strong>/display</strong> sayfasını açın</li>
+              <li>Alt kısımdaki <strong>Paylaş</strong> butonuna basın</li>
+              <li>Aşağı kaydırıp <strong>"Ana Ekrana Ekle"</strong> seçeneğine dokunun</li>
+              <li>Adı onaylayıp <strong>"Ekle"</strong>ye basın</li>
+            </ol>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: 0.15 }}
+            className="p-6 rounded-2xl bg-white/[0.03] border border-white/5"
+          >
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/20 flex items-center justify-center mb-4">
+              <Tablet className="w-6 h-6 text-emerald-400" />
+            </div>
+            <h3 className="font-bold text-lg mb-3">Android Telefon / Tablet</h3>
+            <ol className="text-sm text-slate-400 space-y-2 list-decimal list-inside leading-relaxed">
+              <li>Chrome ile <strong>/display</strong> sayfasını açın</li>
+              <li>Üstte çıkan <strong>"Ana ekrana ekle"</strong> bildirimine dokunun</li>
+              <li>Veya Chrome menüsünden (⋮) <strong>"Ana ekrana ekle"</strong> seçin</li>
+              <li><strong>"Ekle"</strong> butonuna basın</li>
+            </ol>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+            className="p-6 rounded-2xl bg-white/[0.03] border border-white/5"
+          >
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500/20 to-purple-500/20 flex items-center justify-center mb-4">
+              <Monitor className="w-6 h-6 text-violet-400" />
+            </div>
+            <h3 className="font-bold text-lg mb-3">Windows / Mac Bilgisayar</h3>
+            <ol className="text-sm text-slate-400 space-y-2 list-decimal list-inside leading-relaxed">
+              <li>Chrome veya Edge ile <strong>/display</strong> sayfasını açın</li>
+              <li>Adres çubuğundaki <strong>yükle ikonuna</strong> (⊕) tıklayın</li>
+              <li>Veya Chrome menüsünden <strong>"Uygulamayı yükle..."</strong> seçin</li>
+              <li><strong>"Yükle"</strong> butonuna basın</li>
+            </ol>
+          </motion.div>
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6, delay: 0.4 }}
+          className="mt-10 p-6 rounded-2xl bg-indigo-500/5 border border-indigo-500/10 text-center"
+        >
+          <p className="text-sm text-slate-300">
+            <Download className="w-4 h-4 inline-block mr-2 text-indigo-400" />
+            Kurulum sonrası SmartSign telefonunuzun veya bilgisayarınızın uygulama listesinde görünür. İnternet bağlantısı olmadan da çalışır.
+          </p>
+        </motion.div>
       </section>
 
       {/* Avantajlar */}
