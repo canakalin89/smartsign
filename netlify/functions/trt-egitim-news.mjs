@@ -5,7 +5,7 @@ export async function handler() {
     const response = await fetch(RSS_URL, {
       headers: {
         Accept: 'application/rss+xml, application/xml, text/xml',
-        'User-Agent': 'SmartSign/1.0 (+https://github.com/canakalin89/smartsign)',
+        'User-Agent': 'PikselPano/1.0 (+https://github.com/canakalin89/pikselpano)',
       },
     });
 

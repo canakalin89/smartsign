@@ -1,4 +1,4 @@
-# SmartSign Dijital Pano
+# PikselPano Dijital Pano
 
 Okullar için yerel depolama ile çalışan dijital pano uygulaması.
 

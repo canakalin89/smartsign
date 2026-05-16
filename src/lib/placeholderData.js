@@ -1,6 +1,6 @@
 import { panoApi } from '@/api/localClient';
 
-const SEED_KEY = 'smartsign_placeholder_seed_v1';
+const SEED_KEY = 'pikselpano_placeholder_seed_v1';
 
 function todayISO() {
   const now = new Date();
@@ -32,7 +32,7 @@ function slideSvg(title, subtitle, bg, accent) {
       <rect x="96" y="96" width="18" height="708" fill="${accent}"/>
       <text x="158" y="382" font-family="Arial, sans-serif" font-size="82" font-weight="800" fill="#172033">${title}</text>
       <text x="162" y="482" font-family="Arial, sans-serif" font-size="42" font-weight="500" fill="#475569">${subtitle}</text>
-      <text x="162" y="674" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="${accent}">SmartSign Dijital Pano</text>
+      <text x="162" y="674" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="${accent}">PikselPano Dijital Pano</text>
     </svg>
   `;
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;

@@ -56,7 +56,7 @@ export default function BackupSettings() {
       const payload = {
         version: BACKUP_VERSION,
         exported_at: new Date().toISOString(),
-        app: 'smartsign',
+        app: 'pikselpano',
         entities: {},
         local: {},
       };

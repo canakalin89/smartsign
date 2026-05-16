@@ -100,7 +100,7 @@ export default function LandingPage() {
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
             <Monitor className="w-5 h-5 text-white" />
           </div>
-          <span className="text-xl font-bold tracking-tight">SmartSign</span>
+          <span className="text-xl font-bold tracking-tight">PikselPano</span>
         </div>
         <button
           onClick={() => navigate('/display')}
@@ -143,7 +143,7 @@ export default function LandingPage() {
               transition={{ duration: 0.6, delay: 0.2 }}
               className="text-lg text-slate-400 mb-8 leading-relaxed"
             >
-              SmartSign, okullar için tasarlanmış modern dijital pano uygulamasıdır. 
+              PikselPano, okullar için tasarlanmış modern dijital pano uygulamasıdır. 
               Duyurular, etkinlik slaytları, doğum günleri, ders programı ve daha fazlasını 
               tek bir ekranda öğrencilere, öğretmenlere ve ziyaretçilere sunun.
             </motion.p>
@@ -184,7 +184,7 @@ export default function LandingPage() {
                 <div className="w-3 h-3 rounded-full bg-red-500/80" />
                 <div className="w-3 h-3 rounded-full bg-amber-500/80" />
                 <div className="w-3 h-3 rounded-full bg-green-500/80" />
-                <span className="ml-2 text-xs text-slate-500 font-mono">smartsign - Dijital Pano</span>
+                <span className="ml-2 text-xs text-slate-500 font-mono">pikselpano - Dijital Pano</span>
               </div>
               <div className="p-5 grid grid-cols-3 gap-3">
                 <div className="col-span-2 rounded-xl bg-slate-900/80 border border-white/5 p-5 h-44 flex items-center justify-center">
@@ -272,7 +272,7 @@ export default function LandingPage() {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <h2 className="text-3xl font-bold mb-4">SmartSign Neler Sunar?</h2>
+          <h2 className="text-3xl font-bold mb-4">PikselPano Neler Sunar?</h2>
           <p className="text-slate-400 max-w-xl mx-auto">
             Modern bir okul panosunda olması gereken her şey, kolay yönetim ve şık görünümle bir arada.
           </p>
@@ -344,7 +344,7 @@ export default function LandingPage() {
           className="text-center mb-16"
         >
           <h2 className="text-3xl font-bold mb-4">Nasıl Kurulur?</h2>
-          <p className="text-slate-400">SmartSign'i cihazınıza uygulama gibi yükleyin, internet tarayıcısı açmanıza gerek kalmasın.</p>
+          <p className="text-slate-400">PikselPano'i cihazınıza uygulama gibi yükleyin, internet tarayıcısı açmanıza gerek kalmasın.</p>
         </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -415,7 +415,7 @@ export default function LandingPage() {
         >
           <p className="text-sm text-slate-300">
             <Download className="w-4 h-4 inline-block mr-2 text-indigo-400" />
-            Kurulum sonrası SmartSign telefonunuzun veya bilgisayarınızın uygulama listesinde görünür. İnternet bağlantısı olmadan da çalışır.
+            Kurulum sonrası PikselPano telefonunuzun veya bilgisayarınızın uygulama listesinde görünür. İnternet bağlantısı olmadan da çalışır.
           </p>
         </motion.div>
       </section>
@@ -429,10 +429,10 @@ export default function LandingPage() {
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
           >
-            <h2 className="text-3xl font-bold mb-6">Neden SmartSign?</h2>
+            <h2 className="text-3xl font-bold mb-6">Neden PikselPano?</h2>
             <p className="text-slate-400 mb-8 leading-relaxed">
               Kağıt panoları, manuel güncellemeleri ve karmaşık sistemleri unutun. 
-              SmartSign ile tüm okul iletişimini tek bir ekranda toplayın.
+              PikselPano ile tüm okul iletişimini tek bir ekranda toplayın.
             </p>
             <div className="space-y-4">
               {CHECKS.map((check, i) => (
@@ -483,7 +483,7 @@ export default function LandingPage() {
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center">
             <Monitor className="w-4 h-4 text-white" />
           </div>
-          <span className="font-bold">SmartSign</span>
+          <span className="font-bold">PikselPano</span>
         </div>
         <p className="text-sm text-slate-500">
           Dijital Pano Sistemi — Okullar için modern iletişim çözümü

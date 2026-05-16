@@ -1,7 +1,7 @@
 const DB_NAME = 'pano_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'entities';
-const STORAGE_PREFIX = 'smartsign_entity_';
+const STORAGE_PREFIX = 'pikselpano_entity_';
 
 let dbPromise = null;
 const memoryCache = new Map();

@@ -24,8 +24,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'SmartSign Dijital Pano',
-        short_name: 'SmartSign',
+        name: 'PikselPano Dijital Pano',
+        short_name: 'PikselPano',
         description: 'Okul dijital bilgi panosu',
         lang: 'tr',
         id: '/display',
