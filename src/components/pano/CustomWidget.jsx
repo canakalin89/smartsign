@@ -1,15 +1,33 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useMemo } from 'react';
+import DOMPurify from 'dompurify';
+
+// İzin verilen tag/attribute seti — iframe + temel rich-text + medya
+const SANITIZE_CONFIG = {
+  ADD_TAGS: ['iframe'],
+  ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'loading', 'sandbox', 'referrerpolicy', 'target', 'rel'],
+  // javascript:, data:text/html gibi protokoller dahili olarak DOMPurify tarafından bloklanır
+  ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
+};
 
 export default function CustomWidget({ module, editMode }) {
   const containerRef = useRef(null);
+
+  const sanitizedHtml = useMemo(
+    () => DOMPurify.sanitize(module?.html || '', SANITIZE_CONFIG),
+    [module?.html]
+  );
 
   useEffect(() => {
     if (!containerRef.current) return;
     const iframes = containerRef.current.querySelectorAll('iframe');
     iframes.forEach(iframe => {
       iframe.style.pointerEvents = editMode ? 'none' : 'auto';
+      // Güvenlik: her iframe için sandbox zorunlu (gelen HTML eksik olsa bile)
+      if (!iframe.hasAttribute('sandbox')) {
+        iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-presentation');
+      }
     });
-  }, [editMode, module?.id]);
+  }, [editMode, module?.id, sanitizedHtml]);
 
   if (!module) {
     return (
@@ -47,7 +65,7 @@ export default function CustomWidget({ module, editMode }) {
           color: textColor,
           padding: `${padding}px`,
         }}
-        dangerouslySetInnerHTML={{ __html: module.html || '' }}
+        dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
       />
     </div>
   );

@@ -4,10 +4,37 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Trash2, Plus, Grid3x3, Bold, Italic, Underline, Link, List, MonitorPlay, Frame, Heading1, Heading2, Unlink } from 'lucide-react';
 import { toast } from 'sonner';
+
+// Güvenli URL doğrulayıcı: javascript:, data:, vbscript: gibi şemalara izin verme.
+// Sadece http(s) ve relative URL'lere izin verir; aksi halde null döner.
+function safeUrl(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed, window.location.origin);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+// Iframe genişlik/yükseklik: sadece sayı veya yüzde ifadesine izin ver.
+function safeDimension(raw, fallback) {
+  if (typeof raw !== 'string') return fallback;
+  const trimmed = raw.trim();
+  if (/^\d+(\.\d+)?%?$/.test(trimmed)) return trimmed;
+  return fallback;
+}
+
+function escapeAttr(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
 
 function detectYouTubeType(url) {
   if (!url) return { type: 'unknown', id: null };
@@ -66,6 +93,8 @@ function getYouTubeEmbedUrl(url, opts = {}) {
 
 function HtmlEditor({ value, onChange }) {
   const editorRef = useRef(null);
+  const initialValueRef = useRef(value);
+  const isInternalChangeRef = useRef(false);
   const [showYtDialog, setShowYtDialog] = useState(false);
   const [showIframeDialog, setShowIframeDialog] = useState(false);
   const [ytUrl, setYtUrl] = useState('');
@@ -76,8 +105,24 @@ function HtmlEditor({ value, onChange }) {
   const [iframeWidth, setIframeWidth] = useState('100%');
   const [iframeHeight, setIframeHeight] = useState('300');
 
+  // İlk render'da contentEditable'ı başlat
   useEffect(() => {
-    if (editorRef.current && editorRef.current.innerHTML !== value) {
+    if (editorRef.current && editorRef.current.innerHTML === '') {
+      editorRef.current.innerHTML = initialValueRef.current || '';
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Dışarıdan gelen değişiklik (örn. yedek geri yükleme) — yalnızca bizim
+  // tetiklemediğimiz değişimlerde DOM'u güncelle; aksi halde her tuş vuruşunda
+  // cursor sıçrar.
+  useEffect(() => {
+    if (!editorRef.current) return;
+    if (isInternalChangeRef.current) {
+      isInternalChangeRef.current = false;
+      return;
+    }
+    if (editorRef.current.innerHTML !== value) {
       editorRef.current.innerHTML = value || '';
     }
   }, [value]);
@@ -88,12 +133,14 @@ function HtmlEditor({ value, onChange }) {
     }
     document.execCommand(command, false, val);
     if (editorRef.current) {
+      isInternalChangeRef.current = true;
       onChange(editorRef.current.innerHTML);
     }
   };
 
   const handleInput = () => {
     if (editorRef.current) {
+      isInternalChangeRef.current = true;
       onChange(editorRef.current.innerHTML);
     }
   };
@@ -138,11 +185,12 @@ function HtmlEditor({ value, onChange }) {
       return;
     }
     const embedUrl = getYouTubeEmbedUrl(ytUrl, { autoplay: ytAutoplay, mute: ytMute, loop: ytLoop });
-    if (!embedUrl) {
+    const safeEmbed = safeUrl(embedUrl);
+    if (!safeEmbed) {
       toast.error('Geçersiz YouTube URL');
       return;
     }
-    const html = `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;margin:8px 0;"><iframe src="${embedUrl}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>`;
+    const html = `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;margin:8px 0;"><iframe src="${escapeAttr(safeEmbed)}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"></iframe></div>`;
     insertHtmlAtCursor(html);
     setShowYtDialog(false);
     setYtUrl('');
@@ -150,11 +198,14 @@ function HtmlEditor({ value, onChange }) {
   };
 
   const insertIframe = () => {
-    if (!iframeUrl.trim()) {
-      toast.error('URL giriniz');
+    const safe = safeUrl(iframeUrl);
+    if (!safe) {
+      toast.error('Geçersiz URL — yalnızca http(s) adresleri eklenebilir');
       return;
     }
-    const html = `<iframe src="${iframeUrl}" width="${iframeWidth}" height="${iframeHeight}" frameborder="0" style="border:0;margin:8px 0;max-width:100%;" loading="lazy"></iframe>`;
+    const w = safeDimension(iframeWidth, '100%');
+    const h = safeDimension(iframeHeight, '300');
+    const html = `<iframe src="${escapeAttr(safe)}" width="${escapeAttr(w)}" height="${escapeAttr(h)}" frameborder="0" style="border:0;margin:8px 0;max-width:100%;" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe>`;
     insertHtmlAtCursor(html);
     setShowIframeDialog(false);
     setIframeUrl('');
@@ -185,7 +236,13 @@ function HtmlEditor({ value, onChange }) {
         <div className="w-px h-5 bg-slate-200 mx-1" />
         {toolbarBtn(<Link className="w-4 h-4" />, 'Link Ekle', () => {
           const url = prompt('Link URL:');
-          if (url) exec('createLink', url);
+          if (!url) return;
+          const safe = safeUrl(url);
+          if (!safe) {
+            toast.error('Geçersiz link — yalnızca http(s) adresleri kabul edilir');
+            return;
+          }
+          exec('createLink', safe);
         })}
         {toolbarBtn(<Unlink className="w-4 h-4" />, 'Link Kaldır', () => exec('unlink'))}
         {toolbarBtn(<List className="w-4 h-4" />, 'Liste', () => exec('insertUnorderedList'))}

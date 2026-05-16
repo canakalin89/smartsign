@@ -29,13 +29,13 @@ async function load(entityName) {
       const request = store.get(getKey(entityName));
       request.onsuccess = () => {
         const val = request.result || [];
-        console.log('[localStore] load', entityName, val.length, 'records');
+        if (import.meta.env.DEV) console.log('[localStore] load', entityName, val.length, 'records');
         resolve(val);
       };
       request.onerror = () => reject(request.error);
     });
   } catch (err) {
-    console.error('[localStore] load error', entityName, err);
+    if (import.meta.env.DEV) console.error('[localStore] load error', entityName, err);
     return [];
   }
 }
@@ -50,9 +50,9 @@ async function save(entityName, records) {
       request.onsuccess = () => resolve();
       request.onerror = () => reject(request.error);
     });
-    console.log('[localStore] save', entityName, records.length, 'records');
+    if (import.meta.env.DEV) console.log('[localStore] save', entityName, records.length, 'records');
   } catch (err) {
-    console.error('[localStore] save error', entityName, err);
+    if (import.meta.env.DEV) console.error('[localStore] save error', entityName, err);
     throw err;
   }
 }

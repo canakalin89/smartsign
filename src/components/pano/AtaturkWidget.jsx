@@ -25,7 +25,7 @@ export default function AtaturkWidget() {
   return (
     <div ref={ref} className="w-full h-full relative overflow-hidden">
       <img
-        src="https://media.base44.com/images/public/69d27d69ac5a873de1e6493c/59aaf5a19_Atatrk.jpg"
+        src="/ataturk.jpg"
         alt="Atatürk"
         className="absolute inset-0 w-full h-full object-cover object-top"
         style={{ filter: 'brightness(0.55) contrast(1.1)' }}
