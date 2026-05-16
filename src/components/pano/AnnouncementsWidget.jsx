@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useLayoutEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 
@@ -10,7 +10,7 @@ const PRIORITY_STYLES = {
   normal:    { accent: '#475569', label: null,      pulse: false },
 };
 
-const DISPLAY_MS = 12000; // sabit gösterim süresi
+const FONT_STEPS = [28, 26, 24, 22, 20, 18, 16, 14, 12];
 
 function sortAnnouncements(list) {
   return [...list].sort((a, b) => {
@@ -23,9 +23,20 @@ function sortAnnouncements(list) {
   });
 }
 
+function computeDisplayMs(text, needsScroll) {
+  const len = (text || '').length;
+  if (needsScroll) return 16000; // scroll gerekiyorsa daha uzun süre
+  if (len <= 80) return 8000;
+  if (len <= 200) return 12000;
+  return 14000;
+}
+
 export default function AnnouncementsWidget({ announcements }) {
-  const { ref, px } = useContainerScale();
+  const { ref, px, width: containerW, height: containerH } = useContainerScale();
+  const measureRef = useRef(null);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [fontSize, setFontSize] = useState(22);
+  const [needsScroll, setNeedsScroll] = useState(false);
 
   const sorted = useMemo(() => {
     const active = (announcements || []).filter(a => a.is_active !== false);
@@ -38,15 +49,61 @@ export default function AnnouncementsWidget({ announcements }) {
   const hasBadge = !!style.label;
   const showDots = sorted.length > 1;
 
+  // Font boyutunu container'a otomatik sığdır
+  useLayoutEffect(() => {
+    if (!current?.content || containerH <= 0 || containerW <= 0) {
+      setFontSize(22);
+      setNeedsScroll(false);
+      return;
+    }
+    const measure = measureRef.current;
+    if (!measure) return;
+
+    const padV = Math.round(containerH * 0.18); // üst+alt padding tahmini
+    const padH = priority !== 'normal' ? 28 : 22;
+    const availableH = Math.max(40, containerH - padV);
+    const availableW = Math.max(60, containerW - padH * 2);
+
+    measure.style.width = `${availableW}px`;
+    measure.style.fontFamily = 'Georgia, "Times New Roman", serif';
+    measure.style.lineHeight = '1.5';
+    measure.style.fontWeight = '500';
+    measure.style.whiteSpace = 'pre-wrap';
+    measure.style.wordBreak = 'break-word';
+    measure.textContent = current.content;
+
+    let chosen = FONT_STEPS[FONT_STEPS.length - 1];
+    let overflow = 0;
+    for (const f of FONT_STEPS) {
+      const size = Math.max(12, parseInt(px(f)));
+      measure.style.fontSize = `${size}px`;
+      if (measure.scrollHeight <= availableH) {
+        chosen = f;
+        overflow = 0;
+        break;
+      }
+      chosen = f;
+      overflow = measure.scrollHeight - availableH;
+    }
+    const finalSize = Math.max(12, parseInt(px(chosen)));
+    setFontSize(finalSize);
+    setNeedsScroll(overflow > 4);
+  }, [current?.content, current?.id, containerH, containerW, priority, px]);
+
+  const displayMs = useMemo(
+    () => computeDisplayMs(current?.content, needsScroll),
+    [current?.content, needsScroll]
+  );
+
   // Otomatik geçiş
   useEffect(() => {
     if (sorted.length <= 1) return;
     if (!current) return;
     const t = setTimeout(() => {
       setCurrentIndex(prev => (prev + 1) % sorted.length);
-    }, DISPLAY_MS);
+    }, displayMs);
     return () => clearTimeout(t);
-  }, [currentIndex, sorted.length, current]);
+  }, [currentIndex, sorted.length, current, displayMs]);
 
   // Index güvenliği
   useEffect(() => {
@@ -63,9 +120,6 @@ export default function AnnouncementsWidget({ announcements }) {
     );
   }
 
-  // Font boyutu: sabit büyük, minimum 16px
-  const fontSize = Math.max(16, parseInt(px(22)));
-
   return (
     <div
       ref={ref}
@@ -79,6 +133,20 @@ export default function AnnouncementsWidget({ announcements }) {
           style={{ width: px(5), background: style.accent }}
         />
       )}
+
+      {/* Gizli ölçüm div'i */}
+      <div
+        ref={measureRef}
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          visibility: 'hidden',
+          pointerEvents: 'none',
+          top: 0,
+          left: 0,
+          zIndex: -1,
+        }}
+      />
 
       {/* Öncelik rozeti — sağ üst köşe küçük nokta */}
       {hasBadge && (
@@ -126,7 +194,7 @@ export default function AnnouncementsWidget({ announcements }) {
             <div
               className="flex-1 pano-scrollbar-hide"
               style={{
-                overflowY: 'auto',
+                overflowY: needsScroll ? 'auto' : 'hidden',
                 display: 'flex',
                 alignItems: 'center',
               }}
