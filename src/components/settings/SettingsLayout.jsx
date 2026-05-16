@@ -27,7 +27,7 @@ export default function SettingsLayout() {
             <h1 className="text-xl font-heading font-bold text-foreground">Dijital Pano Yönetimi</h1>
           </div>
           <Link
-            to="/"
+            to="/display"
             className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
           >
             <Monitor className="w-4 h-4" />
