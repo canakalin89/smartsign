@@ -59,13 +59,28 @@ function stripHtml(html) {
     .replace(/\s+/g, ' ').trim();
 }
 
+// Tek cümlelik özet üret: ilk cümleyi al; çok uzunsa ~140 karakterde kes.
+function firstSentence(text, maxChars = 140) {
+  if (!text) return '';
+  // İlk cümle sonu işareti (. ! ?) ardından boşluk veya tırnak ya da satır sonu.
+  const m = text.match(/^[\s\S]*?[.!?…](?=\s|$|["'»”])/);
+  let sentence = (m ? m[0] : text).trim();
+  // Sonundaki yaygın "yazısının devamı için..." gibi reklam ifadelerini at
+  sentence = sentence.replace(/\s*(Yazının devamı.*|Devamı.*|Daha fazlası.*|Habere göre.*)$/i, '').trim();
+  if (sentence.length <= maxChars) return sentence;
+  // Maks karakter sınırı: son kelime sınırında kes ve …
+  const cut = sentence.slice(0, maxChars);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace > 60 ? cut.slice(0, lastSpace) : cut).trim() + '…';
+}
+
 function parseRss(xmlText) {
   const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
   if (doc.querySelector('parsererror')) throw new Error('RSS okunamadı');
   return Array.from(doc.querySelectorAll('item')).slice(0, 12).map((item, index) => ({
     id: textFrom(item, 'guid') || textFrom(item, 'link') || `news-${index}`,
     title: textFrom(item, 'title'),
-    description: stripHtml(textFrom(item, 'description')),
+    summary: firstSentence(stripHtml(textFrom(item, 'description'))),
     image: extractImageUrl(item),
   })).filter(item => item.title);
 }
@@ -145,7 +160,7 @@ export default function NewsWidget() {
 
   const current = items[currentIndex % Math.max(items.length, 1)];
   const title = current?.title || '';
-  const description = current?.description || '';
+  const summary = current?.summary || '';
   const hasImage = !!(current?.image && imageOk);
 
   // Görsel her haberle yeniden yüklenecek; reset
@@ -164,8 +179,8 @@ export default function NewsWidget() {
 
     const padH = Math.round(containerW * 0.05);
     const availableW = Math.max(60, containerW - padH * 2);
-    // Başlığın alacağı maksimum dikey alan: container'ın üst yarısı (eğer açıklama varsa)
-    const reservedDesc = description ? Math.round(containerH * 0.35) : Math.round(containerH * 0.15);
+    // Başlığın alacağı maksimum dikey alan: alttaki özet için ~%25 rezerve.
+    const reservedDesc = summary ? Math.round(containerH * 0.28) : Math.round(containerH * 0.12);
     const availableH = Math.max(48, containerH - reservedDesc - Math.round(containerH * 0.18));
 
     measure.style.width = `${availableW}px`;
@@ -185,7 +200,7 @@ export default function NewsWidget() {
       chosen = f;
     }
     setTitleFontSize(px(chosen));
-  }, [title, description, containerH, containerW, px]);
+  }, [title, summary, containerH, containerW, px]);
 
   if (!items.length && !error) {
     return (
@@ -312,20 +327,20 @@ export default function NewsWidget() {
               {title}
             </p>
 
-            {description && (
+            {summary && (
               <p
                 className="text-slate-200/95 mt-2"
                 style={{
                   fontSize: px(13),
                   lineHeight: 1.4,
                   display: '-webkit-box',
-                  WebkitLineClamp: 3,
+                  WebkitLineClamp: 2,
                   WebkitBoxOrient: 'vertical',
                   overflow: 'hidden',
                   textShadow: hasImage ? '0 1px 8px rgba(0,0,0,0.7)' : 'none',
                 }}
               >
-                {description}
+                {summary}
               </p>
             )}
           </motion.div>
