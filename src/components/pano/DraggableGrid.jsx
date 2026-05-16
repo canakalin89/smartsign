@@ -15,6 +15,7 @@ import YouTubeWidget from './YouTubeWidget';
 
 import CalendarWidget from './CalendarWidget';
 import LessonTimerWidget from './LessonTimerWidget';
+import NewsWidget from './NewsWidget';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
@@ -27,11 +28,12 @@ export const WIDGET_LABELS = {
   slideshow:     'Slayt',
   countdown:     'Geri Sayım',
   lessontimer:   'Ders Saati',
+  news:          'Haberler',
 };
 
 export const WIDGET_ICONS = { calendar: '📅', ataturk: '🏛',
   duty: '👮', announcements: '📢', birthday: '🎂', slideshow: '🖼', countdown: '⏱',
-  lessontimer: '📚',
+  lessontimer: '📚', news: '📰',
 };
 
 const TILE_COLORS = {
@@ -43,6 +45,7 @@ const TILE_COLORS = {
   slideshow:     { bg: '#0f172a', border: '#0f172a' },
   countdown:     { bg: '#fff7ed', border: '#fdba74' },
   lessontimer:   { bg: '#eff6ff', border: '#93c5fd' },
+  news:          { bg: '#ffffff', border: '#bfdbfe' },
 };
 
 const COLS = 24;
@@ -89,6 +92,7 @@ export default function DraggableGrid({
     if (key === 'slideshow') return <SlideShow slides={slides} interval={settings?.slide_interval || 5} />;
     if (key === 'countdown') return <CountdownWidget settings={settings} />;
     if (key === 'lessontimer') return <LessonTimerWidget settings={settings} />;
+    if (key === 'news') return <NewsWidget />;
     if (key.startsWith('youtube_')) {
       const videoId = key.replace('youtube_', '');
       const video = videos?.find(v => v.id === videoId);

@@ -12,6 +12,7 @@ const WIDGET_LABELS = {
   slideshow: 'Slayt',
   countdown: 'Geri Sayım',
   lessontimer: 'Ders Saati',
+  news: 'Haberler',
 };
 
 export default function TemplatePanel({ currentTemplateId, onApply, onClose }) {

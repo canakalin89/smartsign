@@ -12,7 +12,7 @@ import { TEMPLATES } from '../components/pano/layoutTemplates';
 import { ScaleProvider } from '../hooks/useScale.jsx';
 import { ensurePlaceholderData } from '@/lib/placeholderData';
 
-const STORAGE_KEY = 'pano_grid_layout_v7';
+const STORAGE_KEY = 'pano_grid_layout_v8';
 const TEMPLATE_KEY = 'pano_active_template';
 
 const DISTANCE_SCALES = { 2: 1.0, 3: 0.72, 5: 0.48, 8: 0.32 };

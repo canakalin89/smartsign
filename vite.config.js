@@ -4,6 +4,15 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  server: {
+    proxy: {
+      '/api/trt-egitim-news': {
+        target: 'https://www.trthaber.com',
+        changeOrigin: true,
+        rewrite: () => '/egitim_articles.rss',
+      },
+    },
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
