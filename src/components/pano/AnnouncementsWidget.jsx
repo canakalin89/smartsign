@@ -2,37 +2,12 @@ import React, { useState, useEffect, useMemo, useLayoutEffect, useRef } from 're
 import { motion, AnimatePresence } from 'framer-motion';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 
-const TR_MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-
-function formatDate(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${day} ${TR_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-}
-
 const PRIORITY_ORDER = { urgent: 0, important: 1, normal: 2 };
 
 const PRIORITY_STYLES = {
-  urgent: {
-    band: '#dc2626',
-    bandText: '#ffffff',
-    label: 'ACİL',
-    pulse: true,
-  },
-  important: {
-    band: '#ea580c',
-    bandText: '#ffffff',
-    label: 'ÖNEMLİ',
-    pulse: false,
-  },
-  normal: {
-    band: '#1e293b',
-    bandText: '#ffffff',
-    label: 'DUYURU',
-    pulse: false,
-  },
+  urgent:    { accent: '#dc2626', label: 'ACİL',    pulse: true  },
+  important: { accent: '#ea580c', label: 'ÖNEMLİ',  pulse: false },
+  normal:    { accent: '#475569', label: null,      pulse: false },
 };
 
 function sortAnnouncements(list) {
@@ -74,6 +49,7 @@ export default function AnnouncementsWidget({ announcements }) {
   const current = sorted[currentIndex] || null;
   const priority = current?.priority || 'normal';
   const style = PRIORITY_STYLES[priority] || PRIORITY_STYLES.normal;
+  const hasBadge = !!style.label;
 
   // Overflow ölçümü — içerik değişince yeniden ölç
   useLayoutEffect(() => {
@@ -121,47 +97,42 @@ export default function AnnouncementsWidget({ announcements }) {
   }
 
   const showCounter = sorted.length > 1;
-  const dateStr = formatDate(current?.created_date);
 
   return (
     <div
       ref={ref}
-      className="w-full h-full flex flex-col overflow-hidden"
+      className="w-full h-full flex flex-col overflow-hidden relative"
       style={{ background: '#fafaf9' }}
       role="status"
       aria-live="polite"
     >
-      {/* Üst şerit */}
-      <div
-        className={`flex-shrink-0 flex items-center justify-between ${style.pulse ? 'pano-urgent-pulse' : ''}`}
-        style={{
-          background: style.band,
-          color: style.bandText,
-          padding: `${px(8)} ${px(14)}`,
-          minHeight: px(36),
-        }}
-      >
-        <div className="flex items-center" style={{ gap: px(8) }}>
-          <span style={{ fontSize: px(16) }}>📢</span>
-          <span
-            className="font-bold uppercase tracking-widest"
-            style={{ fontSize: px(13), letterSpacing: '0.18em' }}
-          >
-            {style.label}
-          </span>
-        </div>
-        {dateStr && (
-          <span
-            className="font-semibold uppercase opacity-80"
-            style={{ fontSize: px(11), letterSpacing: '0.1em' }}
-          >
-            {dateStr}
-          </span>
-        )}
-      </div>
+      {/* Sol kenar öncelik şeridi — sadece urgent/important için */}
+      {priority !== 'normal' && (
+        <div
+          className={`absolute top-0 bottom-0 left-0 ${style.pulse ? 'pano-urgent-pulse' : ''}`}
+          style={{ width: px(5), background: style.accent }}
+          aria-hidden="true"
+        />
+      )}
 
       {/* İçerik */}
       <div className="flex-1 relative overflow-hidden">
+        {/* Öncelik rozeti — sağ üst köşede minimal */}
+        {hasBadge && (
+          <div
+            className={`absolute top-0 right-0 z-10 font-bold uppercase ${style.pulse ? 'pano-urgent-pulse' : ''}`}
+            style={{
+              background: style.accent,
+              color: '#ffffff',
+              padding: `${px(3)} ${px(10)}`,
+              fontSize: px(10),
+              letterSpacing: '0.2em',
+              borderBottomLeftRadius: px(6),
+            }}
+          >
+            {style.label}
+          </div>
+        )}
         <AnimatePresence mode="wait">
           <motion.div
             key={current?.id || currentIndex}
@@ -170,7 +141,7 @@ export default function AnnouncementsWidget({ announcements }) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.4 }}
             className="absolute inset-0 flex"
-            style={{ padding: `${px(18)} ${px(20)}` }}
+            style={{ padding: `${px(20)} ${px(22)}`, paddingLeft: priority !== 'normal' ? px(28) : px(22) }}
           >
             <div
               ref={contentScrollRef}
@@ -222,7 +193,7 @@ export default function AnnouncementsWidget({ announcements }) {
               key={`progress-${current?.id}-${currentIndex}`}
               className="pano-progress-fill h-full rounded-full"
               style={{
-                background: style.band,
+                background: style.accent,
                 animationDuration: `${totalMs}ms`,
               }}
             />
