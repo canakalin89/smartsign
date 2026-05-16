@@ -1,35 +1,20 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 
-const roleLabels = { student: 'Öğrenci', teacher: 'Öğretmen', staff: 'Personel' };
-
-export default function BirthdayWidget({ birthdays, dutyStaff }) {
+export default function BirthdayWidget({ birthdays }) {
   const { ref, px } = useContainerScale();
   const [currentIdx, setCurrentIdx] = useState(0);
   const now = new Date();
-  const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const day = String(now.getDate()).padStart(2, '0');
-  const todayDate = `${year}-${month}-${day}`;
-  
   const today = `${month}-${day}`;
+
   const todayBirthdays = birthdays?.filter(b => {
     if (!b.birth_date) return false;
-    // Parse without timezone shift: "2000-05-15" → "05-15"
     const parts = b.birth_date.split('-');
     return `${parts[1]}-${parts[2]}` === today;
   }) || [];
-
-  const todayDuties = useMemo(() => {
-    const duties = dutyStaff?.filter(s => s.date === todayDate) || [];
-    const grouped = {};
-    duties.forEach(d => {
-      if (!grouped[d.area]) grouped[d.area] = [];
-      grouped[d.area].push(d);
-    });
-    return Object.entries(grouped).map(([area, teachers]) => ({ area, teachers }));
-  }, [dutyStaff, todayDate]);
 
   useEffect(() => {
     if (todayBirthdays.length <= 1) return;
@@ -72,20 +57,6 @@ export default function BirthdayWidget({ birthdays, dutyStaff }) {
                 </p>
               )}
             </div>
-
-            {todayDuties.length > 0 && (
-              <div className="w-full border-t border-slate-200 pt-3 text-center">
-                <p className="text-slate-500 uppercase tracking-tight leading-none" style={{ fontSize: px(8) }}>Bugün Nöbetçiler</p>
-                {todayDuties.map((duty, i) => (
-                  <div key={i} style={{ marginTop: px(4) }}>
-                    <p className="font-bold text-slate-700" style={{ fontSize: px(11) }}>{duty.area}</p>
-                    {duty.teachers.map((t, j) => (
-                      <p key={j} className="text-slate-600" style={{ fontSize: px(10) }}>{t.teacher_name}</p>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            )}
           </motion.div>
         </AnimatePresence>
 
