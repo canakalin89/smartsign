@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { reportWarning } from '@/lib/logger';
 
 async function fetchCoords(city) {
   const res = await fetch(
@@ -18,16 +19,16 @@ async function fetchWeather(lat, lon) {
 }
 
 export function getWeatherInfo(code) {
-  if (code === 0) return { label: 'Açık', emoji: '☀️', theme: 'sunny' };
-  if (code <= 2) return { label: 'Parçalı Bulutlu', emoji: '⛅', theme: 'partlycloudy' };
-  if (code <= 3) return { label: 'Bulutlu', emoji: '☁️', theme: 'cloudy' };
-  if (code <= 49) return { label: 'Sisli', emoji: '🌫️', theme: 'foggy' };
-  if (code <= 69) return { label: 'Yağmurlu', emoji: '🌧️', theme: 'rainy' };
-  if (code <= 79) return { label: 'Karlı', emoji: '❄️', theme: 'snowy' };
-  if (code <= 82) return { label: 'Sağanak', emoji: '⛈️', theme: 'stormy' };
-  if (code <= 86) return { label: 'Kar Fırtınası', emoji: '🌨️', theme: 'snowy' };
-  if (code <= 99) return { label: 'Gök Gürültülü', emoji: '⚡', theme: 'stormy' };
-  return { label: 'Bilinmiyor', emoji: '🌤️', theme: 'partlycloudy' };
+  if (code === 0) return { label: 'Açık', icon: 'sun', theme: 'sunny' };
+  if (code <= 2) return { label: 'Parçalı Bulutlu', icon: 'cloud-sun', theme: 'partlycloudy' };
+  if (code <= 3) return { label: 'Bulutlu', icon: 'cloud', theme: 'cloudy' };
+  if (code <= 49) return { label: 'Sisli', icon: 'cloud-fog', theme: 'foggy' };
+  if (code <= 69) return { label: 'Yağmurlu', icon: 'cloud-rain', theme: 'rainy' };
+  if (code <= 79) return { label: 'Karlı', icon: 'cloud-snow', theme: 'snowy' };
+  if (code <= 82) return { label: 'Sağanak', icon: 'cloud-lightning', theme: 'stormy' };
+  if (code <= 86) return { label: 'Kar Fırtınası', icon: 'cloud-snow', theme: 'snowy' };
+  if (code <= 99) return { label: 'Gök Gürültülü', icon: 'cloud-lightning', theme: 'stormy' };
+  return { label: 'Bilinmiyor', icon: 'cloud-sun', theme: 'partlycloudy' };
 }
 
 // Returns { bg, border, text, animClass } CSS color strings
@@ -55,7 +56,7 @@ export function useWeather(settings) {
         .then(({ lat, lon, name }) => { setCityName(name); return fetchWeather(lat, lon); })
         .then(setWeather)
         .catch((e) => {
-          console.warn('Weather fetch failed', e);
+          reportWarning('[weather] hava durumu alınamadı', e);
           setWeather(null);
         });
     load();

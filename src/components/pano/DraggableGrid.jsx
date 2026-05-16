@@ -2,7 +2,10 @@ import React, { useRef, useEffect, useState } from 'react';
 import { Responsive, WidthProvider } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
-import { GripHorizontal, Trash2 } from 'lucide-react';
+import {
+  GripHorizontal, Trash2, CalendarDays, Landmark, UserCheck, Megaphone, Cake,
+  Images, Timer, Clock3, Newspaper, Palette, Play,
+} from 'lucide-react';
 
 import AtaturkWidget from './AtaturkWidget';
 import DutyStaffWidget from './DutyStaffWidget';
@@ -31,9 +34,16 @@ export const WIDGET_LABELS = {
   news:          'Haberler',
 };
 
-export const WIDGET_ICONS = { calendar: '📅', ataturk: '🏛',
-  duty: '👮', announcements: '📢', birthday: '🎂', slideshow: '🖼', countdown: '⏱',
-  lessontimer: '📚', news: '📰',
+const WIDGET_ICON_COMPONENTS = {
+  calendar: CalendarDays,
+  ataturk: Landmark,
+  duty: UserCheck,
+  announcements: Megaphone,
+  birthday: Cake,
+  slideshow: Images,
+  countdown: Timer,
+  lessontimer: Clock3,
+  news: Newspaper,
 };
 
 const TILE_COLORS = {
@@ -72,12 +82,10 @@ export default function DraggableGrid({
 
   const { width: containerWidth, height: containerHeight } = containerSize;
 
-  // Compute square row height based on container width so cells are perfect squares
   const rowHeight = containerWidth > 0
     ? Math.floor((containerWidth - MARGIN * (COLS - 1)) / COLS)
     : 60;
 
-  // Cell size for background grid
   const cellW = containerWidth > 0
     ? (containerWidth - MARGIN * (COLS - 1)) / COLS
     : 0;
@@ -108,7 +116,6 @@ export default function DraggableGrid({
 
   return (
     <div className="relative w-full h-full" ref={containerRef}>
-      {/* Grid background overlay in edit mode */}
       {editMode && cellW > 0 && (
         <div
           className="absolute inset-0 pointer-events-none z-0"
@@ -143,6 +150,11 @@ export default function DraggableGrid({
           const isYouTubeWidget = key.startsWith('youtube_');
           const customModule = isCustomWidget ? customModules?.find(m => m.id === key.replace('custom_', '')) : null;
           const youtubeVideo = isYouTubeWidget ? videos?.find(v => v.id === key.replace('youtube_', '')) : null;
+          const HeaderIcon = isCustomWidget
+            ? Palette
+            : isYouTubeWidget
+            ? Play
+            : (WIDGET_ICON_COMPONENTS[key] || GripHorizontal);
           const color = isCustomWidget
             ? { bg: customModule?.bg_color || '#ffffff', border: 'rgba(0,0,0,0.1)' }
             : isYouTubeWidget
@@ -150,7 +162,6 @@ export default function DraggableGrid({
             : (TILE_COLORS[key] || { bg: '#ffffff', border: '#d0d5dd' });
           return (
             <div key={key} className="relative group">
-              {/* Tile background */}
               <div
                 className="absolute inset-0 overflow-hidden rounded-sm"
                 style={{
@@ -162,24 +173,22 @@ export default function DraggableGrid({
                 {getWidgetComponent(key)}
               </div>
 
-              {/* Edit mode overlay */}
               {editMode && (
                 <>
-                  {/* Drag handle bar */}
                   <div
                     className="drag-handle absolute top-0 left-0 right-0 h-7 z-20 flex items-center justify-between px-2 cursor-grab active:cursor-grabbing select-none"
                     style={{ background: 'rgba(30,58,138,0.82)', backdropFilter: 'blur(2px)' }}
                   >
-                    <span className="text-white/70 text-xs font-semibold truncate ml-1">
+                    <span className="text-white/70 text-xs font-semibold truncate ml-1 flex items-center gap-1.5">
+                      <HeaderIcon className="w-3.5 h-3.5 flex-shrink-0" />
                       {isCustomWidget
-                        ? `🎨 ${customModule?.title || 'Özel Modül'}`
+                        ? (customModule?.title || 'Özel Modül')
                         : isYouTubeWidget
-                        ? `▶️ ${youtubeVideo?.title || 'YouTube'}`
-                        : `${WIDGET_ICONS[key]} ${WIDGET_LABELS[key]}`}
+                        ? (youtubeVideo?.title || 'YouTube')
+                        : WIDGET_LABELS[key]}
                     </span>
                     <GripHorizontal className="w-4 h-4 text-white/60 flex-shrink-0" />
                   </div>
-                  {/* Remove button */}
                   <button
                     onClick={(e) => { e.stopPropagation(); onRemoveWidget(key); }}
                     className="absolute top-0 right-0 w-8 h-7 z-30 flex items-center justify-center text-white hover:bg-red-600 transition-colors"
@@ -188,7 +197,6 @@ export default function DraggableGrid({
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
-                  {/* Selection ring */}
                   <div className="absolute inset-0 pointer-events-none z-10 ring-2 ring-blue-400/40 rounded-sm" />
                 </>
               )}

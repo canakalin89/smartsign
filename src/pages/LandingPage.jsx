@@ -3,69 +3,9 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
   Monitor, Megaphone, CalendarDays, Image, Clock, Sparkles,
-  ChevronRight, CheckCircle2, LayoutGrid, Newspaper, Cake,
-  GraduationCap, Settings, Zap, Eye, Smartphone, Tablet, Download
+  ChevronRight, CheckCircle2, Newspaper, Eye, Smartphone, Tablet, Download
 } from 'lucide-react';
-
-const FEATURES = [
-  {
-    icon: Newspaper,
-    title: 'Duyuru Yönetimi',
-    desc: 'Acil, önemli ve normal duyuruları öncelik sırasına göre panoda anında yayınlayın. 140 karakter ile kısa, net ve okunabilir mesajlar.',
-    color: 'from-amber-500/20 to-orange-500/20',
-    iconColor: 'text-amber-400',
-  },
-  {
-    icon: Image,
-    title: 'Slayt Gösterisi',
-    desc: 'Okul etkinliklerinden, başarılarından ve duyurularından fotoğraf ve videoları otomatik slayt olarak gösterin. YouTube videolarını da entegre edin.',
-    color: 'from-blue-500/20 to-cyan-500/20',
-    iconColor: 'text-blue-400',
-  },
-  {
-    icon: Cake,
-    title: 'Doğum Günleri',
-    desc: 'Öğrenci ve personelin doğum günlerini otomatik takip edin. Günün doğum günü sahiplerini özel kartlarla kutlayın.',
-    color: 'from-pink-500/20 to-rose-500/20',
-    iconColor: 'text-pink-400',
-  },
-  {
-    icon: Clock,
-    title: 'Ders Saati & Geri Sayım',
-    desc: 'Canlı ders programı, sınavlara geri sayım ve ders saati takibi ile öğrenciler ve öğretmenler zamanı verimli kullansın.',
-    color: 'from-emerald-500/20 to-teal-500/20',
-    iconColor: 'text-emerald-400',
-  },
-  {
-    icon: LayoutGrid,
-    title: 'Esnek Pano Düzeni',
-    desc: 'Sürükle-bırak arayüzü ile widget\'ları istediğiniz gibi yerleştirin. Farklı şablonlar arasından seçim yapın veya kendi düzeninizi kaydedin.',
-    color: 'from-violet-500/20 to-purple-500/20',
-    iconColor: 'text-violet-400',
-  },
-  {
-    icon: Zap,
-    title: 'Hızlı Kurulum',
-    desc: 'Birkaç dakikada kurun, hemen kullanmaya başlayın. Veriler yerel olarak saklanır, internet bağlantısı gerekmez.',
-    color: 'from-yellow-500/20 to-amber-500/20',
-    iconColor: 'text-yellow-400',
-  },
-];
-
-const STEPS = [
-  { num: '01', title: 'Kurulum', desc: 'Uygulamayı açın, okul bilgilerinizi girin.' },
-  { num: '02', title: 'İçerik Ekleme', desc: 'Duyuruları, slaytları ve diğer verileri yönetim panelinden ekleyin.' },
-  { num: '03', title: 'Panoyu Açın', desc: 'Dijital panoyu akıllı tahtaya veya TV\'ye yansıtın. Hepsi bu kadar!' },
-];
-
-const CHECKS = [
-  'Ücretsiz ve açık kaynak',
-  'İnternet gerektirmez',
-  'Tüm veriler yerel cihazda kalır',
-  'Kolay yedekleme ve geri yükleme',
-  'Responsive pano tasarımı',
-  'Otomatik güncellemeler',
-];
+import { AUDIENCES, CHECKS, FEATURES, STEPS } from '@/lib/landingContent.jsx';
 
 export default function LandingPage() {
   const navigate = useNavigate();
@@ -143,9 +83,9 @@ export default function LandingPage() {
               transition={{ duration: 0.6, delay: 0.2 }}
               className="text-lg text-slate-400 mb-8 leading-relaxed"
             >
-              PikselPano, okullar için tasarlanmış modern dijital pano uygulamasıdır. 
-              Duyurular, etkinlik slaytları, doğum günleri, ders programı ve daha fazlasını 
-              tek bir ekranda öğrencilere, öğretmenlere ve ziyaretçilere sunun.
+              PikselPano, okul duyurularını ve ekran içeriklerini tek yerde yöneten
+              dijital pano uygulamasıdır. Duyurular, etkinlik slaytları, doğum günleri,
+              ders saatleri ve eğitim haberleri aynı ekranda düzenli biçimde görünür.
             </motion.p>
 
             <motion.div
@@ -240,11 +180,7 @@ export default function LandingPage() {
           <p className="text-slate-400">Okul yönetimi, öğretmenler ve öğrenciler için</p>
         </motion.div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-          {[
-            { icon: GraduationCap, title: 'Okul Yönetimi', desc: 'Duyuruları ve etkinlikleri merkezi olarak yönetin, tüm okula anında duyurun.' },
-            { icon: Settings, title: 'Öğretmenler', desc: 'Nöbetçi öğretmen listeleri, ders programları ve duyurulara kolayca ulaşın.' },
-            { icon: Eye, title: 'Öğrenciler & Ziyaretçiler', desc: 'Günlük duyurular, doğum günleri ve etkinlikleri panodan takip edin.' },
-          ].map((item, i) => (
+          {AUDIENCES.map((item, i) => (
             <motion.div
               key={item.title}
               initial={{ opacity: 0, y: 20 }}
@@ -274,7 +210,7 @@ export default function LandingPage() {
         >
           <h2 className="text-3xl font-bold mb-4">PikselPano Neler Sunar?</h2>
           <p className="text-slate-400 max-w-xl mx-auto">
-            Modern bir okul panosunda olması gereken her şey, kolay yönetim ve şık görünümle bir arada.
+            Okul ekranında gereken temel bilgiler, kolay yönetim ve okunur pano düzeniyle bir arada.
           </p>
         </motion.div>
 
@@ -308,7 +244,7 @@ export default function LandingPage() {
           className="text-center mb-16"
         >
           <h2 className="text-3xl font-bold mb-4">Nasıl Çalışır?</h2>
-          <p className="text-slate-400">Üç basit adımda dijital panonuzu hazır edin</p>
+          <p className="text-slate-400">Üç adımda pano ekranınızı kullanıma alın</p>
         </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -344,7 +280,7 @@ export default function LandingPage() {
           className="text-center mb-16"
         >
           <h2 className="text-3xl font-bold mb-4">Nasıl Kurulur?</h2>
-          <p className="text-slate-400">PikselPano'i cihazınıza uygulama gibi yükleyin, internet tarayıcısı açmanıza gerek kalmasın.</p>
+          <p className="text-slate-400">PikselPano'yu desteklenen cihazlarda uygulama gibi kurabilirsiniz.</p>
         </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -363,7 +299,7 @@ export default function LandingPage() {
               <li>Önce yukarıdaki <strong>"Uygulamaya Git"</strong> butonuna basın</li>
               <li>Safari'nin alt kısmındaki <strong>kare içinde ok (Paylaş)</strong> butonuna dokunun</li>
               <li>Açılan menüde aşağı kaydırıp <strong>"Ana Ekrana Ekle"</strong> seçeneğine basın</li>
-              <li>Sağ üstteki <strong>"Ekle"</strong> butonuna dokunun, hazır!</li>
+              <li>Sağ üstteki <strong>"Ekle"</strong> butonuna dokunun</li>
             </ol>
           </motion.div>
 
@@ -382,7 +318,7 @@ export default function LandingPage() {
               <li>Önce yukarıdaki <strong>"Uygulamaya Git"</strong> butonuna basın</li>
               <li>Ekranın altında <strong>"Ana ekrana ekle"</strong> yazısı çıkarsa ona dokunun</li>
               <li>Çıkmazsa Chrome'un sağ üstündeki <strong>üç nokta (⋮)</strong> menüsüne basın</li>
-              <li>Menüden <strong>"Ana ekrana ekle"</strong> seçeneğine dokunun, hazır!</li>
+              <li>Menüden <strong>"Ana ekrana ekle"</strong> seçeneğine dokunun</li>
             </ol>
           </motion.div>
 
@@ -432,7 +368,7 @@ export default function LandingPage() {
             <h2 className="text-3xl font-bold mb-6">Neden PikselPano?</h2>
             <p className="text-slate-400 mb-8 leading-relaxed">
               Kağıt panoları, manuel güncellemeleri ve karmaşık sistemleri unutun. 
-              PikselPano ile tüm okul iletişimini tek bir ekranda toplayın.
+              PikselPano ile okul iletişimini tek bir ekranda toplayın.
             </p>
             <div className="space-y-4">
               {CHECKS.map((check, i) => (
@@ -460,9 +396,9 @@ export default function LandingPage() {
           >
             <div className="text-center">
               <Monitor className="w-16 h-16 text-indigo-400 mx-auto mb-6" />
-              <h3 className="text-2xl font-bold mb-3">Şimdi Deneyin</h3>
+              <h3 className="text-2xl font-bold mb-3">Pano Ekranını Açın</h3>
               <p className="text-slate-400 mb-8">
-                Uygulamayı hemen açın, okul bilgilerinizi girin ve panonuzu oluşturmaya başlayın.
+                Okul bilgilerinizi girin, içerikleri düzenleyin ve pano ekranını tam ekranda kullanın.
               </p>
               <button
                 onClick={() => navigate('/display')}
@@ -486,7 +422,7 @@ export default function LandingPage() {
           <span className="font-bold">PikselPano</span>
         </div>
         <p className="text-sm text-slate-500">
-          Dijital Pano Sistemi — Okullar için modern iletişim çözümü
+          Dijital Pano Sistemi - Okullar için ekran iletişimi
         </p>
       </footer>
     </div>

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useId } from 'react';
+import { reportError } from '@/lib/logger';
 
-/* ─── Helpers ─── */
 function getYouTubeVideoId(url) {
   if (!url) return null;
   const patterns = [
@@ -24,7 +24,6 @@ function getYouTubePlaylistId(url) {
   return m?.[1] || null;
 }
 
-/* ─── YouTube Iframe API Loader (tek seferlik) ─── */
 let youtubeApiPromise = null;
 
 function loadYouTubeAPI() {
@@ -51,10 +50,6 @@ function loadYouTubeAPI() {
   return youtubeApiPromise;
 }
 
-/**
- * Tek bir YouTube videosunu oynatan widget.
- * Panoda birden fazla widget olabilir; her biri kendi video prop'u ile çalışır.
- */
 export default function YouTubeWidget({ video, editMode }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, ''); // YT API DOM ID için güvenli
   const playerId = `yt-player-${uid}`;
@@ -121,7 +116,7 @@ export default function YouTubeWidget({ video, editMode }) {
           },
         });
       } catch (err) {
-        if (import.meta.env.DEV) console.error('[YouTubeWidget] init failed', err);
+        reportError('[youtube-widget] oynatıcı başlatılamadı', err);
         setStatus('error');
       }
     });

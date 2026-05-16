@@ -1,7 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { GraduationCap, Droplets, Wind } from 'lucide-react';
+import {
+  GraduationCap, Droplets, Wind, Sun, CloudSun, Cloud, CloudFog,
+  CloudRain, CloudSnow, CloudLightning,
+} from 'lucide-react';
 import { useScale } from '@/hooks/useScale.jsx';
 import { useWeather, getWeatherInfo, WEATHER_THEMES } from '@/hooks/useWeather.jsx';
+
+const WEATHER_ICONS = {
+  sun: Sun,
+  'cloud-sun': CloudSun,
+  cloud: Cloud,
+  'cloud-fog': CloudFog,
+  'cloud-rain': CloudRain,
+  'cloud-snow': CloudSnow,
+  'cloud-lightning': CloudLightning,
+};
 
 export default function PanoHeader({ settings }) {
   const { px } = useScale();
@@ -21,6 +34,7 @@ export default function PanoHeader({ settings }) {
   const theme = (themeEnabled && weatherInfo) ? WEATHER_THEMES[weatherInfo.theme] : null;
   const isRainy = themeEnabled && weatherInfo && ['rainy', 'stormy'].includes(weatherInfo.theme);
   const isSnowy = themeEnabled && weatherInfo && weatherInfo.theme === 'snowy';
+  const WeatherIcon = weatherInfo ? (WEATHER_ICONS[weatherInfo.icon] || CloudSun) : CloudSun;
 
   return (
     <div
@@ -42,7 +56,6 @@ export default function PanoHeader({ settings }) {
           {Array.from({ length: 15 }).map((_, i) => <span key={i} />)}
         </div>
       )}
-      {/* Logo */}
       {settings?.logo_url ? (
         <img
           src={settings.logo_url}
@@ -59,7 +72,6 @@ export default function PanoHeader({ settings }) {
         </div>
       )}
 
-      {/* School name */}
       <div className="flex flex-col justify-center flex-1">
         <h1 className="font-heading font-bold tracking-tight leading-tight"
           style={{ fontSize: px(32), color: theme?.text || '#1e293b' }}>
@@ -72,12 +84,11 @@ export default function PanoHeader({ settings }) {
         )}
       </div>
 
-      {/* Weather */}
       {weather && weatherInfo && (
         <div className="flex flex-col items-center justify-center flex-shrink-0 bg-white/40 rounded-xl"
           style={{ padding: `${px(8)} ${px(16)}`, gap: px(2) }}>
           <div className="flex items-center" style={{ gap: px(8) }}>
-            <span style={{ fontSize: px(28) }}>{weatherInfo.emoji}</span>
+            <WeatherIcon style={{ width: px(30), height: px(30), color: theme?.text || '#1e293b' }} aria-hidden="true" />
             <span className="font-mono font-black leading-none" style={{ fontSize: px(32), color: theme?.text || '#1e293b' }}>
               {Math.round(weather.temperature_2m)}°
             </span>
@@ -97,7 +108,6 @@ export default function PanoHeader({ settings }) {
         </div>
       )}
 
-      {/* Clock */}
       <div className="flex flex-col items-end justify-center flex-shrink-0">
         <p className="font-mono font-black tabular-nums leading-none"
           style={{ fontSize: px(36), color: theme?.text || '#1e293b' }}>{timeStr}</p>

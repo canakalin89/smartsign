@@ -1,4 +1,5 @@
 import { panoApi } from './localClient';
+import { reportError } from '@/lib/logger';
 
 // Merkezi entity erişimi. Tüm sayfalar bu modül üzerinden çalışır; ileride backend
 // değişikliği veya wrapper eklenmesi gerekirse yalnızca burası güncellenir.
@@ -36,7 +37,7 @@ export async function chunkedBulkCreate(entity, records, { chunkSize = DEFAULT_C
       await entity.bulkCreate(chunk);
       created += chunk.length;
     } catch (err) {
-      console.error('Chunk bulkCreate failed', err);
+      reportError('[entities] toplu kayıt parçası eklenemedi', err);
       failedChunks += 1;
       // Hata anında devam et — kısmi başarı kullanıcı için tamamen kaybetmekten iyi
     }

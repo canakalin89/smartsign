@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Save, Upload, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { TURKEY_CITIES } from '@/lib/turkey-locations';
+import { reportError } from '@/lib/logger';
 
 export default function GeneralSettings() {
   const queryClient = useQueryClient();
@@ -43,7 +44,7 @@ export default function GeneralSettings() {
       toast.success('Ayarlar kaydedildi');
     },
     onError: (err) => {
-      console.error(err);
+      reportError('[general-settings] ayarlar kaydedilemedi', err);
       toast.error('Ayarlar kaydedilemedi');
     },
   });
@@ -55,7 +56,7 @@ export default function GeneralSettings() {
       const { file_url } = await panoApi.integrations.Core.UploadFile({ file });
       setForm(prev => ({ ...prev, logo_url: file_url }));
     } catch (err) {
-      console.error(err);
+      reportError('[general-settings] logo yüklenemedi', err);
       toast.error('Logo yüklenemedi');
     } finally {
       e.target.value = '';

@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Plus, Trash2, Upload, FileUp, Pencil, Check, X, CalendarArrowUp, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import * as XLSX from 'xlsx';
+import { reportError } from '@/lib/logger';
 
 const roleLabels = { student: 'Öğrenci', teacher: 'Öğretmen', staff: 'Personel' };
 
@@ -24,7 +25,7 @@ export default function BirthdaySettings() {
   const toggleAll = () => setSelected(selected.length === birthdays.length ? [] : birthdays.map(b => b.id));
 
   const onMutationError = (err) => {
-    console.error(err);
+    reportError('[birthday-settings] işlem başarısız', err);
     toast.error('İşlem başarısız');
   };
 
@@ -131,7 +132,7 @@ export default function BirthdaySettings() {
       const { file_url } = await panoApi.integrations.Core.UploadFile({ file });
       setForm(prev => ({ ...prev, photo_url: file_url }));
     } catch (err) {
-      console.error(err);
+      reportError('[birthday-settings] fotoğraf yüklenemedi', err);
       toast.error('Fotoğraf yüklenemedi');
     } finally {
       e.target.value = '';
@@ -203,7 +204,7 @@ export default function BirthdaySettings() {
       e.target.value = '';
     } catch (error) {
       toast.error('Excel dosyası yüklenemedi');
-      console.error(error);
+      reportError('[birthday-settings] Excel dosyası yüklenemedi', error);
     }
   };
 

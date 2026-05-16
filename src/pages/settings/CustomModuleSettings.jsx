@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Trash2, Plus, Grid3x3, Bold, Italic, Underline, Link, List, MonitorPlay, Frame, Heading1, Heading2, Unlink } from 'lucide-react';
 import { toast } from 'sonner';
+import { reportError } from '@/lib/logger';
 
 // Güvenli URL doğrulayıcı: javascript:, data:, vbscript: gibi şemalara izin verme.
 // Sadece http(s) ve relative URL'lere izin verir; aksi halde null döner.
@@ -110,6 +111,7 @@ function HtmlEditor({ value, onChange }) {
     if (editorRef.current && editorRef.current.innerHTML === '') {
       editorRef.current.innerHTML = initialValueRef.current || '';
     }
+    // Başlangıç içeriği yalnızca ilk mount'ta DOM'a yazılmalı; sonraki güncellemeler alttaki effect'te yönetiliyor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -341,7 +343,7 @@ export default function CustomModuleSettings() {
   });
 
   const onMutationError = (err) => {
-    console.error(err);
+    reportError('[custom-module-settings] işlem başarısız', err);
     toast.error('İşlem başarısız');
   };
 

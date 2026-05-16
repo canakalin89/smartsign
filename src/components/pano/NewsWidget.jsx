@@ -1,102 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Newspaper } from 'lucide-react';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
-
-const TRT_EGITIM_RSS = 'https://www.trthaber.com/egitim_articles.rss';
-const NEWS_ENDPOINTS = [
-  '/api/trt-egitim-news',
-  '/.netlify/functions/trt-egitim-news',
-  TRT_EGITIM_RSS,
-];
-
-function textFrom(node, tagName) {
-  return node.querySelector(tagName)?.textContent?.trim() || '';
-}
-
-// RSS item'ından görsel URL'i çıkar — enclosure, media:thumbnail, media:content,
-// description içindeki <img>, content:encoded içindeki <img> sırasıyla denenir.
-function extractImageUrl(item) {
-  // 1. <enclosure url="..." type="image/...">
-  const enclosure = item.querySelector('enclosure');
-  if (enclosure) {
-    const type = enclosure.getAttribute('type') || '';
-    const url = enclosure.getAttribute('url');
-    if (url && (type.startsWith('image/') || !type)) return url;
-  }
-  // 2. <media:thumbnail url="...">
-  const mediaThumb = item.getElementsByTagNameNS('*', 'thumbnail')[0];
-  if (mediaThumb) {
-    const url = mediaThumb.getAttribute('url');
-    if (url) return url;
-  }
-  // 3. <media:content url="..." medium="image">
-  const mediaContents = item.getElementsByTagNameNS('*', 'content');
-  for (const mc of mediaContents) {
-    const medium = mc.getAttribute('medium') || '';
-    const type = mc.getAttribute('type') || '';
-    const url = mc.getAttribute('url');
-    if (url && (medium === 'image' || type.startsWith('image/'))) return url;
-  }
-  // 4. <itunes:image href="..."> veya benzeri
-  const itunesImage = item.getElementsByTagNameNS('*', 'image')[0];
-  if (itunesImage) {
-    const href = itunesImage.getAttribute('href') || itunesImage.getAttribute('url');
-    if (href) return href;
-  }
-  // 5. description / content:encoded içindeki ilk <img src="...">
-  const descText = textFrom(item, 'description') ||
-    item.getElementsByTagNameNS('*', 'encoded')[0]?.textContent || '';
-  const imgMatch = descText.match(/<img[^>]+src=["']([^"']+)["']/i);
-  if (imgMatch?.[1]) return imgMatch[1];
-  return null;
-}
-
-// HTML etiketlerini at, fazla boşlukları sadeleştir
-function stripHtml(html) {
-  if (!html) return '';
-  return html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    .replace(/\s+/g, ' ').trim();
-}
-
-// Tek cümlelik özet üret: ilk cümleyi tam olarak al.
-function firstSentence(text) {
-  if (!text) return '';
-  // İlk cümle sonu işareti (. ! ?) ardından boşluk veya tırnak ya da satır sonu.
-  const m = text.match(/^[\s\S]*?[.!?…](?=\s|$|["'»”])/);
-  let sentence = (m ? m[0] : text).trim();
-  // Sonundaki yaygın "yazısının devamı için..." gibi reklam ifadelerini at
-  sentence = sentence.replace(/\s*(Yazının devamı.*|Devamı.*|Daha fazlası.*|Habere göre.*)$/i, '').trim();
-  return sentence;
-}
-
-function parseRss(xmlText) {
-  const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
-  if (doc.querySelector('parsererror')) throw new Error('RSS okunamadı');
-  return Array.from(doc.querySelectorAll('item')).slice(0, 12).map((item, index) => ({
-    id: textFrom(item, 'guid') || textFrom(item, 'link') || `news-${index}`,
-    title: textFrom(item, 'title'),
-    summary: firstSentence(stripHtml(textFrom(item, 'description'))),
-    image: extractImageUrl(item),
-  })).filter(item => item.title);
-}
-
-async function fetchNews() {
-  let lastError = null;
-  for (const endpoint of NEWS_ENDPOINTS) {
-    try {
-      const response = await fetch(endpoint, {
-        headers: { Accept: 'application/rss+xml, application/xml, text/xml' },
-        cache: 'no-store',
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return parseRss(await response.text());
-    } catch (err) {
-      lastError = err;
-    }
-  }
-  throw lastError || new Error('Haberler alınamadı');
-}
+import { fetchTrtEducationNews } from '@/lib/trtNewsFeed';
 
 const TITLE_STEPS = [40, 36, 32, 28, 26, 24, 22, 20, 18, 16];
 
@@ -115,7 +21,7 @@ export default function NewsWidget() {
     let cancelled = false;
     const load = async () => {
       try {
-        const news = await fetchNews();
+        const news = await fetchTrtEducationNews();
         if (!cancelled) {
           setItems(news);
           setError('');
@@ -158,16 +64,13 @@ export default function NewsWidget() {
   const summary = current?.summary || '';
   const hasImage = !!(current?.image && imageOk);
 
-  // Görsel her haberle yeniden yüklenecek; reset
   useEffect(() => {
     setImageOk(true);
   }, [current?.id]);
 
-  // Container yüksekliğine göre dinamik ayarlar
   const showSummary = containerH > 80 && summary;
   const showDots = containerH > 100 && items.length > 1;
 
-  // Auto-fit başlık fontu — yarısı (alt) açıklama için ayrılır
   useLayoutEffect(() => {
     if (!title || containerH <= 0 || containerW <= 0) {
       setTitleFontSize(px(24));
@@ -233,7 +136,6 @@ export default function NewsWidget() {
       className="w-full h-full relative overflow-hidden"
       style={{ background: '#0f172a' }}
     >
-      {/* Gizli ölçüm div'i */}
       <div
         ref={measureRef}
         aria-hidden="true"
@@ -247,7 +149,6 @@ export default function NewsWidget() {
         }}
       />
 
-      {/* Arkaplan görseli (varsa) — fade ile geçiş */}
       <AnimatePresence mode="wait">
         {hasImage && (
           <motion.div
@@ -265,7 +166,6 @@ export default function NewsWidget() {
               onError={() => setImageOk(false)}
               loading="eager"
             />
-            {/* Koyu degrade — alt tarafta daha koyu, okunabilirlik için */}
             <div
               className="absolute inset-0"
               style={{
@@ -276,7 +176,6 @@ export default function NewsWidget() {
         )}
       </AnimatePresence>
 
-      {/* Görsel yoksa: hafif desen + sol kırmızı şerit */}
       {!hasImage && (
         <div
           className="absolute top-0 bottom-0 left-0"
@@ -285,9 +184,8 @@ export default function NewsWidget() {
         />
       )}
 
-      {/* Üst sol marka rozeti */}
       <div
-        className="absolute z-10 font-bold uppercase rounded-full"
+        className="absolute z-10 font-bold uppercase rounded-full inline-flex items-center"
         style={{
           top: px(12),
           left: px(12),
@@ -296,12 +194,13 @@ export default function NewsWidget() {
           fontSize: px(9),
           letterSpacing: '0.18em',
           padding: `${px(3)} ${px(9)}`,
+          gap: px(4),
         }}
       >
-        📰 Haber
+        <Newspaper style={{ width: px(10), height: px(10) }} aria-hidden="true" />
+        Haber
       </div>
 
-      {/* İçerik: başlık + açıklama, alt hizalı */}
       <div
         className="absolute inset-0 flex flex-col justify-end z-10 pano-scrollbar-hide"
         style={{ padding: `${px(18)} ${px(20)}` }}
@@ -343,7 +242,6 @@ export default function NewsWidget() {
         </AnimatePresence>
       </div>
 
-      {/* Alt sağ nokta göstergesi */}
       {showDots && (
         <div
           className="absolute z-10 flex items-center overflow-x-auto max-w-full"

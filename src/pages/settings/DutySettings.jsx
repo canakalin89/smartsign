@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Plus, Trash2, FileUp, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import * as XLSX from 'xlsx';
+import { reportError } from '@/lib/logger';
 
 export default function DutySettings() {
   const queryClient = useQueryClient();
@@ -26,7 +27,7 @@ export default function DutySettings() {
   });
 
   const onMutationError = (err) => {
-    console.error(err);
+    reportError('[duty-settings] işlem başarısız', err);
     toast.error('İşlem başarısız');
   };
 
@@ -123,7 +124,7 @@ export default function DutySettings() {
       e.target.value = '';
     } catch (error) {
       toast.error('Excel dosyası yüklenemedi');
-      console.error(error);
+      reportError('[duty-settings] Excel dosyası yüklenemedi', error);
     }
   };
 

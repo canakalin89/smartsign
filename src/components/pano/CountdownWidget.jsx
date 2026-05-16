@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Timer, Flag } from 'lucide-react';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 
 function calcRemaining(targetDate) {
@@ -66,12 +67,14 @@ export default function CountdownWidget({ settings }) {
 
   return (
     <div ref={ref} className="w-full h-full flex flex-col overflow-hidden" style={{ padding: px(12) }}>
-      {/* Header */}
       <div className="flex items-center justify-between flex-shrink-0" style={{ marginBottom: px(8) }}>
         <AnimatePresence mode="wait">
           <motion.div key={currentIndex} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-w-0">
             <p className="font-black text-slate-800 leading-tight truncate" style={{ fontSize: px(16) }}>{current?.name}</p>
-            <p className="font-semibold uppercase tracking-widest text-orange-400" style={{ fontSize: px(7) }}>⏱ Geri Sayım</p>
+            <p className="font-semibold uppercase tracking-widest text-orange-400 flex items-center gap-1" style={{ fontSize: px(7) }}>
+              <Timer style={{ width: px(9), height: px(9) }} aria-hidden="true" />
+              Geri Sayım
+            </p>
           </motion.div>
         </AnimatePresence>
         {exams.length > 1 && (
@@ -84,7 +87,6 @@ export default function CountdownWidget({ settings }) {
         )}
       </div>
 
-      {/* Countdown blocks */}
       <div className="flex-1 flex items-center">
         <AnimatePresence mode="wait">
           <motion.div
@@ -106,7 +108,10 @@ export default function CountdownWidget({ settings }) {
                 <TimeBlock value={remaining.seconds} label="Sn"   px={px} />
               </>
             ) : (
-              <p className="text-center font-black text-slate-800 w-full" style={{ fontSize: px(20) }}>Sınav Başladı! 🎯</p>
+              <p className="text-center font-black text-slate-800 w-full inline-flex items-center justify-center gap-2" style={{ fontSize: px(20) }}>
+                <Flag style={{ width: px(22), height: px(22) }} aria-hidden="true" />
+                Sınav Başladı
+              </p>
             )}
           </motion.div>
         </AnimatePresence>

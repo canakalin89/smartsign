@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Upload, Trash2, Image as ImageIcon, FolderOpen, MonitorPlay } from 'lucide-react';
 import { toast } from 'sonner';
 import { localUploadFile } from '@/lib/localUpload';
+import { reportError } from '@/lib/logger';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
 const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime', 'video/ogg'];
@@ -20,7 +21,6 @@ function getMediaType(fileType) {
   return 'image';
 }
 
-/* ─── YouTube Helpers ─── */
 function getYouTubeVideoId(url) {
   if (!url) return null;
   const patterns = [
@@ -58,7 +58,7 @@ export default function SlideSettings() {
   });
 
   const onMutationError = (err) => {
-    console.error(err);
+    reportError('[slide-settings] işlem başarısız', err);
     toast.error('İşlem başarısız');
   };
 
@@ -107,7 +107,7 @@ export default function SlideSettings() {
           is_active: true,
         });
       } catch (err) {
-        console.error(err);
+        reportError('[slide-settings] dosya yüklenemedi', err);
         failed += 1;
       }
     }
@@ -147,7 +147,7 @@ export default function SlideSettings() {
       await processFiles(files);
     } catch (err) {
       if (err.name === 'AbortError') return;
-      console.error(err);
+      reportError('[slide-settings] klasör seçilemedi', err);
       toast.error('Klasör seçilemedi');
     }
   };

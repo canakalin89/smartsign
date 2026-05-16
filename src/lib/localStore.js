@@ -1,3 +1,5 @@
+import { reportError, reportWarning } from '@/lib/logger';
+
 const DB_NAME = 'pano_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'entities';
@@ -50,7 +52,7 @@ function readLocal(entityName) {
     memoryCache.set(entityName, records);
     return records;
   } catch (err) {
-    if (import.meta.env.DEV) console.warn('[localStore] localStorage read error', entityName, err);
+    reportWarning('[localStore] localStorage okuma hatası', { entityName, error: err });
     return null;
   }
 }
@@ -62,7 +64,7 @@ function writeLocal(entityName, records) {
     return true;
   } catch (err) {
     // Büyük slayt/görsel verileri localStorage kotasını aşabilir; IndexedDB yedek olarak devam eder.
-    if (import.meta.env.DEV) console.warn('[localStore] localStorage write skipped', entityName, err);
+    reportWarning('[localStore] localStorage yazımı atlandı', { entityName, error: err });
     return false;
   }
 }
@@ -88,17 +90,15 @@ async function loadIndexed(entityName) {
 async function load(entityName) {
   const localRecords = readLocal(entityName);
   if (localRecords) {
-    if (import.meta.env.DEV) console.log('[localStore] load local', entityName, localRecords.length, 'records');
     return localRecords;
   }
 
   try {
     const records = await loadIndexed(entityName);
     writeLocal(entityName, records);
-    if (import.meta.env.DEV) console.log('[localStore] migrate indexed', entityName, records.length, 'records');
     return records;
   } catch (err) {
-    if (import.meta.env.DEV) console.error('[localStore] load error', entityName, err);
+    reportError('[localStore] kayıtlar yüklenemedi', { entityName, error: err });
     return [];
   }
 }
@@ -119,9 +119,8 @@ async function save(entityName, records) {
   const savedLocal = writeLocal(entityName, records);
   try {
     await saveIndexed(entityName, records);
-    if (import.meta.env.DEV) console.log('[localStore] save', entityName, records.length, 'records');
   } catch (err) {
-    if (import.meta.env.DEV) console.error('[localStore] save error', entityName, err);
+    reportError('[localStore] kayıtlar kaydedilemedi', { entityName, error: err });
     if (!savedLocal) throw err;
   }
 }

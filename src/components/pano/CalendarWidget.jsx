@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameDay, addMonths, subMonths } from 'date-fns';
 import { tr } from 'date-fns/locale';
+import { CalendarDays } from 'lucide-react';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 
 const DAYS = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'];
@@ -17,10 +18,10 @@ export default function CalendarWidget() {
 
   return (
     <div ref={ref} className="w-full h-full flex flex-col overflow-hidden" style={{ padding: px(12) }}>
-      {/* Header */}
       <div className="flex items-center justify-between flex-shrink-0" style={{ marginBottom: px(8) }}>
-        <p className="font-bold uppercase tracking-widest text-slate-400" style={{ fontSize: px(10) }}>
-          📅 Takvim
+        <p className="font-bold uppercase tracking-widest text-slate-400 flex items-center gap-1.5" style={{ fontSize: px(10) }}>
+          <CalendarDays style={{ width: px(12), height: px(12) }} aria-hidden="true" />
+          Takvim
         </p>
         <div className="flex items-center" style={{ gap: px(6) }}>
           <button
@@ -39,14 +40,12 @@ export default function CalendarWidget() {
         </div>
       </div>
 
-      {/* Day labels */}
       <div className="grid grid-cols-7 flex-shrink-0" style={{ marginBottom: px(2) }}>
         {DAYS.map(d => (
           <div key={d} className="text-center font-bold text-slate-400" style={{ fontSize: px(9) }}>{d}</div>
         ))}
       </div>
 
-      {/* Grid */}
       <div className="grid grid-cols-7 flex-1" style={{ gap: px(2) }}>
         {Array.from({ length: startOffset }).map((_, i) => <div key={`e${i}`} />)}
         {days.map(day => {

@@ -1,6 +1,6 @@
 import { panoApi } from '@/api/localClient';
 
-const SEED_KEY = 'pikselpano_placeholder_seed_v1';
+const INITIAL_CONTENT_KEY = 'pikselpano_initial_content_v1';
 
 function todayISO() {
   const now = new Date();
@@ -43,10 +43,10 @@ async function isEmpty(entityName) {
   return rows.length === 0;
 }
 
-export async function ensurePlaceholderData() {
-  if (localStorage.getItem(SEED_KEY) === 'done') return false;
+export async function ensureInitialContent() {
+  if (localStorage.getItem(INITIAL_CONTENT_KEY) === 'done') return false;
 
-  let seeded = false;
+  let created = false;
   const today = todayISO();
 
   if (await isEmpty('SchoolSettings')) {
@@ -82,7 +82,7 @@ export async function ensurePlaceholderData() {
         { lesson_number: 8, start_time: '15:10', end_time: '15:50' },
       ],
     });
-    seeded = true;
+    created = true;
   }
 
   if (await isEmpty('Announcement')) {
@@ -91,7 +91,7 @@ export async function ensurePlaceholderData() {
       { content: 'Kütüphane haftası etkinlikleri kapsamında kitap değişim standı öğle arasında giriş katta açık olacaktır.', is_active: true, priority: 'normal' },
       { content: 'Okul spor takımı seçmeleri cuma günü saat 15.30’da spor salonunda yapılacaktır.', is_active: true, priority: 'normal' },
     ]);
-    seeded = true;
+    created = true;
   }
 
   if (await isEmpty('DutyStaff')) {
@@ -101,7 +101,7 @@ export async function ensurePlaceholderData() {
       { area: '1. Kat', teacher_name: 'Elif Yılmaz', date: today },
       { area: '2. Kat', teacher_name: 'Canan Şahin', date: today },
     ]);
-    seeded = true;
+    created = true;
   }
 
   if (await isEmpty('SchoolBirthday')) {
@@ -109,7 +109,7 @@ export async function ensurePlaceholderData() {
       { name: 'Zeynep Aydın', birth_date: birthdayToday(11), role: 'student', class_name: '6-A' },
       { name: 'Efe Arslan', birth_date: birthdayToday(12), role: 'student', class_name: '7-B' },
     ]);
-    seeded = true;
+    created = true;
   }
 
   if (await isEmpty('Slide')) {
@@ -139,9 +139,9 @@ export async function ensurePlaceholderData() {
         order: 3,
       },
     ]);
-    seeded = true;
+    created = true;
   }
 
-  localStorage.setItem(SEED_KEY, 'done');
-  return seeded;
+  localStorage.setItem(INITIAL_CONTENT_KEY, 'done');
+  return created;
 }

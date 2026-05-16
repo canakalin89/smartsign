@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { BookOpen, Coffee, Clock3, CheckCircle2 } from 'lucide-react';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 
 function parseTime(str) {
@@ -57,12 +58,10 @@ export default function LessonTimerWidget({ settings }) {
       }
     }
 
-    // After all lessons: count down to next school day's first lesson
     const firstLesson = sorted[0];
     if (firstLesson) {
       const nextDay = new Date();
       const todayDay = nextDay.getDay();
-      // Cuma=5 → Pazartesi (+3), Cumartesi=6 → Pazartesi (+2), diğer günler → +1
       const daysToAdd = todayDay === 5 ? 3 : todayDay === 6 ? 2 : 1;
       nextDay.setDate(nextDay.getDate() + daysToAdd);
       const [h, m] = firstLesson.start_time.split(':').map(Number);
@@ -79,7 +78,7 @@ export default function LessonTimerWidget({ settings }) {
   if (!lessonTimes.length) {
     return (
       <div ref={ref} className="w-full h-full flex flex-col items-center justify-center" style={{ padding: px(12) }}>
-        <div style={{ fontSize: px(28) }}>⏰</div>
+        <Clock3 style={{ width: px(32), height: px(32), color: '#94a3b8' }} aria-hidden="true" />
         <p className="text-slate-400 font-medium text-center" style={{ fontSize: px(12), marginTop: px(6) }}>
           Ders saatleri ayarlanmamış
         </p>
@@ -99,11 +98,17 @@ export default function LessonTimerWidget({ settings }) {
       className="w-full h-full flex flex-col overflow-hidden"
       style={{ background: status.bg, padding: px(14) }}
     >
-      {/* Header */}
       <div className="flex items-center gap-2 flex-shrink-0" style={{ marginBottom: px(6) }}>
         <div className="rounded-full flex-shrink-0" style={{ width: px(8), height: px(8), background: status.color }} />
-        <span className="font-bold uppercase tracking-widest" style={{ fontSize: px(10), color: status.color }}>
-          {status.type === 'lesson' ? '📚 Ders' : status.type === 'break' ? '☕ Teneffüs' : '⏰ Ders Saati'}
+        <span className="font-bold uppercase tracking-widest flex items-center gap-1" style={{ fontSize: px(10), color: status.color }}>
+          {status.type === 'lesson' ? (
+            <BookOpen style={{ width: px(12), height: px(12) }} aria-hidden="true" />
+          ) : status.type === 'break' ? (
+            <Coffee style={{ width: px(12), height: px(12) }} aria-hidden="true" />
+          ) : (
+            <Clock3 style={{ width: px(12), height: px(12) }} aria-hidden="true" />
+          )}
+          {status.type === 'lesson' ? 'Ders' : status.type === 'break' ? 'Teneffüs' : 'Ders Saati'}
         </span>
       </div>
 
@@ -114,10 +119,9 @@ export default function LessonTimerWidget({ settings }) {
         {status.sublabel}
       </div>
 
-      {/* Countdown */}
       <div className="flex-1 flex items-center justify-center">
         {status.type === 'noclass' ? (
-          <div style={{ fontSize: px(48) }}>😎</div>
+          <CheckCircle2 style={{ width: px(48), height: px(48), color: status.color }} aria-hidden="true" />
         ) : status.type !== 'done' ? (
           <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: px(status.type === 'next' ? 36 : 52), color: status.color }}>
             {status.type === 'next'
@@ -132,7 +136,7 @@ export default function LessonTimerWidget({ settings }) {
               : `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`}
           </div>
         ) : (
-          <div style={{ fontSize: px(40) }}>🎉</div>
+          <CheckCircle2 style={{ width: px(44), height: px(44), color: status.color }} aria-hidden="true" />
         )}
       </div>
     </div>

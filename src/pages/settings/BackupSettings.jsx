@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Download, Upload, AlertTriangle, Database } from 'lucide-react';
 import { toast } from 'sonner';
+import { reportError, reportWarning } from '@/lib/logger';
 
 const ENTITY_MAP = {
   SchoolSettings: 'school_settings',
@@ -26,7 +27,7 @@ async function fetchAllForBackup(entityName) {
   try {
     return await fetchAllPaged(entity);
   } catch (err) {
-    console.warn(`fetchAllPaged ${entityName} fallback`, err);
+    reportWarning('[backup-settings] sayfalı yedek okuma başarısız', { entityName, error: err });
     try {
       const page = await entity.list();
       return Array.isArray(page) ? page : [];
@@ -37,7 +38,6 @@ async function fetchAllForBackup(entityName) {
 }
 
 function stripServerFields(record) {
-  // Remove server-managed fields so import can recreate cleanly
   const { id, created_date, updated_date, created_by, updated_by, ...rest } = record || {};
   return rest;
 }
@@ -85,7 +85,7 @@ export default function BackupSettings() {
       const totalRows = Object.values(payload.entities).reduce((s, arr) => s + (arr?.length || 0), 0);
       toast.success(`Yedek indirildi (${totalRows} kayıt)`);
     } catch (err) {
-      console.error(err);
+      reportError('[backup-settings] yedekleme başarısız', err);
       toast.error('Yedekleme başarısız');
     } finally {
       setExporting(false);
@@ -132,13 +132,15 @@ export default function BackupSettings() {
           const { created, failedChunks } = await chunkedBulkCreate(entity, cleaned);
           totalCreated += created;
           if (failedChunks > 0) {
-            // Düşen parçaları tek tek dene
             const lostCount = cleaned.length - created;
             if (lostCount > 0) {
               const start = created;
               for (let i = start; i < cleaned.length; i += 1) {
                 try { await entity.create(cleaned[i]); totalCreated += 1; }
-                catch (err) { console.error(`${entityName} kaydı eklenemedi`, err); totalFailed += 1; }
+                catch (err) {
+                  reportError('[backup-settings] kayıt eklenemedi', { entityName, error: err });
+                  totalFailed += 1;
+                }
               }
             }
           }
@@ -150,7 +152,7 @@ export default function BackupSettings() {
             await entity.create(rec);
             totalCreated += 1;
           } catch (err) {
-            console.error(`${entityName} kaydı eklenemedi`, err);
+            reportError('[backup-settings] kayıt eklenemedi', { entityName, error: err });
             totalFailed += 1;
           }
         }
@@ -159,12 +161,13 @@ export default function BackupSettings() {
       if (data.local && typeof data.local === 'object') {
         for (const k of LOCAL_KEYS) {
           if (typeof data.local[k] === 'string') {
-            try { localStorage.setItem(k, data.local[k]); } catch (err) { console.warn(err); }
+            try { localStorage.setItem(k, data.local[k]); } catch (err) {
+              reportWarning('[backup-settings] yerel ayar yazılamadı', { key: k, error: err });
+            }
           }
         }
       }
 
-      // Invalidate everything so UI refreshes
       queryClient.invalidateQueries();
 
       if (totalFailed > 0) {
@@ -173,7 +176,7 @@ export default function BackupSettings() {
         toast.success(`${totalCreated} kayıt geri yüklendi`);
       }
     } catch (err) {
-      console.error(err);
+      reportError('[backup-settings] geri yükleme başarısız', err);
       toast.error('Geri yükleme başarısız: dosya okunamadı veya bozuk');
     } finally {
       setImporting(false);

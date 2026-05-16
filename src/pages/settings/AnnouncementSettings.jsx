@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Trash2, Pencil, X, Save } from 'lucide-react';
 import { toast } from 'sonner';
+import { reportError } from '@/lib/logger';
 
 export default function AnnouncementSettings() {
   const queryClient = useQueryClient();
@@ -22,7 +23,7 @@ export default function AnnouncementSettings() {
   });
 
   const onMutationError = (err) => {
-    console.error(err);
+    reportError('[announcement-settings] işlem başarısız', err);
     toast.error('İşlem başarısız');
   };
 

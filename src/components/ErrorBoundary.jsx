@@ -1,4 +1,5 @@
 import React from 'react';
+import { reportError } from '@/lib/logger';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -11,7 +12,7 @@ export default class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
-    if (import.meta.env.DEV) console.error('[ErrorBoundary]', error, info);
+    reportError('[error-boundary] beklenmeyen uygulama hatası', { error, info });
   }
 
   handleReload = () => {

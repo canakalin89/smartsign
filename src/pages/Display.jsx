@@ -2,33 +2,48 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { panoApi } from '@/api/localClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Settings, Maximize, Minimize, LayoutGrid, Lock, LayoutTemplate, PlusCircle } from 'lucide-react';
+import {
+  Settings, Maximize, Minimize, LayoutGrid, Lock, LayoutTemplate, PlusCircle, X,
+  Palette, Play, Monitor, CalendarDays, Landmark, UserCheck, Megaphone, Cake,
+  Images, Timer, Clock3, Newspaper,
+} from 'lucide-react';
 
 import PanoHeader from '../components/pano/PanoHeader';
 import MarqueeBar from '../components/pano/MarqueeBar';
-import DraggableGrid, { WIDGET_LABELS, WIDGET_ICONS } from '../components/pano/DraggableGrid';
+import DraggableGrid, { WIDGET_LABELS } from '../components/pano/DraggableGrid';
 import TemplatePanel from '../components/pano/TemplatePanel';
 import { TEMPLATES } from '../components/pano/layoutTemplates';
 import { ScaleProvider } from '../hooks/useScale.jsx';
-import { ensurePlaceholderData } from '@/lib/placeholderData';
+import { ensureInitialContent } from '@/lib/initialContent';
+import { reportWarning } from '@/lib/logger';
 
 const STORAGE_KEY = 'pano_grid_layout_v8';
 const TEMPLATE_KEY = 'pano_active_template';
 
 const DISTANCE_SCALES = { 2: 1.0, 3: 0.72, 5: 0.48, 8: 0.32 };
+const WIDGET_MENU_ICONS = {
+  calendar: CalendarDays,
+  ataturk: Landmark,
+  duty: UserCheck,
+  announcements: Megaphone,
+  birthday: Cake,
+  slideshow: Images,
+  countdown: Timer,
+  lessontimer: Clock3,
+  news: Newspaper,
+};
 
 function loadLayout() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (saved) {
-      // Eski minW/minH degerlerini temizle
       return saved.map(item => {
         const { minW, minH, ...rest } = item;
         return rest;
       });
     }
   } catch (e) {
-    console.warn('Saved layout corrupted, falling back to default', e);
+    reportWarning('[display] kayıtlı pano düzeni okunamadı', e);
   }
   return TEMPLATES[0].layout;
 }
@@ -38,10 +53,8 @@ function loadTemplateId() {
   return TEMPLATES.some(t => t.id === saved) ? saved : TEMPLATES[0].id;
 }
 
-// All possible widget keys
 const ALL_WIDGETS = Object.keys(WIDGET_LABELS);
 
-// Widget add panel — shows widgets not currently on grid
 function AddWidgetPanel({ currentKeys, customModules, videos, onAdd, onClose }) {
   const availableWidgets = ALL_WIDGETS.filter(k => !currentKeys.includes(k));
   const availableModules = (customModules || []).filter(m => !currentKeys.includes(`custom_${m.id}`));
@@ -60,7 +73,9 @@ function AddWidgetPanel({ currentKeys, customModules, videos, onAdd, onClose }) 
             <h3 className="font-bold text-slate-800">Widget Ekle</h3>
             <p className="text-xs text-slate-400 mt-0.5">Panoya eklemek istediğin widget'ı veya modülü seç</p>
           </div>
-          <button onClick={onClose} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400">✕</button>
+          <button onClick={onClose} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400" aria-label="Kapat">
+            <X className="w-4 h-4" />
+          </button>
         </div>
         <div className="p-4">
           {!hasAny ? (
@@ -70,14 +85,19 @@ function AddWidgetPanel({ currentKeys, customModules, videos, onAdd, onClose }) 
               {availableWidgets.length > 0 && (
                 <div className="grid grid-cols-2 gap-2">
                   {availableWidgets.map(key => (
+                    (() => {
+                      const Icon = WIDGET_MENU_ICONS[key] || LayoutGrid;
+                      return (
                     <button
                       key={key}
                       onClick={() => { onAdd(key); onClose(); }}
                       className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition-all text-left"
                     >
-                      <span className="text-xl">{WIDGET_ICONS[key]}</span>
+                      <Icon className="w-4 h-4 text-slate-500 flex-shrink-0" />
                       <span className="text-sm font-medium text-slate-700">{WIDGET_LABELS[key]}</span>
                     </button>
+                      );
+                    })()
                   ))}
                 </div>
               )}
@@ -91,7 +111,7 @@ function AddWidgetPanel({ currentKeys, customModules, videos, onAdd, onClose }) 
                         onClick={() => { onAdd(`custom_${module.id}`); onClose(); }}
                         className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition-all text-left"
                       >
-                        <span className="text-xl">🎨</span>
+                        <Palette className="w-4 h-4 text-slate-500 flex-shrink-0" />
                         <span className="text-sm font-medium text-slate-700 truncate">{module.title || 'Özel Modül'}</span>
                       </button>
                     ))}
@@ -108,7 +128,7 @@ function AddWidgetPanel({ currentKeys, customModules, videos, onAdd, onClose }) 
                         onClick={() => { onAdd(`youtube_${video.id}`); onClose(); }}
                         className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-red-50 hover:border-red-300 transition-all text-left"
                       >
-                        <span className="text-xl">▶️</span>
+                        <Play className="w-4 h-4 text-slate-500 flex-shrink-0" />
                         <span className="text-sm font-medium text-slate-700 truncate">{video.title || 'YouTube Videosu'}</span>
                       </button>
                     ))}
@@ -136,9 +156,9 @@ export default function Display() {
 
   useEffect(() => {
     let cancelled = false;
-    ensurePlaceholderData().then((seeded) => {
-      if (!cancelled && seeded) queryClient.invalidateQueries();
-    }).catch((err) => console.warn('Placeholder data could not be loaded', err));
+    ensureInitialContent().then((created) => {
+      if (!cancelled && created) queryClient.invalidateQueries();
+    }).catch((err) => reportWarning('[display] ilk kurulum verisi hazırlanamadı', err));
     return () => { cancelled = true; };
   }, [queryClient]);
 
@@ -174,7 +194,6 @@ export default function Display() {
 
   const addWidget = useCallback((key) => {
     setLayout(prev => {
-      // Add at bottom-left with default size
       const newItem = { i: key, x: 0, y: 100, w: 4, h: 4 };
       const next = [...prev, newItem];
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -271,14 +290,13 @@ export default function Display() {
         onContextMenu={handleContextMenu}
         onClick={closeMenu}
       >
-        {/* Simulation overlay badge */}
         {simulation && (
           <div className="absolute top-2 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 bg-violet-700 text-white rounded-full px-4 py-1.5 shadow-lg text-xs font-bold pointer-events-none">
-            <span>🖥 {simulation.label} · {simulation.width}×{simulation.height} · {simulation.distance}m uzaklık simülasyonu</span>
+            <Monitor className="w-4 h-4" />
+            <span>{simulation.label} · {simulation.width}×{simulation.height} · {simulation.distance}m uzaklık simülasyonu</span>
           </div>
         )}
 
-        {/* Context Menu */}
         {contextMenu && (
           <div
             className="fixed z-50 bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden"
@@ -346,14 +364,13 @@ export default function Display() {
           </div>
         )}
 
-        {/* Edit mode banner */}
         {editMode && (
           <div className="bg-blue-600 text-white text-center text-sm py-1.5 font-medium flex-shrink-0 flex items-center justify-center gap-3">
             <LayoutGrid className="w-4 h-4" />
             Düzenleme modu — sürükle, yeniden boyutlandır, widget kaldır (✕) veya ekle
             {activeTemplate && (
               <span className="bg-white/20 rounded px-2 py-0.5 text-xs">
-                {activeTemplate.icon} {activeTemplate.label}
+                {activeTemplate.label}
               </span>
             )}
             <button
@@ -367,10 +384,8 @@ export default function Display() {
 
 
 
-        {/* Header */}
         <PanoHeader settings={settings} />
 
-        {/* Main Grid */}
         <div className="flex-1 overflow-hidden p-3">
           <DraggableGrid
             settings={settings}
@@ -387,7 +402,6 @@ export default function Display() {
           />
         </div>
 
-        {/* Marquee */}
         <MarqueeBar
           text={settings?.marquee_text}
           speed={settings?.marquee_speed}
@@ -398,7 +412,6 @@ export default function Display() {
         />
       </div>
 
-      {/* Template Panel */}
       {showTemplatePanel && (
         <TemplatePanel
           currentTemplateId={activeTemplateId}
@@ -407,7 +420,6 @@ export default function Display() {
         />
       )}
 
-      {/* Add Widget Panel */}
       {showAddWidget && (
         <AddWidgetPanel
           currentKeys={currentKeys}

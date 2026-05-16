@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Save, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { reportError } from '@/lib/logger';
 
 export default function LessonTimeSettings() {
   const queryClient = useQueryClient();
@@ -45,7 +46,7 @@ export default function LessonTimeSettings() {
       toast.success('Ders saatleri kaydedildi');
     },
     onError: (err) => {
-      console.error(err);
+      reportError('[lesson-time-settings] ders saatleri kaydedilemedi', err);
       toast.error('Ders saatleri kaydedilemedi');
     },
   });

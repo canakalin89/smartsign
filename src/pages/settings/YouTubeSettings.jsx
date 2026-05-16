@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Trash2, Plus, ArrowUp, ArrowDown } from 'lucide-react';
 import { toast } from 'sonner';
+import { reportError } from '@/lib/logger';
 
 function getYouTubeVideoId(url) {
   if (!url) return null;
@@ -37,7 +38,7 @@ export default function YouTubeSettings() {
   });
 
   const onMutationError = (err) => {
-    console.error(err);
+    reportError('[youtube-settings] işlem başarısız', err);
     toast.error('İşlem başarısız');
   };
 
