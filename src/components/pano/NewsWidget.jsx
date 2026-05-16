@@ -106,7 +106,6 @@ const TITLE_STEPS = [40, 36, 32, 28, 26, 24, 22, 20, 18, 16];
 
 export default function NewsWidget() {
   const { ref, px } = useContainerScale();
-  const wrapperRef = useRef(null);
   const measureRef = useRef(null);
   const [items, setItems] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -145,8 +144,8 @@ export default function NewsWidget() {
     return () => clearInterval(timer);
   }, [items.length]);
 
-  useLayoutEffect(() => {
-    const el = wrapperRef.current;
+  useEffect(() => {
+    const el = ref.current;
     if (!el) return;
     const update = () => {
       setContainerH(el.clientHeight);
@@ -205,7 +204,7 @@ export default function NewsWidget() {
   if (!items.length && !error) {
     return (
       <div
-        ref={(node) => { ref.current = node; wrapperRef.current = node; }}
+        ref={ref}
         className="w-full h-full flex items-center justify-center bg-slate-900"
       >
         <p className="text-slate-400 uppercase tracking-widest" style={{ fontSize: px(11) }}>
@@ -218,7 +217,7 @@ export default function NewsWidget() {
   if (error && !items.length) {
     return (
       <div
-        ref={(node) => { ref.current = node; wrapperRef.current = node; }}
+        ref={ref}
         className="w-full h-full flex flex-col items-center justify-center bg-slate-900"
         style={{ padding: px(16) }}
       >
@@ -229,7 +228,7 @@ export default function NewsWidget() {
 
   return (
     <div
-      ref={(node) => { ref.current = node; wrapperRef.current = node; }}
+      ref={ref}
       className="w-full h-full relative overflow-hidden"
       style={{ background: '#0f172a' }}
     >
@@ -263,7 +262,7 @@ export default function NewsWidget() {
               alt=""
               className="w-full h-full object-cover"
               onError={() => setImageOk(false)}
-              loading="lazy"
+              loading="eager"
             />
             {/* Koyu degrade — alt tarafta daha koyu, okunabilirlik için */}
             <div
@@ -350,17 +349,17 @@ export default function NewsWidget() {
       {/* Alt sağ nokta göstergesi */}
       {items.length > 1 && (
         <div
-          className="absolute z-10 flex items-center"
+          className="absolute z-10 flex items-center overflow-x-auto max-w-full"
           style={{ bottom: px(10), right: px(12), gap: px(5) }}
         >
-          {items.slice(0, 8).map((_, i) => (
+          {items.map((_, i) => (
             <span
               key={i}
-              className="rounded-full transition-all"
+              className="rounded-full transition-all flex-shrink-0"
               style={{
                 width: px(5),
                 height: px(5),
-                background: i === currentIndex % Math.min(items.length, 8) ? '#ffffff' : 'rgba(255,255,255,0.35)',
+                background: i === currentIndex ? '#ffffff' : 'rgba(255,255,255,0.35)',
               }}
             />
           ))}
