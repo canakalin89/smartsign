@@ -27,6 +27,17 @@ function formatDuration(totalSeconds, forceHours = false) {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
+function clampNumber(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function fitMonospaceFont({ text, maxWidth, maxHeight, min = 18, max = 64 }) {
+  const chars = Math.max(1, text?.length || 1);
+  const widthFit = maxWidth > 0 ? maxWidth / (chars * 0.62) : max;
+  const heightFit = maxHeight > 0 ? maxHeight * 0.72 : max;
+  return Math.round(clampNumber(Math.min(widthFit, heightFit, max), min, max));
+}
+
 export default function LessonTimerWidget({ settings, layoutMode }) {
   const { ref, px, width, height } = useContainerScale();
   const isPageVisible = usePageVisibility();
@@ -35,7 +46,9 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
   const isCompactWide = layoutMode === 'compactWide';
   const isWideMode = layoutMode === 'wide';
   const isTallMode = layoutMode === 'tall';
-  const isHorizontalMode = isCompactWide || isWideMode;
+  const pixelRatio = height > 0 ? width / height : 1;
+  const isVisuallyWide = pixelRatio >= 1.05;
+  const isHorizontalMode = isCompactWide || isWideMode || (isTallMode && isVisuallyWide);
 
   useEffect(() => {
     if (!isPageVisible) return;
@@ -113,6 +126,7 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
 
   const remaining = Math.max(0, Math.round(status.remaining));
   const timerText = formatDuration(remaining, status.type === 'next' || status.type === 'before');
+  const hasLongTimer = timerText.length > 5;
   const StatusIcon = status.type === 'lesson'
     ? BookOpen
     : status.type === 'break'
@@ -130,18 +144,18 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
       )
     )
   );
-  const verticalScale = Math.max(
-    0.55,
-    Math.min(
-      1.35,
-      Math.min(
-        width > 0 ? width / (isTallMode ? 190 : 260) : 1,
-        height > 0 ? height / (isTallMode ? 260 : 240) : 1
-      )
-    )
-  );
   const hpx = (base) => `${Math.round(base * horizontalScale)}px`;
-  const vpx = (base) => `${Math.round(base * verticalScale)}px`;
+  const verticalPadding = clampNumber(Math.round(Math.min(width || 240, height || 220) / 22), 8, 16);
+  const verticalHeaderFont = clampNumber(Math.round(width / 34), 8, 12);
+  const verticalTitleFont = clampNumber(Math.round(Math.min(width / 13, height / 7)), isCompactMode ? 13 : 16, isTallMode ? 26 : 24);
+  const verticalSubFont = clampNumber(Math.round(width / 38), 7, 10);
+  const verticalTimerFont = fitMonospaceFont({
+    text: timerText,
+    maxWidth: Math.max(0, width - verticalPadding * 2 - 8),
+    maxHeight: Math.max(42, height - verticalPadding * 2 - verticalHeaderFont - verticalTitleFont - verticalSubFont - 34),
+    min: isCompactMode ? 22 : 28,
+    max: hasLongTimer ? 54 : 72,
+  });
 
   if (isHorizontalMode) {
     return (
@@ -175,7 +189,7 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
           {status.type === 'noclass' || status.type === 'done' ? (
             <CheckCircle2 style={{ width: hpx(isWideMode ? 52 : 34), height: hpx(isWideMode ? 52 : 34), color: status.color }} aria-hidden="true" />
           ) : (
-            <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: hpx(status.type === 'next' ? (isWideMode ? 46 : 31) : (isWideMode ? 62 : 40)), color: status.color }}>
+            <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: hpx(hasLongTimer ? (isWideMode ? 46 : 31) : (isWideMode ? 62 : 40)), color: status.color }}>
               {timerText}
             </div>
           )}
@@ -188,38 +202,40 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
     <div
       ref={ref}
       className="w-full h-full flex flex-col overflow-hidden"
-      style={{ background: status.bg, padding: vpx(isTallMode ? 10 : isCompactMode ? 10 : 14) }}
+      style={{ background: status.bg, padding: `${verticalPadding}px` }}
     >
-      <div className="flex items-center gap-2 flex-shrink-0" style={{ marginBottom: vpx(isTallMode ? 8 : isCompactMode ? 4 : 6) }}>
-        <div className="rounded-full flex-shrink-0" style={{ width: vpx(isCompactMode ? 6 : 8), height: vpx(isCompactMode ? 6 : 8), background: status.color }} />
-        <span className="font-bold uppercase tracking-widest flex items-center gap-1" style={{ fontSize: vpx(isTallMode ? 10 : isCompactMode ? 8 : 10), color: status.color }}>
+      <div className="flex items-center gap-2 flex-shrink-0" style={{ marginBottom: isTallMode ? 7 : 6 }}>
+        <div className="rounded-full flex-shrink-0" style={{ width: verticalHeaderFont - 2, height: verticalHeaderFont - 2, background: status.color }} />
+        <span className="font-bold uppercase tracking-widest flex items-center gap-1 min-w-0" style={{ fontSize: verticalHeaderFont, color: status.color }}>
           {status.type === 'lesson' ? (
-            <BookOpen style={{ width: vpx(12), height: vpx(12) }} aria-hidden="true" />
+            <BookOpen style={{ width: verticalHeaderFont + 2, height: verticalHeaderFont + 2 }} aria-hidden="true" />
           ) : status.type === 'break' ? (
-            <Coffee style={{ width: vpx(12), height: vpx(12) }} aria-hidden="true" />
+            <Coffee style={{ width: verticalHeaderFont + 2, height: verticalHeaderFont + 2 }} aria-hidden="true" />
           ) : (
-            <Clock3 style={{ width: vpx(12), height: vpx(12) }} aria-hidden="true" />
+            <Clock3 style={{ width: verticalHeaderFont + 2, height: verticalHeaderFont + 2 }} aria-hidden="true" />
           )}
-          {status.type === 'lesson' ? 'Ders' : status.type === 'break' ? 'Teneffüs' : 'Ders Saati'}
+          <span className="truncate">
+            {status.type === 'lesson' ? 'Ders' : status.type === 'break' ? 'Teneffüs' : 'Ders Saati'}
+          </span>
         </span>
       </div>
 
-      <div className="font-black text-slate-800 leading-tight flex-shrink-0" style={{ fontSize: vpx(isTallMode ? 24 : isCompactMode ? 14 : 20), marginBottom: vpx(2) }}>
+      <div className="font-black text-slate-800 leading-tight flex-shrink-0 min-w-0" style={{ fontSize: verticalTitleFont, marginBottom: 2 }}>
         {status.label}
       </div>
-      <div className="font-semibold uppercase tracking-widest flex-shrink-0" style={{ fontSize: vpx(isTallMode ? 9 : isCompactMode ? 7 : 10), color: status.color, marginBottom: vpx(isTallMode ? 10 : isCompactMode ? 5 : 8) }}>
+      <div className="font-semibold uppercase tracking-widest flex-shrink-0 min-w-0" style={{ fontSize: verticalSubFont, color: status.color, marginBottom: isTallMode ? 9 : 7 }}>
         {status.sublabel}
       </div>
 
-      <div className="flex-1 flex items-center justify-center">
+      <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
         {status.type === 'noclass' ? (
-          <CheckCircle2 style={{ width: vpx(48), height: vpx(48), color: status.color }} aria-hidden="true" />
+          <CheckCircle2 style={{ width: Math.min(56, verticalTimerFont + 10), height: Math.min(56, verticalTimerFont + 10), color: status.color }} aria-hidden="true" />
         ) : status.type !== 'done' ? (
-          <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: vpx(status.type === 'next' || status.type === 'before' ? (isTallMode ? 38 : 36) : (isTallMode ? 58 : 52)), color: status.color }}>
+          <div className="font-mono font-black tabular-nums leading-none max-w-full" style={{ fontSize: verticalTimerFont, color: status.color }}>
             {timerText}
           </div>
         ) : (
-          <CheckCircle2 style={{ width: vpx(44), height: vpx(44), color: status.color }} aria-hidden="true" />
+          <CheckCircle2 style={{ width: Math.min(52, verticalTimerFont + 8), height: Math.min(52, verticalTimerFont + 8), color: status.color }} aria-hidden="true" />
         )}
       </div>
     </div>
