@@ -98,6 +98,64 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
   const remaining = Math.max(0, Math.round(status.remaining));
   const minutes = Math.floor(remaining / 60);
   const seconds = remaining % 60;
+  const timerText = status.type === 'next'
+    ? (() => {
+        const h = Math.floor(remaining / 3600);
+        const m = Math.floor((remaining % 3600) / 60);
+        const s = remaining % 60;
+        return h > 0
+          ? `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`
+          : `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+      })()
+    : `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  const StatusIcon = status.type === 'lesson'
+    ? BookOpen
+    : status.type === 'break'
+    ? Coffee
+    : status.type === 'noclass' || status.type === 'done'
+    ? CheckCircle2
+    : Clock3;
+
+  if (isCompactWide) {
+    return (
+      <div
+        ref={ref}
+        className="w-full h-full flex items-center overflow-hidden"
+        style={{ background: status.bg, padding: px(8), gap: px(10) }}
+      >
+        <div className="min-w-0 flex-1 flex flex-col justify-center overflow-hidden" style={{ gap: px(3) }}>
+          <div className="flex items-center min-w-0" style={{ gap: px(5) }}>
+            <span className="rounded-full flex-shrink-0" style={{ width: px(6), height: px(6), background: status.color }} />
+            <span className="font-bold uppercase tracking-widest flex items-center min-w-0" style={{ gap: px(4), fontSize: px(8), color: status.color }}>
+              <StatusIcon style={{ width: px(10), height: px(10) }} aria-hidden="true" />
+              <span className="truncate">
+                {status.type === 'lesson' ? 'Ders' : status.type === 'break' ? 'TeneffÃ¼s' : 'Ders Saati'}
+              </span>
+            </span>
+          </div>
+
+          <div className="min-w-0 flex items-baseline" style={{ gap: px(7) }}>
+            <span className="font-black text-slate-800 leading-none truncate" style={{ fontSize: px(17) }}>
+              {status.label}
+            </span>
+            <span className="font-semibold uppercase tracking-widest truncate" style={{ fontSize: px(8), color: status.color }}>
+              {status.sublabel}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex-shrink-0 flex items-center justify-end">
+          {status.type === 'noclass' || status.type === 'done' ? (
+            <CheckCircle2 style={{ width: px(34), height: px(34), color: status.color }} aria-hidden="true" />
+          ) : (
+            <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: px(status.type === 'next' ? 31 : 40), color: status.color }}>
+              {timerText}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -131,16 +189,7 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
           <CheckCircle2 style={{ width: px(48), height: px(48), color: status.color }} aria-hidden="true" />
         ) : status.type !== 'done' ? (
           <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: px(isCompactWide ? 28 : status.type === 'next' ? 36 : 52), color: status.color }}>
-            {status.type === 'next'
-              ? (() => {
-                  const h = Math.floor(remaining / 3600);
-                  const m = Math.floor((remaining % 3600) / 60);
-                  const s = remaining % 60;
-                  return h > 0
-                    ? `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`
-                    : `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-                })()
-              : `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`}
+            {timerText}
           </div>
         ) : (
           <CheckCircle2 style={{ width: px(44), height: px(44), color: status.color }} aria-hidden="true" />
