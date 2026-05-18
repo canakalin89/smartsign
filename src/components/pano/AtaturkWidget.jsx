@@ -75,7 +75,7 @@ export default function AtaturkWidget() {
   const nationalDay = getNationalDayForKey(todayKey);
   const imageSrc = nationalDay ? '/atabayrak.jpg' : '/ataturk.jpg';
   const visibleImageSrc = imgError ? null : (useFallbackImage ? '/ataturk.jpg' : imageSrc);
-  const label = nationalDay ? nationalDay.title : 'Mustafa Kemal Atatürk';
+  const label = nationalDay ? '' : 'Atatürk Köşesi';
   const message = nationalDay
     ? (nationalDay.isEve ? nationalDay.eveMessage : nationalDay.message)
     : QUOTES[index];
@@ -136,12 +136,14 @@ export default function AtaturkWidget() {
 
       {/* İçerik: etiket + alıntı + çizgi göstergesi */}
       <div className="absolute inset-x-0 bottom-0 z-10" style={{ padding: px(16) }}>
-        <p
-          className="font-bold uppercase tracking-widest text-white/60"
-          style={{ fontSize: `${labelSize}px`, marginBottom: px(6) }}
-        >
-          {label}
-        </p>
+        {label && (
+          <p
+            className="font-bold uppercase tracking-widest text-white/60"
+            style={{ fontSize: `${labelSize}px`, marginBottom: px(6) }}
+          >
+            {label}
+          </p>
+        )}
 
         <AnimatePresence mode="wait">
           <motion.p
