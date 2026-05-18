@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 import { useFitText } from '@/hooks/useFitText.jsx';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
+import { isCompactLayoutMode } from '@/lib/widgetLayout';
 
 const QUOTES = [
   'Hayatta en hakiki mürşit ilimdir.',
@@ -68,7 +69,7 @@ function getNationalDayForKey(today) {
   return day ? { ...day, isEve: day.eveDate === today } : null;
 }
 
-export default function AtaturkWidget() {
+export default function AtaturkWidget({ gridSize, layoutMode: gridLayoutMode }) {
   const { ref, px, width, height, isWide, isTall, isCompact } = useContainerScale();
   const isPageVisible = usePageVisibility();
   const [index, setIndex] = useState(0);
@@ -102,19 +103,28 @@ export default function AtaturkWidget() {
   }, [imageSrc]);
 
   /* Küçük kutularda okunabilirliği korumak için minimum boyut sınırı */
-  const layoutMode = isWide && width > 360 ? 'wide' : isTall && height > 260 ? 'tall' : 'balanced';
-  const labelSize = Math.max(9, Math.min(16, parseInt(px(10), 10)));
+  const fallbackMode = isWide && width > 360 ? 'wide' : isTall && height > 260 ? 'tall' : 'normal';
+  const layoutMode = gridLayoutMode || fallbackMode;
+  const isCompactMode = isCompact || isCompactLayoutMode(layoutMode);
+  const isCompactWide = layoutMode === 'compactWide';
+  const labelSize = Math.max(isCompactWide ? 7 : 9, Math.min(16, parseInt(px(isCompactWide ? 8 : 10), 10)));
   const maxQuoteSize = Math.max(
-    isCompact ? 13 : 15,
+    isCompactMode ? 12 : 15,
     Math.min(layoutMode === 'wide' ? 30 : layoutMode === 'tall' ? 26 : 24, parseInt(px(nationalDay ? 18 : 16), 10))
   );
   const quoteFit = useFitText({
-    watch: `${message}|${layoutMode}|${width}|${height}`,
+    watch: `${message}|${layoutMode}|${width}|${height}|${gridSize?.w || 0}x${gridSize?.h || 0}`,
     max: maxQuoteSize,
-    min: isCompact ? 9 : 11,
-    lineHeight: layoutMode === 'wide' ? 1.2 : 1.16,
+    min: isCompactWide ? 8 : isCompactMode ? 9 : 11,
+    lineHeight: isCompactWide ? 1.08 : layoutMode === 'wide' ? 1.2 : 1.16,
   });
-  const contentStyle = layoutMode === 'wide'
+  const contentStyle = isCompactWide
+    ? {
+        inset: 0,
+        padding: px(8),
+        justifyContent: 'center',
+      }
+    : layoutMode === 'wide'
     ? {
         top: px(14),
         right: px(14),

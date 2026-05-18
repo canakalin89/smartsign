@@ -19,6 +19,7 @@ import YouTubeWidget from './YouTubeWidget';
 import CalendarWidget from './CalendarWidget';
 import LessonTimerWidget from './LessonTimerWidget';
 import NewsWidget from './NewsWidget';
+import { getWidgetLayoutMode } from '@/lib/widgetLayout';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
@@ -105,25 +106,29 @@ function DraggableGrid({
   const cellH = rowHeight + MARGIN;
   const boundedLayout = useMemo(() => clampLayoutToGrid(layout), [layout]);
 
-  const getWidgetComponent = (key) => {
-    if (key === 'calendar') return <CalendarWidget />;
-    if (key === 'ataturk') return <AtaturkWidget />;
-    if (key === 'duty') return <DutyStaffWidget dutyStaff={dutyStaff} />;
-    if (key === 'announcements') return <AnnouncementsWidget announcements={announcements} />;
-    if (key === 'birthday') return <BirthdayWidget birthdays={birthdays} settings={settings} />;
-    if (key === 'slideshow') return <SlideShow slides={slides} interval={settings?.slide_interval || 5} />;
-    if (key === 'countdown') return <CountdownWidget settings={settings} />;
-    if (key === 'lessontimer') return <LessonTimerWidget settings={settings} />;
-    if (key === 'news') return <NewsWidget />;
+  const getWidgetComponent = (key, widgetLayout) => {
+    const commonProps = {
+      gridSize: widgetLayout.gridSize,
+      layoutMode: widgetLayout.layoutMode,
+    };
+    if (key === 'calendar') return <CalendarWidget {...commonProps} />;
+    if (key === 'ataturk') return <AtaturkWidget {...commonProps} />;
+    if (key === 'duty') return <DutyStaffWidget dutyStaff={dutyStaff} {...commonProps} />;
+    if (key === 'announcements') return <AnnouncementsWidget announcements={announcements} {...commonProps} />;
+    if (key === 'birthday') return <BirthdayWidget birthdays={birthdays} settings={settings} {...commonProps} />;
+    if (key === 'slideshow') return <SlideShow slides={slides} interval={settings?.slide_interval || 5} {...commonProps} />;
+    if (key === 'countdown') return <CountdownWidget settings={settings} {...commonProps} />;
+    if (key === 'lessontimer') return <LessonTimerWidget settings={settings} {...commonProps} />;
+    if (key === 'news') return <NewsWidget {...commonProps} />;
     if (key.startsWith('youtube_')) {
       const videoId = key.replace('youtube_', '');
       const video = videos?.find(v => v.id === videoId);
-      return <YouTubeWidget video={video} editMode={editMode} />;
+      return <YouTubeWidget video={video} editMode={editMode} {...commonProps} />;
     }
     if (key.startsWith('custom_')) {
       const moduleId = key.replace('custom_', '');
       const module = customModules?.find(m => m.id === moduleId);
-      return <CustomWidget module={module} editMode={editMode} />;
+      return <CustomWidget module={module} editMode={editMode} {...commonProps} />;
     }
     return null;
   };
@@ -162,6 +167,14 @@ function DraggableGrid({
         resizeHandles={['se', 'sw', 'ne', 'nw', 's', 'e']}
       >
         {boundedLayout.map(({ i: key, w, h }) => {
+          const gridSize = { w, h };
+          const layoutMode = getWidgetLayoutMode({
+            w,
+            h,
+            width: w * cellW + Math.max(0, w - 1) * MARGIN,
+            height: h * rowHeight + Math.max(0, h - 1) * MARGIN,
+          });
+          const widgetLayout = { gridSize, layoutMode };
           const isCustomWidget = key.startsWith('custom_');
           const isYouTubeWidget = key.startsWith('youtube_');
           const customModule = isCustomWidget ? customModules?.find(m => m.id === key.replace('custom_', '')) : null;
@@ -186,7 +199,7 @@ function DraggableGrid({
                   boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
                 }}
               >
-                {getWidgetComponent(key)}
+                {getWidgetComponent(key, widgetLayout)}
               </div>
 
               {editMode && (
@@ -218,7 +231,7 @@ function DraggableGrid({
                     className="absolute right-1.5 bottom-1.5 z-30 rounded bg-slate-950/75 px-2 py-0.5 font-mono text-[11px] font-black text-white shadow-sm pointer-events-none"
                     aria-hidden="true"
                   >
-                    {w} x {h}
+                    {w} x {h} · {layoutMode}
                   </div>
                 </>
               )}
