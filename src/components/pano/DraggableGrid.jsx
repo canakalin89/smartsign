@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useMemo, useState } from 'react';
 import { Responsive, WidthProvider } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
@@ -62,6 +62,14 @@ const COLS = 24;
 const ROWS = 20;
 const MARGIN = 6;
 
+function clampLayoutToGrid(items) {
+  return (items || []).map(item => {
+    const h = Math.max(1, Math.min(item.h || 1, ROWS));
+    const y = Math.max(0, Math.min(item.y || 0, ROWS - h));
+    return { ...item, h, y };
+  });
+}
+
 function DraggableGrid({
   settings, dutyStaff, announcements, slides, birthdays, customModules, videos,
   editMode, layout, onLayoutChange, onRemoveWidget,
@@ -82,14 +90,19 @@ function DraggableGrid({
 
   const { width: containerWidth, height: containerHeight } = containerSize;
 
-  const rowHeight = containerWidth > 0
+  const widthBasedRowHeight = containerWidth > 0
     ? Math.floor((containerWidth - MARGIN * (COLS - 1)) / COLS)
     : 60;
+  const heightBasedRowHeight = containerHeight > 0
+    ? Math.floor((containerHeight - MARGIN * (ROWS - 1)) / ROWS)
+    : widthBasedRowHeight;
+  const rowHeight = Math.max(8, Math.min(widthBasedRowHeight, heightBasedRowHeight));
 
   const cellW = containerWidth > 0
     ? (containerWidth - MARGIN * (COLS - 1)) / COLS
     : 0;
   const cellH = rowHeight + MARGIN;
+  const boundedLayout = useMemo(() => clampLayoutToGrid(layout), [layout]);
 
   const getWidgetComponent = (key) => {
     if (key === 'calendar') return <CalendarWidget />;
@@ -131,21 +144,22 @@ function DraggableGrid({
       )}
       <ResponsiveGridLayout
         className="layout"
-        layouts={{ lg: layout }}
+        layouts={{ lg: boundedLayout }}
         breakpoints={{ lg: 0 }}
         cols={{ lg: COLS }}
+        maxRows={ROWS}
         rowHeight={rowHeight}
         margin={[MARGIN, MARGIN]}
         containerPadding={[0, 0]}
         isDraggable={editMode}
         isResizable={editMode}
         onLayoutChange={(newLayout) => {
-          onLayoutChange(newLayout);
+          onLayoutChange(clampLayoutToGrid(newLayout));
         }}
         draggableHandle=".drag-handle"
         resizeHandles={['se', 'sw', 'ne', 'nw', 's', 'e']}
       >
-        {layout.map(({ i: key }) => {
+        {boundedLayout.map(({ i: key }) => {
           const isCustomWidget = key.startsWith('custom_');
           const isYouTubeWidget = key.startsWith('youtube_');
           const customModule = isCustomWidget ? customModules?.find(m => m.id === key.replace('custom_', '')) : null;
