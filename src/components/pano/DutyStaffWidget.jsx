@@ -46,7 +46,7 @@ export default function DutyStaffWidget({ dutyStaff }) {
 
   const current = dutyAreas[currentAreaIdx];
   const teacherCount = Math.max(1, current.teachers.length);
-  const compact = width > 0 && (width < 230 || height < 150);
+  const compact = width > 0 && width < 230;
   const areaFont = Math.max(12, Math.min(28, Math.round(width / 12)));
   const teacherFont = Math.max(
     compact ? 13 : 16,
@@ -55,16 +55,11 @@ export default function DutyStaffWidget({ dutyStaff }) {
 
   return (
     <div ref={ref} className="w-full h-full flex flex-col overflow-hidden" style={{ padding: px(compact ? 8 : 12), gap: px(compact ? 6 : 10) }}>
-      <div className="flex items-center justify-between gap-2 flex-shrink-0">
-        <p className="font-black uppercase tracking-widest text-slate-500 flex items-center gap-1.5 min-w-0" style={{ fontSize: px(compact ? 8 : 10) }}>
-          <UserCheck style={{ width: px(compact ? 10 : 13), height: px(compact ? 10 : 13) }} aria-hidden="true" />
+      <div className="flex items-center justify-center gap-2 flex-shrink-0">
+        <p className="font-black uppercase tracking-widest text-slate-500 flex items-center justify-center gap-1.5 min-w-0" style={{ fontSize: px(9) }}>
+          <UserCheck style={{ width: px(12), height: px(12) }} aria-hidden="true" />
           <span className="leading-tight">Nöbetçi Öğretmen</span>
         </p>
-        {!compact && (
-          <p className="font-bold text-slate-400 tabular-nums flex-shrink-0" style={{ fontSize: px(9) }}>
-            {now.toLocaleDateString('tr-TR')}
-          </p>
-        )}
       </div>
 
       <AnimatePresence mode="wait">

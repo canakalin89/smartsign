@@ -5,11 +5,12 @@ import { useFitText } from '@/hooks/useFitText.jsx';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 import { isCompactLayoutMode } from '@/lib/widgetLayout';
 
-const PRIORITY_ORDER = { urgent: 0, important: 1, normal: 2 };
+const PRIORITY_ORDER = { urgent: 0, important: 1, high: 1, normal: 2 };
 
 const PRIORITY_STYLES = {
   urgent:    { accent: '#dc2626', label: 'ACİL',    pulse: true  },
   important: { accent: '#ea580c', label: 'ÖNEMLİ',  pulse: false },
+  high:      { accent: '#ea580c', label: 'ÖNEMLİ',  pulse: false },
   normal:    { accent: '#475569', label: null,      pulse: false },
 };
 
@@ -24,6 +25,10 @@ function sortAnnouncements(list) {
     const db = b.created_date ? new Date(b.created_date).getTime() : 0;
     return db - da;
   });
+}
+
+function clampNumber(value, min, max) {
+  return Math.min(max, Math.max(min, value));
 }
 
 export default function AnnouncementsWidget({ announcements, gridSize, layoutMode }) {
@@ -43,11 +48,16 @@ export default function AnnouncementsWidget({ announcements, gridSize, layoutMod
   const showDots = sorted.length > 1;
   const isCompactMode = isCompactLayoutMode(layoutMode);
   const isCompactWide = layoutMode === 'compactWide';
+  const maxReadableFont = clampNumber(
+    Math.round(Math.min(width > 0 ? width / 11 : 22, height > 0 ? height / (isCompactWide ? 2.1 : 3.1) : 22)),
+    isCompactWide ? 14 : 20,
+    isCompactWide ? 24 : 36
+  );
   const textFit = useFitText({
     watch: `${current?.id || currentIndex}|${current?.content || ''}|${layoutMode}|${width}|${height}|${gridSize?.w || 0}x${gridSize?.h || 0}`,
-    max: Math.min(isCompactWide ? 17 : isCompactMode ? 18 : 22, parseInt(px(isCompactWide ? 15 : 16), 10)),
-    min: isCompactWide ? 9 : 10,
-    lineHeight: isCompactWide ? 1.16 : 1.28,
+    max: maxReadableFont,
+    min: isCompactWide ? 12 : isCompactMode ? 15 : 17,
+    lineHeight: isCompactWide ? 1.12 : 1.16,
   });
 
   useEffect(() => {
@@ -115,7 +125,7 @@ export default function AnnouncementsWidget({ announcements, gridSize, layoutMod
         </div>
       )}
 
-      {/* İçerik — makul font, taşarsa scroll */}
+      {/* İçerik — kısa pano metni, uzaktan okunabilir */}
       <div className="flex-1 relative overflow-hidden">
         <AnimatePresence mode="wait">
           <motion.div
@@ -126,24 +136,28 @@ export default function AnnouncementsWidget({ announcements, gridSize, layoutMod
             transition={{ duration: 0.4 }}
             className="absolute inset-0 flex items-center pano-scrollbar-hide"
             style={{
-              padding: isCompactWide ? `${px(8)} ${px(10)}` : `${px(16)} ${px(20)}`,
-              paddingLeft: priority !== 'normal' ? (isCompactWide ? px(12) : px(24)) : (isCompactWide ? px(10) : px(20)),
+              padding: isCompactWide ? `${px(8)} ${px(12)}` : `${px(18)} ${px(22)}`,
+              paddingLeft: priority !== 'normal' ? (isCompactWide ? px(14) : px(28)) : (isCompactWide ? px(12) : px(22)),
               overflowY: 'auto',
             }}
           >
             <p
               ref={textFit.ref}
               style={{
-                fontFamily: 'Georgia, "Times New Roman", serif',
+                fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
                 color: '#0f172a',
                 fontSize: `${textFit.fontSize}px`,
                 lineHeight: textFit.lineHeight,
-                fontWeight: 500,
+                fontWeight: 800,
                 whiteSpace: 'pre-wrap',
                 wordBreak: 'break-word',
                 width: '100%',
                 height: '100%',
                 overflowY: 'auto',
+                textAlign: isCompactWide ? 'left' : 'center',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: isCompactWide ? 'flex-start' : 'center',
               }}
             >
               {current?.content}
