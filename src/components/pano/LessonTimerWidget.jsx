@@ -38,6 +38,13 @@ function fitMonospaceFont({ text, maxWidth, maxHeight, min = 18, max = 64 }) {
   return Math.round(clampNumber(Math.min(widthFit, heightFit, max), min, max));
 }
 
+function fitTextFont({ text, maxWidth, maxHeight, min = 10, max = 30, lines = 1 }) {
+  const chars = Math.max(1, text?.length || 1);
+  const widthFit = maxWidth > 0 ? (maxWidth * lines) / (chars * 0.56) : max;
+  const heightFit = maxHeight > 0 ? maxHeight / (lines * 1.08) : max;
+  return Math.round(clampNumber(Math.min(widthFit, heightFit, max), min, max));
+}
+
 export default function LessonTimerWidget({ settings, layoutMode }) {
   const { ref, px, width, height } = useContainerScale();
   const isPageVisible = usePageVisibility();
@@ -145,6 +152,33 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
     )
   );
   const hpx = (base) => `${Math.round(base * horizontalScale)}px`;
+  const horizontalPadding = Math.round((isWideMode ? 14 : 8) * horizontalScale);
+  const horizontalGap = Math.round((isWideMode ? 16 : 10) * horizontalScale);
+  const horizontalTextWidth = Math.max(80, width - horizontalPadding * 2 - horizontalGap - Math.min(width * 0.45, 260));
+  const horizontalTextHeight = Math.max(36, height - horizontalPadding * 2);
+  const horizontalTitleFont = fitTextFont({
+    text: status.label,
+    maxWidth: horizontalTextWidth,
+    maxHeight: horizontalTextHeight * 0.58,
+    min: isWideMode ? 18 : 13,
+    max: isWideMode ? 30 : 20,
+    lines: isWideMode ? 1 : 2,
+  });
+  const horizontalSubFont = fitTextFont({
+    text: status.sublabel,
+    maxWidth: horizontalTextWidth,
+    maxHeight: horizontalTextHeight * 0.32,
+    min: 7,
+    max: isWideMode ? 10 : 8,
+    lines: isWideMode ? 1 : 2,
+  });
+  const horizontalTimerFont = fitMonospaceFont({
+    text: timerText,
+    maxWidth: Math.max(72, width - horizontalPadding * 2 - horizontalGap - horizontalTextWidth),
+    maxHeight: horizontalTextHeight,
+    min: isWideMode ? 32 : 24,
+    max: hasLongTimer ? (isWideMode ? 46 : 32) : (isWideMode ? 62 : 42),
+  });
   const verticalPadding = clampNumber(Math.round(Math.min(width || 240, height || 220) / 22), 8, 16);
   const verticalHeaderFont = clampNumber(Math.round(width / 34), 8, 12);
   const verticalTitleFont = clampNumber(Math.round(Math.min(width / 13, height / 7)), isCompactMode ? 13 : 16, isTallMode ? 26 : 24);
@@ -162,24 +196,24 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
       <div
         ref={ref}
         className="w-full h-full flex items-center overflow-hidden"
-        style={{ background: status.bg, padding: hpx(isWideMode ? 14 : 8), gap: hpx(isWideMode ? 16 : 10) }}
+        style={{ background: status.bg, padding: `${horizontalPadding}px`, gap: `${horizontalGap}px` }}
       >
         <div className="min-w-0 flex-1 flex flex-col justify-center overflow-hidden" style={{ gap: hpx(isWideMode ? 6 : 3) }}>
           <div className="flex items-center min-w-0" style={{ gap: hpx(5) }}>
             <span className="rounded-full flex-shrink-0" style={{ width: hpx(6), height: hpx(6), background: status.color }} />
             <span className="font-bold uppercase tracking-widest flex items-center min-w-0" style={{ gap: hpx(4), fontSize: hpx(isWideMode ? 10 : 8), color: status.color }}>
               <StatusIcon style={{ width: hpx(isWideMode ? 12 : 10), height: hpx(isWideMode ? 12 : 10) }} aria-hidden="true" />
-              <span className="truncate">
+              <span className="whitespace-normal break-words leading-tight">
                 {status.type === 'lesson' ? 'Ders' : status.type === 'break' ? 'TeneffÃ¼s' : 'Ders Saati'}
               </span>
             </span>
           </div>
 
-          <div className="min-w-0 flex items-baseline" style={{ gap: hpx(isWideMode ? 10 : 7) }}>
-            <span className="font-black text-slate-800 leading-none truncate" style={{ fontSize: hpx(isWideMode ? 30 : 17) }}>
+          <div className="min-w-0 flex flex-wrap items-baseline" style={{ gap: hpx(isWideMode ? 10 : 7) }}>
+            <span className="font-black text-slate-800 leading-tight break-words min-w-0" style={{ fontSize: horizontalTitleFont }}>
               {status.label}
             </span>
-            <span className="font-semibold uppercase tracking-widest truncate" style={{ fontSize: hpx(isWideMode ? 10 : 8), color: status.color }}>
+            <span className="font-semibold uppercase tracking-widest break-words min-w-0" style={{ fontSize: horizontalSubFont, color: status.color, lineHeight: 1.1 }}>
               {status.sublabel}
             </span>
           </div>
@@ -189,7 +223,7 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
           {status.type === 'noclass' || status.type === 'done' ? (
             <CheckCircle2 style={{ width: hpx(isWideMode ? 52 : 34), height: hpx(isWideMode ? 52 : 34), color: status.color }} aria-hidden="true" />
           ) : (
-            <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: hpx(hasLongTimer ? (isWideMode ? 46 : 31) : (isWideMode ? 62 : 40)), color: status.color }}>
+            <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: horizontalTimerFont, color: status.color }}>
               {timerText}
             </div>
           )}
@@ -214,7 +248,7 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
           ) : (
             <Clock3 style={{ width: verticalHeaderFont + 2, height: verticalHeaderFont + 2 }} aria-hidden="true" />
           )}
-          <span className="truncate">
+          <span className="whitespace-normal break-words leading-tight">
             {status.type === 'lesson' ? 'Ders' : status.type === 'break' ? 'Teneffüs' : 'Ders Saati'}
           </span>
         </span>

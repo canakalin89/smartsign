@@ -6,6 +6,8 @@ const DEFAULT_BASE_WIDTH = 200;
 
 export function useContainerScale(baseWidth = DEFAULT_BASE_WIDTH) {
   const ref = useRef(null);
+  const frameRef = useRef(null);
+  const lastSizeRef = useRef({ width: 0, height: 0, scale: 1 });
   const [scale, setScale] = useState(1);
   const [dims, setDims] = useState({ width: 0, height: 0 });
 
@@ -14,20 +16,39 @@ export function useContainerScale(baseWidth = DEFAULT_BASE_WIDTH) {
     if (!el) return;
 
     const update = (w, h) => {
-      const s = w / baseWidth;
-      setScale(Math.min(6, Math.max(0.3, s)));
-      setDims({ width: w, height: h });
+      const width = Math.round(w || 0);
+      const height = Math.round(h || 0);
+      const nextScale = Math.min(6, Math.max(0.3, width / baseWidth));
+      const last = lastSizeRef.current;
+
+      if (
+        width === last.width &&
+        height === last.height &&
+        Math.abs(nextScale - last.scale) < 0.001
+      ) {
+        return;
+      }
+
+      lastSizeRef.current = { width, height, scale: nextScale };
+      setScale(nextScale);
+      setDims({ width, height });
     };
 
     const ro = new ResizeObserver(entries => {
       const cr = entries[0].contentRect;
-      update(cr.width, cr.height);
+      if (frameRef.current) cancelAnimationFrame(frameRef.current);
+      frameRef.current = requestAnimationFrame(() => {
+        update(cr.width, cr.height);
+      });
     });
     ro.observe(el);
     update(el.clientWidth, el.clientHeight);
 
-    return () => ro.disconnect();
-  }, []);
+    return () => {
+      if (frameRef.current) cancelAnimationFrame(frameRef.current);
+      ro.disconnect();
+    };
+  }, [baseWidth]);
 
   const px = useCallback((base) => `${Math.round(base * scale)}px`, [scale]);
 
