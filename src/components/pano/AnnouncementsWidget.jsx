@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
+import { useFitText } from '@/hooks/useFitText.jsx';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
+import { isCompactLayoutMode } from '@/lib/widgetLayout';
 
 const PRIORITY_ORDER = { urgent: 0, important: 1, normal: 2 };
 
@@ -24,8 +26,8 @@ function sortAnnouncements(list) {
   });
 }
 
-export default function AnnouncementsWidget({ announcements }) {
-  const { ref, px } = useContainerScale();
+export default function AnnouncementsWidget({ announcements, gridSize, layoutMode }) {
+  const { ref, px, width, height } = useContainerScale();
   const isPageVisible = usePageVisibility();
   const [currentIndex, setCurrentIndex] = useState(0);
 
@@ -39,6 +41,14 @@ export default function AnnouncementsWidget({ announcements }) {
   const style = PRIORITY_STYLES[priority] || PRIORITY_STYLES.normal;
   const hasBadge = !!style.label;
   const showDots = sorted.length > 1;
+  const isCompactMode = isCompactLayoutMode(layoutMode);
+  const isCompactWide = layoutMode === 'compactWide';
+  const textFit = useFitText({
+    watch: `${current?.id || currentIndex}|${current?.content || ''}|${layoutMode}|${width}|${height}|${gridSize?.w || 0}x${gridSize?.h || 0}`,
+    max: Math.min(isCompactWide ? 17 : isCompactMode ? 18 : 22, parseInt(px(isCompactWide ? 15 : 16), 10)),
+    min: isCompactWide ? 9 : 10,
+    lineHeight: isCompactWide ? 1.16 : 1.28,
+  });
 
   useEffect(() => {
     if (!isPageVisible || sorted.length <= 1) return;
@@ -78,7 +88,7 @@ export default function AnnouncementsWidget({ announcements }) {
       )}
 
       {/* Öncelik rozeti — sağ üst köşe küçük nokta */}
-      {hasBadge && (
+      {hasBadge && !isCompactWide && (
         <div
           className="absolute top-0 right-0 z-20 flex items-center gap-1"
           style={{ padding: px(10) }}
@@ -116,21 +126,24 @@ export default function AnnouncementsWidget({ announcements }) {
             transition={{ duration: 0.4 }}
             className="absolute inset-0 flex items-center pano-scrollbar-hide"
             style={{
-              padding: `${px(16)} ${px(20)}`,
-              paddingLeft: priority !== 'normal' ? px(24) : px(20),
+              padding: isCompactWide ? `${px(8)} ${px(10)}` : `${px(16)} ${px(20)}`,
+              paddingLeft: priority !== 'normal' ? (isCompactWide ? px(12) : px(24)) : (isCompactWide ? px(10) : px(20)),
               overflowY: 'auto',
             }}
           >
             <p
+              ref={textFit.ref}
               style={{
                 fontFamily: 'Georgia, "Times New Roman", serif',
                 color: '#0f172a',
-                fontSize: Math.min(20, Math.max(13, parseInt(px(16)))),
-                lineHeight: 1.35,
+                fontSize: `${textFit.fontSize}px`,
+                lineHeight: textFit.lineHeight,
                 fontWeight: 500,
                 whiteSpace: 'pre-wrap',
                 wordBreak: 'break-word',
                 width: '100%',
+                height: '100%',
+                overflowY: 'auto',
               }}
             >
               {current?.content}
@@ -140,7 +153,7 @@ export default function AnnouncementsWidget({ announcements }) {
       </div>
 
       {/* Alt nokta göstergesi */}
-      {showDots && (
+      {showDots && !isCompactWide && (
         <div
           className="flex-shrink-0 flex items-center justify-center"
           style={{

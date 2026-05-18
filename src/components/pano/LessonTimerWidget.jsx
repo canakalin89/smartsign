@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { BookOpen, Coffee, Clock3, CheckCircle2 } from 'lucide-react';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
+import { isCompactLayoutMode } from '@/lib/widgetLayout';
 
 function parseTime(str) {
   const [h, m] = (str || '').split(':').map(Number);
@@ -13,10 +14,12 @@ function nowMinutes() {
   return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
 }
 
-export default function LessonTimerWidget({ settings }) {
+export default function LessonTimerWidget({ settings, layoutMode }) {
   const { ref, px } = useContainerScale();
   const isPageVisible = usePageVisibility();
   const [tick, setTick] = useState(0);
+  const isCompactMode = isCompactLayoutMode(layoutMode);
+  const isCompactWide = layoutMode === 'compactWide';
 
   useEffect(() => {
     if (!isPageVisible) return;
@@ -100,11 +103,11 @@ export default function LessonTimerWidget({ settings }) {
     <div
       ref={ref}
       className="w-full h-full flex flex-col overflow-hidden"
-      style={{ background: status.bg, padding: px(14) }}
+      style={{ background: status.bg, padding: px(isCompactWide ? 8 : 14) }}
     >
-      <div className="flex items-center gap-2 flex-shrink-0" style={{ marginBottom: px(6) }}>
-        <div className="rounded-full flex-shrink-0" style={{ width: px(8), height: px(8), background: status.color }} />
-        <span className="font-bold uppercase tracking-widest flex items-center gap-1" style={{ fontSize: px(10), color: status.color }}>
+      <div className="flex items-center gap-2 flex-shrink-0" style={{ marginBottom: px(isCompactWide ? 3 : 6) }}>
+        <div className="rounded-full flex-shrink-0" style={{ width: px(isCompactWide ? 6 : 8), height: px(isCompactWide ? 6 : 8), background: status.color }} />
+        <span className="font-bold uppercase tracking-widest flex items-center gap-1" style={{ fontSize: px(isCompactMode ? 8 : 10), color: status.color }}>
           {status.type === 'lesson' ? (
             <BookOpen style={{ width: px(12), height: px(12) }} aria-hidden="true" />
           ) : status.type === 'break' ? (
@@ -116,10 +119,10 @@ export default function LessonTimerWidget({ settings }) {
         </span>
       </div>
 
-      <div className="font-black text-slate-800 leading-tight flex-shrink-0" style={{ fontSize: px(20), marginBottom: px(2) }}>
+      <div className="font-black text-slate-800 leading-tight flex-shrink-0" style={{ fontSize: px(isCompactMode ? 14 : 20), marginBottom: px(2) }}>
         {status.label}
       </div>
-      <div className="font-semibold uppercase tracking-widest flex-shrink-0" style={{ fontSize: px(10), color: status.color, marginBottom: px(8) }}>
+      <div className="font-semibold uppercase tracking-widest flex-shrink-0" style={{ fontSize: px(isCompactMode ? 7 : 10), color: status.color, marginBottom: px(isCompactWide ? 4 : 8) }}>
         {status.sublabel}
       </div>
 
@@ -127,7 +130,7 @@ export default function LessonTimerWidget({ settings }) {
         {status.type === 'noclass' ? (
           <CheckCircle2 style={{ width: px(48), height: px(48), color: status.color }} aria-hidden="true" />
         ) : status.type !== 'done' ? (
-          <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: px(status.type === 'next' ? 36 : 52), color: status.color }}>
+          <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: px(isCompactWide ? 28 : status.type === 'next' ? 36 : 52), color: status.color }}>
             {status.type === 'next'
               ? (() => {
                   const h = Math.floor(remaining / 3600);

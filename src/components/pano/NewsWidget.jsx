@@ -4,10 +4,11 @@ import { Newspaper } from 'lucide-react';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 import { fetchTrtEducationNews } from '@/lib/trtNewsFeed';
+import { isCompactLayoutMode } from '@/lib/widgetLayout';
 
 const TITLE_STEPS = [40, 36, 32, 28, 26, 24, 22, 20, 18, 16];
 
-export default function NewsWidget() {
+export default function NewsWidget({ gridSize, layoutMode }) {
   const { ref, px } = useContainerScale();
   const isPageVisible = usePageVisibility();
   const measureRef = useRef(null);
@@ -66,13 +67,15 @@ export default function NewsWidget() {
   const title = current?.title || '';
   const summary = current?.summary || '';
   const hasImage = !!(current?.image && imageOk);
+  const isCompactMode = isCompactLayoutMode(layoutMode);
+  const isCompactWide = layoutMode === 'compactWide';
 
   useEffect(() => {
     setImageOk(true);
   }, [current?.id]);
 
-  const showSummary = containerH > 80 && summary;
-  const showDots = containerH > 100 && items.length > 1;
+  const showSummary = !!summary && containerH > (isCompactWide ? 54 : 80);
+  const showDots = !isCompactWide && containerH > 100 && items.length > 1;
 
   useLayoutEffect(() => {
     if (!title || containerH <= 0 || containerW <= 0) {
@@ -82,16 +85,16 @@ export default function NewsWidget() {
     const measure = measureRef.current;
     if (!measure) return;
 
-    const padH = Math.round(containerW * 0.05);
+    const padH = isCompactWide ? Math.round(containerW * 0.04) : Math.round(containerW * 0.05);
     const availableW = Math.max(60, containerW - padH * 2);
     // Başlığın alacağı maksimum dikey alan: alttaki özet için dinamik rezerve.
-    const descRatio = showSummary ? 0.28 : 0.12;
+    const descRatio = showSummary ? (isCompactWide ? 0.2 : 0.28) : 0.12;
     const reservedDesc = Math.round(containerH * descRatio);
-    const availableH = Math.max(48, containerH - reservedDesc - Math.round(containerH * 0.18));
+    const availableH = Math.max(isCompactWide ? 28 : 48, containerH - reservedDesc - Math.round(containerH * (isCompactWide ? 0.1 : 0.18)));
 
     measure.style.width = `${availableW}px`;
     measure.style.fontFamily = 'Georgia, "Times New Roman", serif';
-    measure.style.lineHeight = '1.15';
+    measure.style.lineHeight = isCompactWide ? '1.08' : '1.15';
     measure.style.fontWeight = '900';
     measure.style.wordBreak = 'break-word';
     measure.textContent = title;
@@ -106,7 +109,7 @@ export default function NewsWidget() {
       chosen = f;
     }
     setTitleFontSize(px(chosen));
-  }, [title, summary, containerH, containerW, px]);
+  }, [title, summary, containerH, containerW, px, isCompactWide, showSummary, gridSize?.w, gridSize?.h]);
 
   if (!items.length && !error) {
     return (
@@ -190,23 +193,23 @@ export default function NewsWidget() {
       <div
         className="absolute z-10 font-bold uppercase rounded-full inline-flex items-center"
         style={{
-          top: px(12),
-          left: px(12),
+          top: px(isCompactWide ? 7 : 12),
+          left: px(isCompactWide ? 7 : 12),
           background: '#dc2626',
           color: '#ffffff',
-          fontSize: px(9),
+          fontSize: px(isCompactWide ? 7 : 9),
           letterSpacing: '0.18em',
-          padding: `${px(3)} ${px(9)}`,
+          padding: `${px(isCompactWide ? 2 : 3)} ${px(isCompactWide ? 6 : 9)}`,
           gap: px(4),
         }}
       >
-        <Newspaper style={{ width: px(10), height: px(10) }} aria-hidden="true" />
+        <Newspaper style={{ width: px(isCompactWide ? 8 : 10), height: px(isCompactWide ? 8 : 10) }} aria-hidden="true" />
         Haber
       </div>
 
       <div
         className="absolute inset-0 flex flex-col justify-end z-10 pano-scrollbar-hide"
-        style={{ padding: `${px(18)} ${px(20)}` }}
+        style={{ padding: isCompactWide ? `${px(8)} ${px(10)}` : `${px(18)} ${px(20)}` }}
       >
         <AnimatePresence mode="wait">
           <motion.div
@@ -221,7 +224,7 @@ export default function NewsWidget() {
               style={{
                 fontFamily: 'Georgia, "Times New Roman", serif',
                 fontSize: `${titleFontSize}px`,
-                lineHeight: 1.15,
+                lineHeight: isCompactWide ? 1.08 : 1.15,
                 wordBreak: 'break-word',
                 textShadow: hasImage ? '0 2px 12px rgba(0,0,0,0.7)' : 'none',
               }}
@@ -233,8 +236,8 @@ export default function NewsWidget() {
               <p
                 className="text-slate-200/95 mt-2"
                 style={{
-                  fontSize: px(13),
-                  lineHeight: 1.4,
+                  fontSize: px(isCompactMode ? 10 : 13),
+                  lineHeight: isCompactWide ? 1.18 : 1.4,
                   textShadow: hasImage ? '0 1px 8px rgba(0,0,0,0.7)' : 'none',
                 }}
               >
