@@ -15,7 +15,7 @@ function nowMinutes() {
 }
 
 export default function LessonTimerWidget({ settings, layoutMode }) {
-  const { ref, px } = useContainerScale();
+  const { ref, px, height } = useContainerScale();
   const isPageVisible = usePageVisibility();
   const [tick, setTick] = useState(0);
   const isCompactMode = isCompactLayoutMode(layoutMode);
@@ -115,30 +115,32 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
     : status.type === 'noclass' || status.type === 'done'
     ? CheckCircle2
     : Clock3;
+  const compactScale = Math.max(0.55, Math.min(1.1, height > 0 ? height / 120 : 1));
+  const cpx = (base) => `${Math.round(base * compactScale)}px`;
 
   if (isCompactWide) {
     return (
       <div
         ref={ref}
         className="w-full h-full flex items-center overflow-hidden"
-        style={{ background: status.bg, padding: px(8), gap: px(10) }}
+        style={{ background: status.bg, padding: cpx(8), gap: cpx(10) }}
       >
-        <div className="min-w-0 flex-1 flex flex-col justify-center overflow-hidden" style={{ gap: px(3) }}>
-          <div className="flex items-center min-w-0" style={{ gap: px(5) }}>
-            <span className="rounded-full flex-shrink-0" style={{ width: px(6), height: px(6), background: status.color }} />
-            <span className="font-bold uppercase tracking-widest flex items-center min-w-0" style={{ gap: px(4), fontSize: px(8), color: status.color }}>
-              <StatusIcon style={{ width: px(10), height: px(10) }} aria-hidden="true" />
+        <div className="min-w-0 flex-1 flex flex-col justify-center overflow-hidden" style={{ gap: cpx(3) }}>
+          <div className="flex items-center min-w-0" style={{ gap: cpx(5) }}>
+            <span className="rounded-full flex-shrink-0" style={{ width: cpx(6), height: cpx(6), background: status.color }} />
+            <span className="font-bold uppercase tracking-widest flex items-center min-w-0" style={{ gap: cpx(4), fontSize: cpx(8), color: status.color }}>
+              <StatusIcon style={{ width: cpx(10), height: cpx(10) }} aria-hidden="true" />
               <span className="truncate">
                 {status.type === 'lesson' ? 'Ders' : status.type === 'break' ? 'TeneffÃ¼s' : 'Ders Saati'}
               </span>
             </span>
           </div>
 
-          <div className="min-w-0 flex items-baseline" style={{ gap: px(7) }}>
-            <span className="font-black text-slate-800 leading-none truncate" style={{ fontSize: px(17) }}>
+          <div className="min-w-0 flex items-baseline" style={{ gap: cpx(7) }}>
+            <span className="font-black text-slate-800 leading-none truncate" style={{ fontSize: cpx(17) }}>
               {status.label}
             </span>
-            <span className="font-semibold uppercase tracking-widest truncate" style={{ fontSize: px(8), color: status.color }}>
+            <span className="font-semibold uppercase tracking-widest truncate" style={{ fontSize: cpx(8), color: status.color }}>
               {status.sublabel}
             </span>
           </div>
@@ -146,9 +148,9 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
 
         <div className="flex-shrink-0 flex items-center justify-end">
           {status.type === 'noclass' || status.type === 'done' ? (
-            <CheckCircle2 style={{ width: px(34), height: px(34), color: status.color }} aria-hidden="true" />
+            <CheckCircle2 style={{ width: cpx(34), height: cpx(34), color: status.color }} aria-hidden="true" />
           ) : (
-            <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: px(status.type === 'next' ? 31 : 40), color: status.color }}>
+            <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: cpx(status.type === 'next' ? 31 : 40), color: status.color }}>
               {timerText}
             </div>
           )}
