@@ -21,6 +21,7 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
   const isCompactMode = isCompactLayoutMode(layoutMode);
   const isCompactWide = layoutMode === 'compactWide';
   const isWideMode = layoutMode === 'wide';
+  const isTallMode = layoutMode === 'tall';
   const isHorizontalMode = isCompactWide || isWideMode;
 
   useEffect(() => {
@@ -130,11 +131,13 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
   const verticalScale = Math.max(
     0.55,
     Math.min(
-      1.35,
-      Math.min(
-        width > 0 ? width / 260 : 1,
-        height > 0 ? height / (layoutMode === 'tall' ? 320 : 240) : 1
-      )
+      isTallMode ? 1.75 : 1.35,
+      isTallMode
+        ? (height > 0 ? height / 240 : 1)
+        : Math.min(
+            width > 0 ? width / 260 : 1,
+            height > 0 ? height / 240 : 1
+          )
     )
   );
   const hpx = (base) => `${Math.round(base * horizontalScale)}px`;
@@ -185,7 +188,7 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
     <div
       ref={ref}
       className="w-full h-full flex flex-col overflow-hidden"
-      style={{ background: status.bg, padding: vpx(isCompactMode ? 10 : 14) }}
+      style={{ background: status.bg, padding: vpx(isTallMode ? 12 : isCompactMode ? 10 : 14) }}
     >
       <div className="flex items-center gap-2 flex-shrink-0" style={{ marginBottom: vpx(isCompactMode ? 4 : 6) }}>
         <div className="rounded-full flex-shrink-0" style={{ width: vpx(isCompactMode ? 6 : 8), height: vpx(isCompactMode ? 6 : 8), background: status.color }} />
@@ -201,10 +204,10 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
         </span>
       </div>
 
-      <div className="font-black text-slate-800 leading-tight flex-shrink-0" style={{ fontSize: vpx(isCompactMode ? 14 : 20), marginBottom: vpx(2) }}>
+      <div className="font-black text-slate-800 leading-tight flex-shrink-0" style={{ fontSize: vpx(isTallMode ? 24 : isCompactMode ? 14 : 20), marginBottom: vpx(2) }}>
         {status.label}
       </div>
-      <div className="font-semibold uppercase tracking-widest flex-shrink-0" style={{ fontSize: vpx(isCompactMode ? 7 : 10), color: status.color, marginBottom: vpx(isCompactMode ? 5 : 8) }}>
+      <div className="font-semibold uppercase tracking-widest flex-shrink-0" style={{ fontSize: vpx(isTallMode ? 10 : isCompactMode ? 7 : 10), color: status.color, marginBottom: vpx(isTallMode ? 12 : isCompactMode ? 5 : 8) }}>
         {status.sublabel}
       </div>
 
@@ -212,7 +215,7 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
         {status.type === 'noclass' ? (
           <CheckCircle2 style={{ width: vpx(48), height: vpx(48), color: status.color }} aria-hidden="true" />
         ) : status.type !== 'done' ? (
-          <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: vpx(status.type === 'next' ? 36 : 52), color: status.color }}>
+          <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: vpx(status.type === 'next' ? (isTallMode ? 44 : 36) : (isTallMode ? 64 : 52)), color: status.color }}>
             {timerText}
           </div>
         ) : (
