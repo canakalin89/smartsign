@@ -161,7 +161,7 @@ function DraggableGrid({
         draggableHandle=".drag-handle"
         resizeHandles={['se', 'sw', 'ne', 'nw', 's', 'e']}
       >
-        {boundedLayout.map(({ i: key }) => {
+        {boundedLayout.map(({ i: key, w, h }) => {
           const isCustomWidget = key.startsWith('custom_');
           const isYouTubeWidget = key.startsWith('youtube_');
           const customModule = isCustomWidget ? customModules?.find(m => m.id === key.replace('custom_', '')) : null;
@@ -214,6 +214,12 @@ function DraggableGrid({
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                   <div className="absolute inset-0 pointer-events-none z-10 ring-2 ring-blue-400/40 rounded-sm" />
+                  <div
+                    className="absolute right-1.5 bottom-1.5 z-30 rounded bg-slate-950/75 px-2 py-0.5 font-mono text-[11px] font-black text-white shadow-sm pointer-events-none"
+                    aria-hidden="true"
+                  >
+                    {w} x {h}
+                  </div>
                 </>
               )}
             </div>
