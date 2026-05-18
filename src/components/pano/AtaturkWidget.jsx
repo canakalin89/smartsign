@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
+import { useFitText } from '@/hooks/useFitText.jsx';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 
 const QUOTES = [
@@ -68,7 +69,7 @@ function getNationalDayForKey(today) {
 }
 
 export default function AtaturkWidget() {
-  const { ref, px } = useContainerScale();
+  const { ref, px, width, height, isWide, isTall, isCompact } = useContainerScale();
   const isPageVisible = usePageVisibility();
   const [index, setIndex] = useState(0);
   const [imgError, setImgError] = useState(false);
@@ -101,8 +102,35 @@ export default function AtaturkWidget() {
   }, [imageSrc]);
 
   /* Küçük kutularda okunabilirliği korumak için minimum boyut sınırı */
-  const labelSize = Math.max(9, parseInt(px(10)));
-  const quoteSize = Math.max(11, parseInt(px(nationalDay ? 17 : 15)));
+  const layoutMode = isWide && width > 360 ? 'wide' : isTall && height > 260 ? 'tall' : 'balanced';
+  const labelSize = Math.max(9, Math.min(16, parseInt(px(10), 10)));
+  const maxQuoteSize = Math.max(
+    isCompact ? 13 : 15,
+    Math.min(layoutMode === 'wide' ? 30 : layoutMode === 'tall' ? 26 : 24, parseInt(px(nationalDay ? 18 : 16), 10))
+  );
+  const quoteFit = useFitText({
+    watch: `${message}|${layoutMode}|${width}|${height}`,
+    max: maxQuoteSize,
+    min: isCompact ? 9 : 11,
+    lineHeight: layoutMode === 'wide' ? 1.2 : 1.16,
+  });
+  const contentStyle = layoutMode === 'wide'
+    ? {
+        top: px(14),
+        right: px(14),
+        bottom: px(14),
+        left: '42%',
+        padding: px(14),
+        justifyContent: 'center',
+      }
+    : {
+        left: 0,
+        right: 0,
+        bottom: 0,
+        padding: px(16),
+        maxHeight: layoutMode === 'tall' ? '72%' : '58%',
+        justifyContent: 'flex-end',
+      };
 
   return (
     <div ref={ref} className="w-full h-full relative overflow-hidden">
@@ -139,7 +167,10 @@ export default function AtaturkWidget() {
       />
 
       {/* İçerik: etiket + alıntı + çizgi göstergesi */}
-      <div className="absolute inset-x-0 bottom-0 z-10" style={{ padding: px(16) }}>
+      <div
+        className="absolute z-10 flex flex-col overflow-hidden"
+        style={contentStyle}
+      >
         {label && (
           <p
             className="font-bold uppercase tracking-widest text-white/60"
@@ -151,6 +182,7 @@ export default function AtaturkWidget() {
 
         <AnimatePresence mode="wait">
           <motion.p
+            ref={quoteFit.ref}
             key={nationalDay ? label : index}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -158,8 +190,10 @@ export default function AtaturkWidget() {
             transition={{ duration: 0.5 }}
             className="font-semibold leading-snug italic text-white pano-scrollbar-hide"
             style={{
-              fontSize: `${quoteSize}px`,
-              maxHeight: '45%',
+              fontSize: `${quoteFit.fontSize}px`,
+              lineHeight: quoteFit.lineHeight,
+              flex: '1 1 auto',
+              minHeight: 0,
               overflowY: 'auto',
               wordBreak: 'break-word',
             }}
@@ -169,7 +203,7 @@ export default function AtaturkWidget() {
         </AnimatePresence>
 
         {!nationalDay && (
-          <div className="flex gap-1 mt-2">
+          <div className="flex gap-1 mt-2 flex-shrink-0">
             {QUOTES.map((_, i) => (
               <div
                 key={i}

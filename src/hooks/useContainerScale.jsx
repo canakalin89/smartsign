@@ -31,5 +31,20 @@ export function useContainerScale(baseWidth = DEFAULT_BASE_WIDTH) {
 
   const px = useCallback((base) => `${Math.round(base * scale)}px`, [scale]);
 
-  return { ref, scale, px, width: dims.width, height: dims.height };
+  const aspectRatio = dims.height > 0 ? dims.width / dims.height : 1;
+  const isWide = aspectRatio >= 1.35;
+  const isTall = aspectRatio <= 0.75;
+  const isCompact = dims.width > 0 && dims.height > 0 && (dims.width < 220 || dims.height < 150);
+
+  return {
+    ref,
+    scale,
+    px,
+    width: dims.width,
+    height: dims.height,
+    aspectRatio,
+    isWide,
+    isTall,
+    isCompact,
+  };
 }
