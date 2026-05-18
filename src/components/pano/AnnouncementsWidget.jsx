@@ -48,16 +48,19 @@ export default function AnnouncementsWidget({ announcements, gridSize, layoutMod
   const showDots = sorted.length > 1;
   const isCompactMode = isCompactLayoutMode(layoutMode);
   const isCompactWide = layoutMode === 'compactWide';
+  const isShort = height > 0 && height < 190;
+  const showBadgeLabel = hasBadge && !isCompactWide && !isShort;
+  const showCompactBadge = hasBadge && (isCompactWide || isShort);
   const maxReadableFont = clampNumber(
-    Math.round(Math.min(width > 0 ? width / 11 : 22, height > 0 ? height / (isCompactWide ? 2.1 : 3.1) : 22)),
-    isCompactWide ? 14 : 20,
-    isCompactWide ? 24 : 36
+    Math.round(Math.min(width > 0 ? width / 12 : 22, height > 0 ? height / (isCompactWide || isShort ? 3.2 : 3.8) : 22)),
+    isCompactWide ? 13 : 18,
+    isCompactWide ? 22 : 32
   );
   const textFit = useFitText({
     watch: `${current?.id || currentIndex}|${current?.content || ''}|${layoutMode}|${width}|${height}|${gridSize?.w || 0}x${gridSize?.h || 0}`,
     max: maxReadableFont,
-    min: isCompactWide ? 12 : isCompactMode ? 15 : 17,
-    lineHeight: isCompactWide ? 1.12 : 1.16,
+    min: isCompactWide ? 10 : isCompactMode ? 12 : 14,
+    lineHeight: isCompactWide || isShort ? 1.08 : 1.12,
   });
 
   useEffect(() => {
@@ -97,11 +100,11 @@ export default function AnnouncementsWidget({ announcements, gridSize, layoutMod
         />
       )}
 
-      {/* Öncelik rozeti — sağ üst köşe küçük nokta */}
-      {hasBadge && !isCompactWide && (
+      {/* Öncelik rozeti */}
+      {showBadgeLabel && (
         <div
           className="absolute top-0 right-0 z-20 flex items-center gap-1"
-          style={{ padding: px(10) }}
+          style={{ padding: px(8) }}
         >
           <span
             className={`rounded-full ${style.pulse ? 'pano-urgent-pulse' : ''}`}
@@ -125,6 +128,13 @@ export default function AnnouncementsWidget({ announcements, gridSize, layoutMod
         </div>
       )}
 
+      {showCompactBadge && (
+        <div
+          className={`absolute top-2 right-2 z-20 rounded-full ${style.pulse ? 'pano-urgent-pulse' : ''}`}
+          style={{ width: px(8), height: px(8), background: style.accent }}
+        />
+      )}
+
       {/* İçerik — kısa pano metni, uzaktan okunabilir */}
       <div className="flex-1 relative overflow-hidden">
         <AnimatePresence mode="wait">
@@ -134,11 +144,12 @@ export default function AnnouncementsWidget({ announcements, gridSize, layoutMod
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.4 }}
-            className="absolute inset-0 flex items-center pano-scrollbar-hide"
+            className="absolute inset-0 flex items-center justify-center pano-scrollbar-hide"
             style={{
-              padding: isCompactWide ? `${px(8)} ${px(12)}` : `${px(18)} ${px(22)}`,
-              paddingLeft: priority !== 'normal' ? (isCompactWide ? px(14) : px(28)) : (isCompactWide ? px(12) : px(22)),
-              overflowY: 'auto',
+              padding: isCompactWide || isShort ? `${px(8)} ${px(12)}` : `${px(16)} ${px(22)}`,
+              paddingLeft: priority !== 'normal' ? (isCompactWide || isShort ? px(14) : px(28)) : (isCompactWide || isShort ? px(12) : px(22)),
+              paddingBottom: showDots && !isCompactWide ? px(18) : (isCompactWide || isShort ? px(8) : px(16)),
+              overflow: 'hidden',
             }}
           >
             <p
@@ -152,12 +163,9 @@ export default function AnnouncementsWidget({ announcements, gridSize, layoutMod
                 whiteSpace: 'pre-wrap',
                 wordBreak: 'break-word',
                 width: '100%',
-                height: '100%',
-                overflowY: 'auto',
-                textAlign: isCompactWide ? 'left' : 'center',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: isCompactWide ? 'flex-start' : 'center',
+                maxHeight: '100%',
+                overflow: 'hidden',
+                textAlign: 'center',
               }}
             >
               {current?.content}
@@ -169,9 +177,8 @@ export default function AnnouncementsWidget({ announcements, gridSize, layoutMod
       {/* Alt nokta göstergesi */}
       {showDots && !isCompactWide && (
         <div
-          className="flex-shrink-0 flex items-center justify-center"
+          className="absolute bottom-2 left-0 right-0 z-20 flex items-center justify-center pointer-events-none"
           style={{
-            padding: `${px(8)} 0`,
             gap: px(6),
           }}
         >
