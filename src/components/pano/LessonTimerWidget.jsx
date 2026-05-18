@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { BookOpen, Coffee, Clock3, CheckCircle2 } from 'lucide-react';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
-import { isCompactLayoutMode } from '@/lib/widgetLayout';
 
 function parseTime(str) {
   const [h, m] = (str || '').split(':').map(Number);
@@ -49,13 +48,12 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
   const { ref, px, width, height } = useContainerScale();
   const isPageVisible = usePageVisibility();
   const [tick, setTick] = useState(0);
-  const isCompactMode = isCompactLayoutMode(layoutMode);
   const isCompactWide = layoutMode === 'compactWide';
   const isWideMode = layoutMode === 'wide';
   const isTallMode = layoutMode === 'tall';
   const pixelRatio = height > 0 ? width / height : 1;
-  const isVisuallyWide = pixelRatio >= 1.05;
-  const isHorizontalMode = isCompactWide || isWideMode || (isTallMode && isVisuallyWide);
+  const isVeryWide = pixelRatio >= 2.6;
+  const isHorizontalMode = isCompactWide || (isWideMode && isVeryWide);
 
   useEffect(() => {
     if (!isPageVisible) return;
@@ -154,14 +152,14 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
   const hpx = (base) => `${Math.round(base * horizontalScale)}px`;
   const horizontalPadding = Math.round((isWideMode ? 14 : 8) * horizontalScale);
   const horizontalGap = Math.round((isWideMode ? 16 : 10) * horizontalScale);
-  const horizontalTextWidth = Math.max(80, width - horizontalPadding * 2 - horizontalGap - Math.min(width * 0.45, 260));
+  const horizontalTextWidth = Math.max(140, width - horizontalPadding * 2 - horizontalGap - Math.min(width * 0.38, 220));
   const horizontalTextHeight = Math.max(36, height - horizontalPadding * 2);
   const horizontalTitleFont = fitTextFont({
     text: status.label,
     maxWidth: horizontalTextWidth,
-    maxHeight: horizontalTextHeight * 0.58,
-    min: isWideMode ? 18 : 13,
-    max: isWideMode ? 30 : 20,
+    maxHeight: horizontalTextHeight * 0.72,
+    min: isWideMode ? 22 : 16,
+    max: isWideMode ? 34 : 24,
     lines: isWideMode ? 1 : 2,
   });
   const horizontalSubFont = fitTextFont({
@@ -177,18 +175,25 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
     maxWidth: Math.max(72, width - horizontalPadding * 2 - horizontalGap - horizontalTextWidth),
     maxHeight: horizontalTextHeight,
     min: isWideMode ? 32 : 24,
-    max: hasLongTimer ? (isWideMode ? 46 : 32) : (isWideMode ? 62 : 42),
+    max: hasLongTimer ? (isWideMode ? 48 : 34) : (isWideMode ? 64 : 44),
   });
-  const verticalPadding = clampNumber(Math.round(Math.min(width || 240, height || 220) / 22), 8, 16);
-  const verticalHeaderFont = clampNumber(Math.round(width / 34), 8, 12);
-  const verticalTitleFont = clampNumber(Math.round(Math.min(width / 13, height / 7)), isCompactMode ? 13 : 16, isTallMode ? 26 : 24);
-  const verticalSubFont = clampNumber(Math.round(width / 38), 7, 10);
+  const verticalPadding = clampNumber(Math.round(Math.min(width || 240, height || 220) / 18), 10, 20);
+  const verticalHeaderFont = clampNumber(Math.round(width / 26), 10, 15);
+  const verticalTitleFont = fitTextFont({
+    text: status.label,
+    maxWidth: Math.max(120, width - verticalPadding * 2),
+    maxHeight: Math.max(34, height * (isTallMode ? 0.18 : 0.28)),
+    min: 20,
+    max: isTallMode ? 34 : 38,
+    lines: 2,
+  });
+  const verticalSubFont = clampNumber(Math.round(width / 30), 9, 13);
   const verticalTimerFont = fitMonospaceFont({
     text: timerText,
     maxWidth: Math.max(0, width - verticalPadding * 2 - 8),
-    maxHeight: Math.max(42, height - verticalPadding * 2 - verticalHeaderFont - verticalTitleFont - verticalSubFont - 34),
-    min: isCompactMode ? 22 : 28,
-    max: hasLongTimer ? 54 : 72,
+    maxHeight: Math.max(52, height * (isTallMode ? 0.22 : 0.36)),
+    min: 38,
+    max: hasLongTimer ? 72 : 88,
   });
 
   if (isHorizontalMode) {
@@ -236,9 +241,9 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
     <div
       ref={ref}
       className="w-full h-full flex flex-col overflow-hidden"
-      style={{ background: status.bg, padding: `${verticalPadding}px` }}
+      style={{ background: status.bg, padding: `${verticalPadding}px`, gap: isTallMode ? 8 : 6 }}
     >
-      <div className="flex items-center gap-2 flex-shrink-0" style={{ marginBottom: isTallMode ? 7 : 6 }}>
+      <div className="flex items-center gap-2 flex-shrink-0">
         <div className="rounded-full flex-shrink-0" style={{ width: verticalHeaderFont - 2, height: verticalHeaderFont - 2, background: status.color }} />
         <span className="font-bold uppercase tracking-widest flex items-center gap-1 min-w-0" style={{ fontSize: verticalHeaderFont, color: status.color }}>
           {status.type === 'lesson' ? (
@@ -254,22 +259,24 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
         </span>
       </div>
 
-      <div className="font-black text-slate-800 leading-tight flex-shrink-0 min-w-0" style={{ fontSize: verticalTitleFont, marginBottom: 2 }}>
-        {status.label}
-      </div>
-      <div className="font-semibold uppercase tracking-widest flex-shrink-0 min-w-0" style={{ fontSize: verticalSubFont, color: status.color, marginBottom: isTallMode ? 9 : 7 }}>
-        {status.sublabel}
-      </div>
+      <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-center overflow-hidden" style={{ gap: isTallMode ? 14 : 8 }}>
+        <div className="min-w-0 max-w-full">
+          <div className="font-black text-slate-800 leading-tight break-words" style={{ fontSize: verticalTitleFont }}>
+            {status.label}
+          </div>
+          <div className="font-semibold uppercase tracking-widest break-words" style={{ fontSize: verticalSubFont, color: status.color, lineHeight: 1.1, marginTop: 4 }}>
+            {status.sublabel}
+          </div>
+        </div>
 
-      <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
         {status.type === 'noclass' ? (
-          <CheckCircle2 style={{ width: Math.min(56, verticalTimerFont + 10), height: Math.min(56, verticalTimerFont + 10), color: status.color }} aria-hidden="true" />
+          <CheckCircle2 style={{ width: Math.min(72, verticalTimerFont + 10), height: Math.min(72, verticalTimerFont + 10), color: status.color }} aria-hidden="true" />
         ) : status.type !== 'done' ? (
           <div className="font-mono font-black tabular-nums leading-none max-w-full" style={{ fontSize: verticalTimerFont, color: status.color }}>
             {timerText}
           </div>
         ) : (
-          <CheckCircle2 style={{ width: Math.min(52, verticalTimerFont + 8), height: Math.min(52, verticalTimerFont + 8), color: status.color }} aria-hidden="true" />
+          <CheckCircle2 style={{ width: Math.min(68, verticalTimerFont + 8), height: Math.min(68, verticalTimerFont + 8), color: status.color }} aria-hidden="true" />
         )}
       </div>
     </div>
