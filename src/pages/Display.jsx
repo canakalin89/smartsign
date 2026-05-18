@@ -366,7 +366,10 @@ export default function Display() {
         )}
 
         {editMode && (
-          <div className="bg-blue-600 text-white text-center text-sm py-1.5 font-medium flex-shrink-0 flex items-center justify-center gap-3">
+          <div
+            className="absolute left-1/2 -translate-x-1/2 z-50 bg-blue-600 text-white text-center text-sm py-1.5 px-4 rounded-full shadow-lg font-medium flex items-center justify-center gap-3"
+            style={{ top: simulation ? 44 : 8 }}
+          >
             <LayoutGrid className="w-4 h-4" />
             Düzenleme modu — sürükle, yeniden boyutlandır, widget kaldır (✕) veya ekle
             {activeTemplate && (
