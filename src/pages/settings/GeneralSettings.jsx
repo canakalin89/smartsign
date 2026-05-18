@@ -253,12 +253,12 @@ export default function GeneralSettings() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Sınav Geri Sayımları</CardTitle>
-          <CardDescription>Birden fazla sınav ekleyebilirsiniz, widget'ta sırayla dönerler</CardDescription>
+          <CardTitle>Geri Sayımlar</CardTitle>
+          <CardDescription>Sınav, tören, toplantı veya etkinlik için birden fazla geri sayım ekleyebilirsiniz</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {(form.exams || []).map((exam, i) => (
-            <div key={i} className="flex items-center gap-3">
+            <div key={i} className="grid grid-cols-1 lg:grid-cols-[1fr_1fr_1fr_auto] gap-3 items-center">
               <Input
                 value={exam.name || ''}
                 onChange={e => {
@@ -266,8 +266,7 @@ export default function GeneralSettings() {
                   exams[i] = { ...exams[i], name: e.target.value };
                   setForm(prev => ({ ...prev, exams }));
                 }}
-                placeholder="Sınav adı (Örn: YKS)"
-                className="flex-1"
+                placeholder="Başlık (Örn: LGS, Tören, Veli Toplantısı)"
               />
               <Input
                 type="datetime-local"
@@ -277,7 +276,15 @@ export default function GeneralSettings() {
                   exams[i] = { ...exams[i], date: e.target.value };
                   setForm(prev => ({ ...prev, exams }));
                 }}
-                className="flex-1"
+              />
+              <Input
+                value={exam.finished_message || ''}
+                onChange={e => {
+                  const exams = [...(form.exams || [])];
+                  exams[i] = { ...exams[i], finished_message: e.target.value };
+                  setForm(prev => ({ ...prev, exams }));
+                }}
+                placeholder="Bitiş mesajı (Örn: Tören başladı)"
               />
               <Button
                 variant="ghost"
@@ -294,10 +301,10 @@ export default function GeneralSettings() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setForm(prev => ({ ...prev, exams: [...(prev.exams || []), { name: '', date: '' }] }))}
+            onClick={() => setForm(prev => ({ ...prev, exams: [...(prev.exams || []), { name: '', date: '', finished_message: '' }] }))}
           >
             <Plus className="w-4 h-4 mr-2" />
-            Sınav Ekle
+            Geri Sayım Ekle
           </Button>
         </CardContent>
       </Card>

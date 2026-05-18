@@ -85,6 +85,7 @@ export default function CountdownWidget({ settings, layoutMode }) {
   if (exams.length === 0) return <div ref={ref} className="w-full h-full" />;
 
   const current = exams[currentIndex];
+  const finishedMessage = current?.finished_message?.trim() || 'Başladı';
   const safeWidth = width || 260;
   const safeHeight = height || 180;
   const ratio = safeWidth / Math.max(1, safeHeight);
@@ -161,7 +162,7 @@ export default function CountdownWidget({ settings, layoutMode }) {
             ) : (
               <p className="text-center font-black text-slate-800 w-full inline-flex items-center justify-center gap-2" style={{ fontSize: headerFont + 4 }}>
                 <Flag style={{ width: headerFont + 8, height: headerFont + 8 }} aria-hidden="true" />
-                Sınav Başladı
+                {finishedMessage}
               </p>
             )}
           </motion.div>

@@ -68,7 +68,7 @@ export async function ensureInitialContent() {
       weather_district: 'Çankaya',
       weather_theme_header: true,
       exams: [
-        { name: 'LGS Deneme Sınavı', date: dateAfter(18) },
+        { name: 'LGS Deneme Sınavı', date: dateAfter(18), finished_message: 'Deneme sınavı başladı' },
         { name: '2. Dönem Ortak Yazılıları', date: dateAfter(42) },
       ],
       lesson_times: [

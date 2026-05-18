@@ -27,7 +27,7 @@ export const FEATURES = [
   {
     icon: Clock,
     title: 'Ders Saati ve Geri Sayım',
-    desc: 'Ders başlangıç-bitiş saatlerini, sınav geri sayımlarını ve zaman bilgisini panoda okunur biçimde sunun.',
+    desc: 'Ders başlangıç-bitiş saatlerini, etkinlik geri sayımlarını ve zaman bilgisini panoda okunur biçimde sunun.',
     color: 'from-emerald-500/20 to-teal-500/20',
     iconColor: 'text-emerald-400',
   },
