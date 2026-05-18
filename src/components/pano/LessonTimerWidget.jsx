@@ -14,6 +14,19 @@ function nowMinutes() {
   return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
 }
 
+function formatDuration(totalSeconds, forceHours = false) {
+  const safeSeconds = Math.max(0, Math.round(totalSeconds));
+  const hours = Math.floor(safeSeconds / 3600);
+  const minutes = Math.floor((safeSeconds % 3600) / 60);
+  const seconds = safeSeconds % 60;
+
+  if (forceHours || hours > 0) {
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  }
+
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
 export default function LessonTimerWidget({ settings, layoutMode }) {
   const { ref, px, width, height } = useContainerScale();
   const isPageVisible = usePageVisibility();
@@ -99,18 +112,7 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
   if (!status) return <div ref={ref} className="w-full h-full" />;
 
   const remaining = Math.max(0, Math.round(status.remaining));
-  const minutes = Math.floor(remaining / 60);
-  const seconds = remaining % 60;
-  const timerText = status.type === 'next'
-    ? (() => {
-        const h = Math.floor(remaining / 3600);
-        const m = Math.floor((remaining % 3600) / 60);
-        const s = remaining % 60;
-        return h > 0
-          ? `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`
-          : `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-      })()
-    : `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  const timerText = formatDuration(remaining, status.type === 'next' || status.type === 'before');
   const StatusIcon = status.type === 'lesson'
     ? BookOpen
     : status.type === 'break'
@@ -131,13 +133,11 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
   const verticalScale = Math.max(
     0.55,
     Math.min(
-      isTallMode ? 2.1 : 1.35,
-      isTallMode
-        ? (height > 0 ? height / 165 : 1)
-        : Math.min(
-            width > 0 ? width / 260 : 1,
-            height > 0 ? height / 240 : 1
-          )
+      1.35,
+      Math.min(
+        width > 0 ? width / (isTallMode ? 190 : 260) : 1,
+        height > 0 ? height / (isTallMode ? 260 : 240) : 1
+      )
     )
   );
   const hpx = (base) => `${Math.round(base * horizontalScale)}px`;
@@ -204,10 +204,10 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
         </span>
       </div>
 
-      <div className="font-black text-slate-800 leading-tight flex-shrink-0" style={{ fontSize: vpx(isTallMode ? 30 : isCompactMode ? 14 : 20), marginBottom: vpx(2) }}>
+      <div className="font-black text-slate-800 leading-tight flex-shrink-0" style={{ fontSize: vpx(isTallMode ? 24 : isCompactMode ? 14 : 20), marginBottom: vpx(2) }}>
         {status.label}
       </div>
-      <div className="font-semibold uppercase tracking-widest flex-shrink-0" style={{ fontSize: vpx(isTallMode ? 11 : isCompactMode ? 7 : 10), color: status.color, marginBottom: vpx(isTallMode ? 16 : isCompactMode ? 5 : 8) }}>
+      <div className="font-semibold uppercase tracking-widest flex-shrink-0" style={{ fontSize: vpx(isTallMode ? 9 : isCompactMode ? 7 : 10), color: status.color, marginBottom: vpx(isTallMode ? 10 : isCompactMode ? 5 : 8) }}>
         {status.sublabel}
       </div>
 
@@ -215,7 +215,7 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
         {status.type === 'noclass' ? (
           <CheckCircle2 style={{ width: vpx(48), height: vpx(48), color: status.color }} aria-hidden="true" />
         ) : status.type !== 'done' ? (
-          <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: vpx(status.type === 'next' ? (isTallMode ? 60 : 36) : (isTallMode ? 78 : 52)), color: status.color }}>
+          <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: vpx(status.type === 'next' || status.type === 'before' ? (isTallMode ? 38 : 36) : (isTallMode ? 58 : 52)), color: status.color }}>
             {timerText}
           </div>
         ) : (
