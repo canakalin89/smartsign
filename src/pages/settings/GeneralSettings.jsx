@@ -302,21 +302,6 @@ export default function GeneralSettings() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Slayt Ayarları</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            <Label>Slayt Değişim Süresi: {form.slide_interval || 5} saniye</Label>
-            <Slider
-              value={[form.slide_interval || 5]}
-              onValueChange={([val]) => setForm(prev => ({ ...prev, slide_interval: val }))}
-              min={3} max={60} step={1}
-            />
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }
