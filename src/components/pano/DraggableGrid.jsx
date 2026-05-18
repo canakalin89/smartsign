@@ -61,6 +61,7 @@ const TILE_COLORS = {
 const COLS = 24;
 const ROWS = 20;
 const MARGIN = 6;
+const GRID_SAFE_BOTTOM = MARGIN * 2;
 
 function clampLayoutToGrid(items) {
   return (items || []).map(item => {
@@ -94,7 +95,7 @@ function DraggableGrid({
     ? Math.floor((containerWidth - MARGIN * (COLS - 1)) / COLS)
     : 60;
   const heightBasedRowHeight = containerHeight > 0
-    ? Math.floor((containerHeight - MARGIN * (ROWS - 1)) / ROWS)
+    ? Math.floor((containerHeight - MARGIN * (ROWS - 1) - GRID_SAFE_BOTTOM) / ROWS)
     : widthBasedRowHeight;
   const rowHeight = Math.max(8, Math.min(widthBasedRowHeight, heightBasedRowHeight));
 
@@ -144,6 +145,7 @@ function DraggableGrid({
       )}
       <ResponsiveGridLayout
         className="layout"
+        style={{ height: '100%' }}
         layouts={{ lg: boundedLayout }}
         breakpoints={{ lg: 0 }}
         cols={{ lg: COLS }}
