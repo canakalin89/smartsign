@@ -34,7 +34,7 @@ export default function BirthdayWidget({ birthdays, settings }) {
             style={{
               backgroundImage: `url(${settings.logo_url})`,
               backgroundSize: '60%',
-              opacity: 0.06,
+              opacity: 0.12,
             }}
           />
         )}
@@ -58,7 +58,7 @@ export default function BirthdayWidget({ birthdays, settings }) {
           style={{
             backgroundImage: `url(${settings.logo_url})`,
             backgroundSize: '55%',
-            opacity: 0.06,
+            opacity: 0.12,
           }}
         />
       )}
