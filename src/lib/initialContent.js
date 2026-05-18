@@ -106,8 +106,8 @@ export async function ensureInitialContent() {
 
   if (await isEmpty('SchoolBirthday')) {
     await panoApi.entities.SchoolBirthday.bulkCreate([
-      { name: 'Zeynep Aydın', birth_date: birthdayToday(11), role: 'student', class_name: '6-A' },
-      { name: 'Efe Arslan', birth_date: birthdayToday(12), role: 'student', class_name: '7-B' },
+      { name: 'Zeynep Aydın', birth_date: birthdayToday(11), role: 'student' },
+      { name: 'Efe Arslan', birth_date: birthdayToday(12), role: 'student' },
     ]);
     created = true;
   }

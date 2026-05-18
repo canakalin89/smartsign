@@ -16,7 +16,7 @@ const roleLabels = { student: 'Öğrenci', teacher: 'Öğretmen', staff: 'Person
 
 export default function BirthdaySettings() {
   const queryClient = useQueryClient();
-  const [form, setForm] = useState({ name: '', birth_date: '', role: 'student', class_name: '', photo_url: '' });
+  const [form, setForm] = useState({ name: '', birth_date: '', role: 'student', photo_url: '' });
   const [selected, setSelected] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState({});
@@ -70,7 +70,7 @@ export default function BirthdaySettings() {
     mutationFn: (data) => panoApi.entities.SchoolBirthday.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['birthdays'] });
-      setForm({ name: '', birth_date: '', role: 'student', class_name: '', photo_url: '' });
+      setForm({ name: '', birth_date: '', role: 'student', photo_url: '' });
       toast.success('Doğum günü eklendi');
     },
     onError: onMutationError,
@@ -186,7 +186,7 @@ export default function BirthdaySettings() {
         }
         // ISO format, timezone kaymasına karşı string concat (toISOString UTC'ye çevirir, kayma yapar)
         const birthDate = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        acc.push({ name, birth_date: birthDate, role: 'student', class_name: '' });
+        acc.push({ name, birth_date: birthDate, role: 'student' });
         return acc;
       }, []);
 
@@ -260,10 +260,6 @@ export default function BirthdaySettings() {
                   <SelectItem value="staff">Personel</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-            <div className="w-24 space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Sınıf</label>
-              <Input value={form.class_name} onChange={e => setForm(prev => ({ ...prev, class_name: e.target.value }))} placeholder="9-A" />
             </div>
             <label className="cursor-pointer">
               <div className="flex items-center gap-1 px-3 py-2 border rounded-lg hover:bg-muted transition-colors text-sm h-9">
@@ -349,7 +345,6 @@ export default function BirthdaySettings() {
                   <TableHead>Ad Soyad</TableHead>
                   <TableHead>Doğum Tarihi</TableHead>
                   <TableHead>Tür</TableHead>
-                  <TableHead>Sınıf</TableHead>
                   <TableHead className="w-12"></TableHead>
                 </TableRow>
               </TableHeader>
@@ -392,18 +387,6 @@ export default function BirthdaySettings() {
                       )}
                     </TableCell>
                     <TableCell>{roleLabels[b.role] || b.role}</TableCell>
-                    <TableCell>
-                      {editingId === b.id ? (
-                        <Input
-                          value={editForm.class_name || ''}
-                          onChange={e => setEditForm(f => ({ ...f, class_name: e.target.value }))}
-                          className="h-7 text-sm w-20"
-                          placeholder="9-A"
-                        />
-                      ) : (
-                        b.class_name || '-'
-                      )}
-                    </TableCell>
                     <TableCell>
                       <div className="flex gap-1">
                         {editingId === b.id ? (
