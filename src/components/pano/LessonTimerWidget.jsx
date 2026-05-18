@@ -123,7 +123,7 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
       isWideMode ? 1.25 : 1.05,
       Math.min(
         width > 0 ? width / 520 : 1,
-        height > 0 ? height / (isWideMode ? 190 : 120) : 1
+        height > 0 ? height / (isWideMode ? 150 : 120) : 1
       )
     )
   );
@@ -159,7 +159,7 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
           </div>
 
           <div className="min-w-0 flex items-baseline" style={{ gap: hpx(isWideMode ? 10 : 7) }}>
-            <span className="font-black text-slate-800 leading-none truncate" style={{ fontSize: hpx(isWideMode ? 26 : 17) }}>
+            <span className="font-black text-slate-800 leading-none truncate" style={{ fontSize: hpx(isWideMode ? 30 : 17) }}>
               {status.label}
             </span>
             <span className="font-semibold uppercase tracking-widest truncate" style={{ fontSize: hpx(isWideMode ? 10 : 8), color: status.color }}>
@@ -172,7 +172,7 @@ export default function LessonTimerWidget({ settings, layoutMode }) {
           {status.type === 'noclass' || status.type === 'done' ? (
             <CheckCircle2 style={{ width: hpx(isWideMode ? 52 : 34), height: hpx(isWideMode ? 52 : 34), color: status.color }} aria-hidden="true" />
           ) : (
-            <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: hpx(status.type === 'next' ? (isWideMode ? 42 : 31) : (isWideMode ? 56 : 40)), color: status.color }}>
+            <div className="font-mono font-black tabular-nums leading-none" style={{ fontSize: hpx(status.type === 'next' ? (isWideMode ? 46 : 31) : (isWideMode ? 62 : 40)), color: status.color }}>
               {timerText}
             </div>
           )}
