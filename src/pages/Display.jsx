@@ -329,7 +329,7 @@ export default function Display() {
                 {editMode
                   ? <Lock className="w-4 h-4 text-green-500 flex-shrink-0" />
                   : <LayoutGrid className="w-4 h-4 text-violet-500 flex-shrink-0" />}
-                {editMode ? 'Düzenlemeyi Kilitle' : 'Düzeni Düzenle'}
+                {editMode ? 'Düzenlemeyi Kilitle' : 'Yerleşimi Düzenle'}
               </button>
 
               {editMode && (
