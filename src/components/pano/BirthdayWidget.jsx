@@ -103,11 +103,6 @@ export default function BirthdayWidget({ birthdays, settings }) {
               <p className="font-bold text-slate-800 leading-tight" style={{ fontSize: px(15) }}>
                 {current.name}
               </p>
-              {current.class_name && (
-                <p className="text-slate-500 leading-tight" style={{ fontSize: px(12), marginTop: px(3) }}>
-                  {current.class_name}
-                </p>
-              )}
             </div>
           </motion.div>
         </AnimatePresence>
