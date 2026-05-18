@@ -3,52 +3,119 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 
 const QUOTES = [
-  "Hayatta en hakiki mürşit ilimdir.",
-  "Benim için dünyada en büyük mevki, öğretmenliktir.",
-  "Yurtta sulh, cihanda sulh.",
-  "Egemenlik kayıtsız şartsız milletindir.",
-  "Bilgi en büyük silahımızdır.",
-  "Muallimler! Yeni nesil sizin eseriniz olacaktır.",
-  "Ey Türk gençliği! Birinci vazifen, Türk istiklalini, Türk Cumhuriyetini ilelebet muhafaza ve müdafaa etmektir.",
-  "Söz konusu vatansa gerisi teferruattır.",
-  "Milletleri kurtaranlar yalnız ve ancak öğretmenlerdir.",
-  "Cumhuriyet, fikir hürriyetini, ilmi ve fenni hürmetle, medeniyeti esas alır.",
-  "Bir milletin medeniyetini ölçmek istiyorsan, kadınlarına nasıl muamele edildiğine bak.",
-  "Hayatı kolaylaştırmak, insanlık için en değerli bir uğraştır.",
-  "Zafer, zafer benimdir diyebilenindir.",
-  "Çalışkanlık, insanın kendisine ve milletine karşı bir borcudur.",
-  "Türk milletinin karakteri yüksektir. Türk milleti çalışkandır.",
-  "Dünyada her şey için, medeniyet için, hayat için, başarı için en hakiki mürşit ilimdir.",
-  "Eğitimdir ki bir milleti ya hür, bağımsız, şanlı, yüksek bir topluluk halinde yaşatır; ya da esaret ve sefalete terk eder.",
-  "Yüksek bir humanizm, yüksek bir ahlak anlayışı bizi bekliyor.",
+  'Hayatta en hakiki mürşit ilimdir.',
+  'Benim için dünyada en büyük mevki, öğretmenliktir.',
+  'Yurtta sulh, cihanda sulh.',
+  'Egemenlik kayıtsız şartsız milletindir.',
+  'Bilgi en büyük silahımızdır.',
+  'Muallimler! Yeni nesil sizin eseriniz olacaktır.',
+  'Ey Türk gençliği! Birinci vazifen, Türk istiklalini, Türk Cumhuriyetini ilelebet muhafaza ve müdafaa etmektir.',
+  'Söz konusu vatansa gerisi teferruattır.',
+  'Milletleri kurtaranlar yalnız ve ancak öğretmenlerdir.',
+  'Cumhuriyet, fikir hürriyetini, ilmi ve fenni hürmetle, medeniyeti esas alır.',
+  'Bir milletin medeniyetini ölçmek istiyorsan, kadınlarına nasıl muamele edildiğine bak.',
+  'Hayatı kolaylaştırmak, insanlık için en değerli bir uğraştır.',
+  'Zafer, zafer benimdir diyebilenindir.',
+  'Çalışkanlık, insanın kendisine ve milletine karşı bir borcudur.',
+  'Türk milletinin karakteri yüksektir. Türk milleti çalışkandır.',
+  'Dünyada her şey için, medeniyet için, hayat için, başarı için en hakiki mürşit ilimdir.',
+  'Eğitimdir ki bir milleti ya hür, bağımsız, şanlı, yüksek bir topluluk halinde yaşatır; ya da esaret ve sefalete terk eder.',
+  'Yüksek bir humanizm, yüksek bir ahlak anlayışı bizi bekliyor.',
   "Yeni Türkiye'nin temeli, kültür ve ilimdir.",
-  "Milletimizin istikbali, gençlerimizin düşünce ve karakterindedir.",
+  'Milletimizin istikbali, gençlerimizin düşünce ve karakterindedir.',
 ];
+
+const NATIONAL_DAYS = [
+  {
+    date: '04-23',
+    eveDate: '04-22',
+    title: '23 Nisan Ulusal Egemenlik ve Çocuk Bayramı',
+    eveMessage: 'Yarın 23 Nisan Ulusal Egemenlik ve Çocuk Bayramı.',
+    message: '23 Nisan Ulusal Egemenlik ve Çocuk Bayramımız kutlu olsun.',
+  },
+  {
+    date: '05-19',
+    eveDate: '05-18',
+    title: "19 Mayıs Atatürk'ü Anma, Gençlik ve Spor Bayramı",
+    eveMessage: "Yarın 19 Mayıs Atatürk'ü Anma, Gençlik ve Spor Bayramı.",
+    message: "19 Mayıs Atatürk'ü Anma, Gençlik ve Spor Bayramımız kutlu olsun.",
+  },
+  {
+    date: '08-30',
+    eveDate: '08-29',
+    title: '30 Ağustos Zafer Bayramı',
+    eveMessage: 'Yarın 30 Ağustos Zafer Bayramı.',
+    message: '30 Ağustos Zafer Bayramımız kutlu olsun.',
+  },
+  {
+    date: '10-29',
+    eveDate: '10-28',
+    title: '29 Ekim Cumhuriyet Bayramı',
+    eveMessage: 'Yarın 29 Ekim Cumhuriyet Bayramı.',
+    message: '29 Ekim Cumhuriyet Bayramımız kutlu olsun.',
+  },
+];
+
+function getTodayKey() {
+  const now = new Date();
+  return `${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function getNationalDayForKey(today) {
+  const day = NATIONAL_DAYS.find(item => item.date === today || item.eveDate === today);
+  return day ? { ...day, isEve: day.eveDate === today } : null;
+}
 
 export default function AtaturkWidget() {
   const { ref, px } = useContainerScale();
   const [index, setIndex] = useState(0);
   const [imgError, setImgError] = useState(false);
+  const [useFallbackImage, setUseFallbackImage] = useState(false);
+  const [todayKey, setTodayKey] = useState(getTodayKey);
+  const nationalDay = getNationalDayForKey(todayKey);
+  const imageSrc = nationalDay ? '/atabayrak.jpg' : '/ataturk.jpg';
+  const visibleImageSrc = imgError ? null : (useFallbackImage ? '/ataturk.jpg' : imageSrc);
+  const label = nationalDay ? nationalDay.title : 'Mustafa Kemal Atatürk';
+  const message = nationalDay
+    ? (nationalDay.isEve ? nationalDay.eveMessage : nationalDay.message)
+    : QUOTES[index];
 
   useEffect(() => {
+    if (nationalDay) return;
     const timer = setInterval(() => setIndex(prev => (prev + 1) % QUOTES.length), 7000);
+    return () => clearInterval(timer);
+  }, [nationalDay]);
+
+  useEffect(() => {
+    const timer = setInterval(() => setTodayKey(getTodayKey()), 60 * 1000);
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    setImgError(false);
+    setUseFallbackImage(false);
+  }, [imageSrc]);
+
   /* Küçük kutularda okunabilirliği korumak için minimum boyut sınırı */
   const labelSize = Math.max(9, parseInt(px(10)));
-  const quoteSize = Math.max(11, parseInt(px(15)));
+  const quoteSize = Math.max(11, parseInt(px(nationalDay ? 17 : 15)));
 
   return (
     <div ref={ref} className="w-full h-full relative overflow-hidden">
       {/* Arka plan: resim veya yedek degrade */}
-      {!imgError ? (
+      {visibleImageSrc ? (
         <img
-          src="/ataturk.jpg"
-          alt="Atatürk"
+          src={visibleImageSrc}
+          alt={nationalDay ? nationalDay.title : 'Atatürk'}
           className="absolute inset-0 w-full h-full object-cover object-center"
           style={{ filter: 'brightness(0.55) contrast(1.1)' }}
-          onError={() => setImgError(true)}
+          onError={() => {
+            if (nationalDay && !useFallbackImage) {
+              setUseFallbackImage(true);
+              return;
+            }
+            setImgError(true);
+          }}
         />
       ) : (
         <div
@@ -73,12 +140,12 @@ export default function AtaturkWidget() {
           className="font-bold uppercase tracking-widest text-white/60"
           style={{ fontSize: `${labelSize}px`, marginBottom: px(6) }}
         >
-          Mustafa Kemal Atatürk
+          {label}
         </p>
 
         <AnimatePresence mode="wait">
           <motion.p
-            key={index}
+            key={nationalDay ? label : index}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
@@ -91,21 +158,23 @@ export default function AtaturkWidget() {
               wordBreak: 'break-word',
             }}
           >
-            &ldquo;{QUOTES[index]}&rdquo;
+            &ldquo;{message}&rdquo;
           </motion.p>
         </AnimatePresence>
 
-        <div className="flex gap-1 mt-2">
-          {QUOTES.map((_, i) => (
-            <div
-              key={i}
-              className="h-0.5 flex-1 rounded-full transition-all duration-500"
-              style={{
-                background: i === index ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.25)',
-              }}
-            />
-          ))}
-        </div>
+        {!nationalDay && (
+          <div className="flex gap-1 mt-2">
+            {QUOTES.map((_, i) => (
+              <div
+                key={i}
+                className="h-0.5 flex-1 rounded-full transition-all duration-500"
+                style={{
+                  background: i === index ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.25)',
+                }}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

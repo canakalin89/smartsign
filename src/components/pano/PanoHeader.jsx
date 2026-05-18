@@ -85,34 +85,35 @@ export default function PanoHeader({ settings }) {
       </div>
 
       {weather && weatherInfo && (
-        <div className="flex flex-col items-center justify-center flex-shrink-0 bg-white/40 rounded-xl"
-          style={{ padding: `${px(8)} ${px(16)}`, gap: px(2) }}>
-          <div className="flex items-center" style={{ gap: px(8) }}>
-            <WeatherIcon style={{ width: px(30), height: px(30), color: theme?.text || '#1e293b' }} aria-hidden="true" />
-            <span className="font-mono font-black leading-none" style={{ fontSize: px(32), color: theme?.text || '#1e293b' }}>
+        <div className="flex flex-col items-center justify-center flex-shrink-0 bg-white/60 rounded-xl shadow-sm border border-white/60"
+          style={{ padding: `${px(10)} ${px(18)}`, gap: px(3) }}>
+          <div className="flex items-center" style={{ gap: px(10) }}>
+            <WeatherIcon style={{ width: px(36), height: px(36), color: theme?.text || '#1e293b' }} aria-hidden="true" />
+            <span className="font-mono font-black leading-none" style={{ fontSize: px(40), color: theme?.text || '#1e293b' }}>
               {Math.round(weather.temperature_2m)}°
             </span>
           </div>
-          <p className="font-semibold text-center" style={{ fontSize: px(11), color: theme?.text || '#64748b' }}>{cityName}</p>
-          <p className="text-center" style={{ fontSize: px(10), color: theme?.text ? theme.text + 'aa' : '#94a3b8' }}>{weatherInfo.label}</p>
+          <p className="font-bold text-center" style={{ fontSize: px(13), color: theme?.text || '#64748b' }}>{cityName}</p>
+          <p className="font-semibold text-center" style={{ fontSize: px(11), color: theme?.text ? theme.text + 'cc' : '#64748b' }}>{weatherInfo.label}</p>
           <div className="flex items-center justify-center" style={{ gap: px(10) }}>
-            <span className="flex items-center font-mono" style={{ gap: px(3), fontSize: px(10), color: theme?.text || '#64748b' }}>
-              <Droplets style={{ width: px(11), height: px(11) }} />
+            <span className="flex items-center font-mono font-bold" style={{ gap: px(3), fontSize: px(11), color: theme?.text || '#64748b' }}>
+              <Droplets style={{ width: px(12), height: px(12) }} />
               {weather.relative_humidity_2m}%
             </span>
-            <span className="flex items-center font-mono" style={{ gap: px(3), fontSize: px(10), color: theme?.text || '#64748b' }}>
-              <Wind style={{ width: px(11), height: px(11) }} />
+            <span className="flex items-center font-mono font-bold" style={{ gap: px(3), fontSize: px(11), color: theme?.text || '#64748b' }}>
+              <Wind style={{ width: px(12), height: px(12) }} />
               {Math.round(weather.wind_speed_10m)} km/s
             </span>
           </div>
         </div>
       )}
 
-      <div className="flex flex-col items-end justify-center flex-shrink-0">
+      <div className="flex flex-col items-end justify-center flex-shrink-0 bg-white/55 rounded-xl shadow-sm border border-white/60"
+        style={{ padding: `${px(10)} ${px(18)}` }}>
         <p className="font-mono font-black tabular-nums leading-none"
-          style={{ fontSize: px(36), color: theme?.text || '#1e293b' }}>{timeStr}</p>
-        <p className="font-medium leading-none capitalize"
-          style={{ fontSize: px(13), marginTop: px(4), color: theme?.text ? theme.text + 'aa' : '#94a3b8' }}>{dateStr}</p>
+          style={{ fontSize: px(44), color: theme?.text || '#1e293b' }}>{timeStr}</p>
+        <p className="font-bold leading-none capitalize"
+          style={{ fontSize: px(14), marginTop: px(6), color: theme?.text ? theme.text + 'cc' : '#64748b' }}>{dateStr}</p>
       </div>
     </div>
   );
