@@ -230,6 +230,7 @@ export default function Display() {
     queryKey: ['settings'],
     queryFn: () => panoApi.entities.SchoolSettings.list(),
     initialData: () => panoApi.entities.SchoolSettings.listSync(),
+    refetchInterval: 30000,
   });
   const settings = settingsArr?.[0];
 

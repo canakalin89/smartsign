@@ -312,7 +312,7 @@ export default function GeneralSettings() {
             <Slider
               value={[form.slide_interval || 5]}
               onValueChange={([val]) => setForm(prev => ({ ...prev, slide_interval: val }))}
-              min={3} max={30} step={1}
+              min={3} max={60} step={1}
             />
           </div>
         </CardContent>

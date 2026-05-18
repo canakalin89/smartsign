@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { panoApi } from '@/api/localClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
@@ -6,7 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Upload, Trash2, Image as ImageIcon, FolderOpen, MonitorPlay } from 'lucide-react';
+import { Slider } from '@/components/ui/slider';
+import { Label } from '@/components/ui/label';
+import { Upload, Trash2, Image as ImageIcon, FolderOpen, MonitorPlay, Save, Timer } from 'lucide-react';
 import { toast } from 'sonner';
 import { localUploadFile } from '@/lib/localUpload';
 import { reportError } from '@/lib/logger';
@@ -50,12 +52,25 @@ export default function SlideSettings() {
   const [ytAutoplay, setYtAutoplay] = useState(true);
   const [ytMute, setYtMute] = useState(true);
   const [ytLoop, setYtLoop] = useState(false);
+  const [slideIntervalDraft, setSlideIntervalDraft] = useState(5);
 
-  const { data: slides, isLoading } = useQuery({
+  const { data: slides } = useQuery({
     queryKey: ['slides'],
     queryFn: () => panoApi.entities.Slide.list('order'),
     initialData: () => panoApi.entities.Slide.listSync('order'),
   });
+
+  const { data: settingsArr } = useQuery({
+    queryKey: ['settings'],
+    queryFn: () => panoApi.entities.SchoolSettings.list(),
+    initialData: () => panoApi.entities.SchoolSettings.listSync(),
+  });
+  const settings = settingsArr?.[0];
+  const slideInterval = settings?.slide_interval || 5;
+
+  useEffect(() => {
+    setSlideIntervalDraft(slideInterval);
+  }, [slideInterval]);
 
   const onMutationError = (err) => {
     reportError('[slide-settings] işlem başarısız', err);
@@ -86,6 +101,20 @@ export default function SlideSettings() {
     onError: onMutationError,
   });
 
+  const updateSettingsMutation = useMutation({
+    mutationFn: async (data) => {
+      if (settings?.id) {
+        return panoApi.entities.SchoolSettings.update(settings.id, data);
+      }
+      return panoApi.entities.SchoolSettings.create({ school_name: 'Okul', ...data });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['settings'] });
+      toast.success('Slayt süresi kaydedildi');
+    },
+    onError: onMutationError,
+  });
+
   const processFiles = async (files) => {
     const validFiles = files.filter(f => ALLOWED_TYPES.includes(f.type));
     if (validFiles.length === 0) {
@@ -95,7 +124,7 @@ export default function SlideSettings() {
 
     setUploading(true);
     let failed = 0;
-    for (const file of validFiles) {
+    for (const [index, file] of validFiles.entries()) {
       try {
         const { file_url } = await localUploadFile({ file });
         await createMutation.mutateAsync({
@@ -103,7 +132,7 @@ export default function SlideSettings() {
           image_url: file_url,
           media_type: getMediaType(file.type),
           fit_mode: 'cover',
-          order: slides.length,
+          order: (slides?.length || 0) + index,
           is_active: true,
         });
       } catch (err) {
@@ -169,7 +198,7 @@ export default function SlideSettings() {
       youtube_mute: ytMute,
       youtube_loop: ytLoop,
       fit_mode: 'cover',
-      order: slides.length,
+      order: slides?.length || 0,
       is_active: true,
     });
     setYoutubeUrl('');
@@ -181,6 +210,38 @@ export default function SlideSettings() {
         <h2 className="text-2xl font-heading font-bold">Slayt Alanı</h2>
         <p className="text-sm text-muted-foreground mt-1">Panoda gösterilecek görselleri, videoları ve YouTube linklerini yönetin</p>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Timer className="w-5 h-5 text-primary" />
+            Slayt Değişim Süresi
+          </CardTitle>
+          <CardDescription>Görsel ve YouTube slaytlarının ekranda kalacağı süre. Video dosyaları bitince sonraki slayta geçer.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label>{slideIntervalDraft} saniye</Label>
+            <Slider
+              value={[slideIntervalDraft]}
+              onValueChange={([val]) => setSlideIntervalDraft(val)}
+              min={3}
+              max={60}
+              step={1}
+              disabled={updateSettingsMutation.isPending}
+            />
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => updateSettingsMutation.mutate({ slide_interval: slideIntervalDraft })}
+            disabled={updateSettingsMutation.isPending}
+          >
+            <Save className="w-4 h-4 mr-2" />
+            {updateSettingsMutation.isPending ? 'Kaydediliyor...' : 'Süreyi Kaydet'}
+          </Button>
+        </CardContent>
+      </Card>
 
       {/* Medya Yükle */}
       <Card>
