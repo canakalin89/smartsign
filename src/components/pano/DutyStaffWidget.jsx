@@ -4,6 +4,10 @@ import { MapPin, UserCheck } from 'lucide-react';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 
+function clampNumber(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
 export default function DutyStaffWidget({ dutyStaff }) {
   const { ref, px, width, height } = useContainerScale();
   const isPageVisible = usePageVisibility();
@@ -46,19 +50,27 @@ export default function DutyStaffWidget({ dutyStaff }) {
 
   const current = dutyAreas[currentAreaIdx];
   const teacherCount = Math.max(1, current.teachers.length);
-  const compact = width > 0 && width < 230;
-  const areaFont = Math.max(12, Math.min(28, Math.round(width / 12)));
+  const safeWidth = width || 240;
+  const safeHeight = height || 180;
+  const widgetPadding = clampNumber(Math.round(safeWidth / 24), 8, 14);
+  const widgetGap = clampNumber(Math.round(safeHeight / 28), 6, 12);
+  const headerFont = clampNumber(Math.round(safeWidth / 34), 8, 10);
+  const headerHeight = clampNumber(Math.round(safeHeight / 12), 18, 26);
+  const areaFont = clampNumber(Math.round(safeWidth / 12), 12, 28);
   const teacherFont = Math.max(
-    compact ? 13 : 16,
-    Math.min(34, Math.round(Math.min(width / 10, height / (teacherCount + 4))))
+    14,
+    Math.min(34, Math.round(Math.min(safeWidth / 10, (safeHeight - headerHeight - widgetGap * 3) / (teacherCount + 3))))
   );
 
   return (
-    <div ref={ref} className="w-full h-full flex flex-col overflow-hidden" style={{ padding: px(compact ? 8 : 12), gap: px(compact ? 6 : 10) }}>
-      <div className="flex items-center justify-center gap-2 flex-shrink-0">
-        <p className="font-black uppercase tracking-widest text-slate-500 flex items-center justify-center gap-1.5 min-w-0" style={{ fontSize: px(9) }}>
-          <UserCheck style={{ width: px(12), height: px(12) }} aria-hidden="true" />
-          <span className="leading-tight">Nöbetçi Öğretmen</span>
+    <div ref={ref} className="w-full h-full flex flex-col overflow-hidden" style={{ padding: widgetPadding, gap: widgetGap }}>
+      <div className="flex items-center justify-center flex-shrink-0 overflow-hidden" style={{ height: headerHeight }}>
+        <p
+          className="font-black uppercase tracking-widest text-slate-500 flex items-center justify-center gap-1.5 min-w-0"
+          style={{ fontSize: headerFont, lineHeight: 1, whiteSpace: 'nowrap' }}
+        >
+          <UserCheck style={{ width: headerFont + 3, height: headerFont + 3 }} aria-hidden="true" />
+          <span>Nöbetçi Öğretmen</span>
         </p>
       </div>
 
@@ -70,19 +82,19 @@ export default function DutyStaffWidget({ dutyStaff }) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.3 }}
           className="flex-1 min-h-0 flex flex-col items-center justify-center text-center overflow-hidden"
-          style={{ gap: px(compact ? 6 : 10) }}
+          style={{ gap: widgetGap }}
         >
           <div
             className="inline-flex items-center justify-center rounded-md border border-blue-100 bg-blue-50 text-blue-700 max-w-full"
-            style={{ padding: `${px(4)} ${px(8)}`, gap: px(4) }}
+            style={{ padding: `${Math.max(4, Math.round(widgetPadding / 2))}px ${Math.max(8, widgetPadding)}px`, gap: Math.max(4, Math.round(widgetGap / 2)) }}
           >
-            <MapPin style={{ width: px(compact ? 10 : 13), height: px(compact ? 10 : 13) }} aria-hidden="true" />
+            <MapPin style={{ width: clampNumber(areaFont, 12, 16), height: clampNumber(areaFont, 12, 16) }} aria-hidden="true" />
             <span className="font-black leading-tight break-words" style={{ fontSize: areaFont }}>
               {current.area}
             </span>
           </div>
 
-          <div className="flex flex-col items-center justify-center max-w-full" style={{ gap: px(3) }}>
+          <div className="flex flex-col items-center justify-center max-w-full" style={{ gap: 3 }}>
             {current.teachers.map((teacher, i) => (
               <p
                 key={i}
@@ -97,7 +109,7 @@ export default function DutyStaffWidget({ dutyStaff }) {
       </AnimatePresence>
 
       {dutyAreas.length > 1 && (
-        <div className="flex gap-1 justify-center flex-shrink-0" style={{ gap: px(4) }}>
+        <div className="flex gap-1 justify-center flex-shrink-0" style={{ gap: 4 }}>
           {dutyAreas.map((_, i) => (
             <motion.div
               key={i}
@@ -105,7 +117,7 @@ export default function DutyStaffWidget({ dutyStaff }) {
               animate={{
                 backgroundColor: i === currentAreaIdx ? '#1e293b' : 'transparent'
               }}
-              style={{ width: px(6), height: px(6) }}
+              style={{ width: 6, height: 6 }}
             />
           ))}
         </div>
