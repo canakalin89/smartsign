@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
+import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 
 const PRIORITY_ORDER = { urgent: 0, important: 1, normal: 2 };
 
@@ -25,6 +26,7 @@ function sortAnnouncements(list) {
 
 export default function AnnouncementsWidget({ announcements }) {
   const { ref, px } = useContainerScale();
+  const isPageVisible = usePageVisibility();
   const [currentIndex, setCurrentIndex] = useState(0);
 
   const sorted = useMemo(() => {
@@ -39,13 +41,13 @@ export default function AnnouncementsWidget({ announcements }) {
   const showDots = sorted.length > 1;
 
   useEffect(() => {
-    if (sorted.length <= 1) return;
+    if (!isPageVisible || sorted.length <= 1) return;
     if (!current) return;
     const t = setTimeout(() => {
       setCurrentIndex(prev => (prev + 1) % sorted.length);
     }, DISPLAY_MS);
     return () => clearTimeout(t);
-  }, [currentIndex, sorted.length, current]);
+  }, [currentIndex, sorted.length, current, isPageVisible]);
 
   useEffect(() => {
     if (currentIndex >= sorted.length && sorted.length > 0) {

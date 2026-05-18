@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { reportWarning } from '@/lib/logger';
+import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 
 async function fetchCoords(city) {
   const res = await fetch(
@@ -43,12 +44,14 @@ export const WEATHER_THEMES = {
 };
 
 export function useWeather(settings) {
+  const isPageVisible = usePageVisibility();
   const [weather, setWeather] = useState(null);
   const [cityName, setCityName] = useState('');
   const city = settings?.weather_city;
 
   useEffect(() => {
     if (!city) return;
+    if (!isPageVisible) return;
     const parts = city.split(' - ');
     const query = parts.length > 1 ? parts[1] : parts[0];
     const load = () =>
@@ -60,9 +63,10 @@ export function useWeather(settings) {
           setWeather(null);
         });
     load();
+    if (!isPageVisible) return;
     const t = setInterval(load, 10 * 60 * 1000);
     return () => clearInterval(t);
-  }, [city]);
+  }, [city, isPageVisible]);
 
   return { weather, cityName };
 }

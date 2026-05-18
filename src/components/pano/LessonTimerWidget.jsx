@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { BookOpen, Coffee, Clock3, CheckCircle2 } from 'lucide-react';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
+import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 
 function parseTime(str) {
   const [h, m] = (str || '').split(':').map(Number);
@@ -14,12 +15,15 @@ function nowMinutes() {
 
 export default function LessonTimerWidget({ settings }) {
   const { ref, px } = useContainerScale();
+  const isPageVisible = usePageVisibility();
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
+    if (!isPageVisible) return;
+    setTick(n => n + 1);
     const t = setInterval(() => setTick(n => n + 1), 1000);
     return () => clearInterval(t);
-  }, []);
+  }, [isPageVisible]);
 
   const lessonTimes = settings?.lesson_times || [];
 

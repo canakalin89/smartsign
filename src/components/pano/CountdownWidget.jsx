@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Timer, Flag } from 'lucide-react';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
+import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 
 function calcRemaining(targetDate) {
   const diff = new Date(targetDate).getTime() - new Date().getTime();
@@ -34,6 +35,7 @@ function TimeBlock({ value, label, px }) {
 
 export default function CountdownWidget({ settings }) {
   const { ref, px } = useContainerScale();
+  const isPageVisible = usePageVisibility();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [remaining, setRemaining] = useState(null);
 
@@ -46,20 +48,21 @@ export default function CountdownWidget({ settings }) {
   }, [settings]);
 
   useEffect(() => {
-    if (exams.length <= 1) return;
+    if (!isPageVisible || exams.length <= 1) return;
     const t = setInterval(() => setCurrentIndex(prev => (prev + 1) % exams.length), 17000);
     return () => clearInterval(t);
-  }, [exams.length]);
+  }, [exams.length, isPageVisible]);
 
   useEffect(() => {
     const target = exams[currentIndex];
     if (!target) { setRemaining(null); return; }
     setRemaining(calcRemaining(target.date));
+    if (!isPageVisible) return;
     const t = setInterval(() => {
       setRemaining(calcRemaining(target.date));
     }, 1000);
     return () => clearInterval(t);
-  }, [currentIndex, exams]);
+  }, [currentIndex, exams, isPageVisible]);
 
   if (exams.length === 0) return <div ref={ref} className="w-full h-full" />;
 

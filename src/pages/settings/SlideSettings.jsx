@@ -12,37 +12,29 @@ import { Upload, Trash2, Image as ImageIcon, FolderOpen, MonitorPlay, Save, Time
 import { toast } from 'sonner';
 import { localUploadFile } from '@/lib/localUpload';
 import { reportError } from '@/lib/logger';
+import { getYouTubeThumbnail, getYouTubeVideoId } from '@/lib/youtube';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
 const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime', 'video/ogg'];
 const ALLOWED_TYPES = [...IMAGE_TYPES, ...VIDEO_TYPES];
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 60 * 1024 * 1024;
+
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes)) return '0 MB';
+  return `${(bytes / (1024 * 1024)).toFixed(bytes >= 10 * 1024 * 1024 ? 0 : 1)} MB`;
+}
+
+function getMediaSizeLimit(fileType) {
+  if (IMAGE_TYPES.includes(fileType)) return MAX_IMAGE_BYTES;
+  if (VIDEO_TYPES.includes(fileType)) return MAX_VIDEO_BYTES;
+  return 0;
+}
 
 function getMediaType(fileType) {
   if (IMAGE_TYPES.includes(fileType)) return 'image';
   if (VIDEO_TYPES.includes(fileType)) return 'video';
   return 'image';
-}
-
-function getYouTubeVideoId(url) {
-  if (!url) return null;
-  const patterns = [
-    /youtube\.com\/watch\?v=([^&]+)/,
-    /youtu\.be\/([^?]+)/,
-    /youtube\.com\/embed\/([^?]+)/,
-    /youtube\.com\/live\/([^?&]+)/,
-  ];
-  for (const p of patterns) {
-    const m = url.match(p);
-    if (m) return m[1];
-  }
-  const vMatch = url.match(/[?&]v=([^&]+)/);
-  if (vMatch) return vMatch[1];
-  return null;
-}
-
-function getYouTubeThumbnail(url) {
-  const id = getYouTubeVideoId(url);
-  return id ? `https://img.youtube.com/vi/${id}/mqdefault.jpg` : null;
 }
 
 export default function SlideSettings() {
@@ -116,9 +108,24 @@ export default function SlideSettings() {
   });
 
   const processFiles = async (files) => {
-    const validFiles = files.filter(f => ALLOWED_TYPES.includes(f.type));
+    const unsupportedFiles = files.filter(f => !ALLOWED_TYPES.includes(f.type));
+    const supportedFiles = files.filter(f => ALLOWED_TYPES.includes(f.type));
+    const oversizedFiles = supportedFiles.filter(f => {
+      const limit = getMediaSizeLimit(f.type);
+      return limit > 0 && f.size > limit;
+    });
+    const oversizedSet = new Set(oversizedFiles);
+    const validFiles = supportedFiles.filter(f => !oversizedSet.has(f));
+
+    if (unsupportedFiles.length > 0) {
+      toast.error(`${unsupportedFiles.length} dosya desteklenmeyen formatta atlandı`);
+    }
+    if (oversizedFiles.length > 0) {
+      const names = oversizedFiles.slice(0, 3).map(f => `${f.name} (${formatBytes(f.size)})`).join(', ');
+      toast.error(`${oversizedFiles.length} büyük dosya atlandı: ${names}`);
+    }
     if (validFiles.length === 0) {
-      toast.error('Desteklenmeyen dosya formatı');
+      toast.error(`Yüklenecek dosya yok. Görsel en fazla ${formatBytes(MAX_IMAGE_BYTES)}, video en fazla ${formatBytes(MAX_VIDEO_BYTES)} olmalı.`);
       return;
     }
 
@@ -247,7 +254,7 @@ export default function SlideSettings() {
       <Card>
         <CardHeader>
           <CardTitle>Medya Ekle</CardTitle>
-          <CardDescription>Görsel veya video yükleyin, veya bilgisayardaki bir klasörden seçin</CardDescription>
+          <CardDescription>Görsel veya video yükleyin, veya bilgisayardaki bir klasörden seçin. Büyük dosyalar pano performansı için atlanır.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <label className="cursor-pointer">
@@ -261,7 +268,7 @@ export default function SlideSettings() {
                 <div className="flex flex-col items-center gap-2">
                   <Upload className="w-10 h-10 text-muted-foreground" />
                   <p className="text-sm font-medium">Dosyaları sürükleyin veya tıklayın</p>
-                  <p className="text-xs text-muted-foreground">PNG, JPG, GIF, WebP, MP4, WebM</p>
+                  <p className="text-xs text-muted-foreground">PNG, JPG, GIF, WebP en fazla {formatBytes(MAX_IMAGE_BYTES)} · MP4, WebM en fazla {formatBytes(MAX_VIDEO_BYTES)}</p>
                 </div>
               )}
             </div>

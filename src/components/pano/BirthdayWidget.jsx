@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Cake } from 'lucide-react';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
+import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 
 export default function BirthdayWidget({ birthdays, settings }) {
   const { ref, px } = useContainerScale();
+  const isPageVisible = usePageVisibility();
   const [currentIdx, setCurrentIdx] = useState(0);
   const now = new Date();
   const month = String(now.getMonth() + 1).padStart(2, '0');
@@ -18,12 +20,12 @@ export default function BirthdayWidget({ birthdays, settings }) {
   }) || [];
 
   useEffect(() => {
-    if (todayBirthdays.length <= 1) return;
+    if (!isPageVisible || todayBirthdays.length <= 1) return;
     const timer = setInterval(() => {
       setCurrentIdx(prev => (prev + 1) % todayBirthdays.length);
     }, 7000);
     return () => clearInterval(timer);
-  }, [todayBirthdays.length]);
+  }, [todayBirthdays.length, isPageVisible]);
 
   if (todayBirthdays.length === 0) {
     return (

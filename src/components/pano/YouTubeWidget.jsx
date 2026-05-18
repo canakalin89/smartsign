@@ -1,64 +1,23 @@
 import React, { useEffect, useRef, useState, useId } from 'react';
 import { reportError } from '@/lib/logger';
-
-function getYouTubeVideoId(url) {
-  if (!url) return null;
-  const patterns = [
-    /youtube\.com\/watch\?v=([^&]+)/,
-    /youtu\.be\/([^?]+)/,
-    /youtube\.com\/embed\/([^?]+)/,
-    /youtube\.com\/live\/([^?&]+)/,
-  ];
-  for (const p of patterns) {
-    const m = url.match(p);
-    if (m) return m[1];
-  }
-  const vMatch = url.match(/[?&]v=([^&]+)/);
-  if (vMatch) return vMatch[1];
-  return null;
-}
-
-function getYouTubePlaylistId(url) {
-  if (!url) return null;
-  const m = url.match(/[?&]list=([^&]+)/);
-  return m?.[1] || null;
-}
-
-let youtubeApiPromise = null;
-
-function loadYouTubeAPI() {
-  if (youtubeApiPromise) return youtubeApiPromise;
-  youtubeApiPromise = new Promise((resolve) => {
-    if (window.YT && window.YT.Player) {
-      resolve(window.YT);
-      return;
-    }
-    const prevCallback = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      if (typeof prevCallback === 'function') {
-        try { prevCallback(); } catch { /* ignore */ }
-      }
-      resolve(window.YT);
-    };
-    if (!document.getElementById('youtube-iframe-api')) {
-      const tag = document.createElement('script');
-      tag.id = 'youtube-iframe-api';
-      tag.src = 'https://www.youtube.com/iframe_api';
-      document.body.appendChild(tag);
-    }
-  });
-  return youtubeApiPromise;
-}
+import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
+import { getYouTubePlaylistId, getYouTubeVideoId, loadYouTubeAPI } from '@/lib/youtube';
 
 export default function YouTubeWidget({ video, editMode }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, ''); // YT API DOM ID için güvenli
   const playerId = `yt-player-${uid}`;
+  const isPageVisible = usePageVisibility();
   const containerRef = useRef(null);
   const playerRef = useRef(null);
+  const visibleRef = useRef(isPageVisible);
   const [status, setStatus] = useState('loading'); // loading | ready | error | empty
 
   const videoId = video ? getYouTubeVideoId(video.url) : null;
   const playlistId = video ? getYouTubePlaylistId(video.url) : null;
+
+  useEffect(() => {
+    visibleRef.current = isPageVisible;
+  }, [isPageVisible]);
 
   useEffect(() => {
     if (editMode) return;
@@ -108,8 +67,10 @@ export default function YouTubeWidget({ video, editMode }) {
               if (video.muted !== false) {
                 try { e.target.mute(); } catch { /* ignore */ }
               }
-              if (video.autoplay !== false) {
+              if (visibleRef.current && video.autoplay !== false) {
                 try { e.target.playVideo(); } catch { /* ignore */ }
+              } else {
+                try { e.target.pauseVideo(); } catch { /* ignore */ }
               }
             },
             onError: () => setStatus('error'),
@@ -129,6 +90,17 @@ export default function YouTubeWidget({ video, editMode }) {
       }
     };
   }, [video?.id, video?.url, video?.autoplay, video?.muted, video?.controls, video?.loop, videoId, playlistId, playerId, editMode]);
+
+  useEffect(() => {
+    if (!playerRef.current) return;
+    try {
+      if (!editMode && isPageVisible && video?.autoplay !== false) {
+        playerRef.current.playVideo();
+      } else {
+        playerRef.current.pauseVideo();
+      }
+    } catch { /* ignore */ }
+  }, [editMode, isPageVisible, video?.autoplay]);
 
   if (!video) {
     return (

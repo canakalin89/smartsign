@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { useScale } from '@/hooks/useScale.jsx';
 import { useWeather, getWeatherInfo, WEATHER_THEMES } from '@/hooks/useWeather.jsx';
+import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 
 const WEATHER_ICONS = {
   sun: Sun,
@@ -16,15 +17,18 @@ const WEATHER_ICONS = {
   'cloud-lightning': CloudLightning,
 };
 
-export default function PanoHeader({ settings }) {
+function PanoHeader({ settings }) {
   const { px } = useScale();
+  const isPageVisible = usePageVisibility();
   const [now, setNow] = useState(new Date());
   const { weather, cityName } = useWeather(settings);
 
   useEffect(() => {
+    if (!isPageVisible) return;
+    setNow(new Date());
     const t = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(t);
-  }, []);
+  }, [isPageVisible]);
 
   const timeStr = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const dateStr = now.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -118,3 +122,5 @@ export default function PanoHeader({ settings }) {
     </div>
   );
 }
+
+export default React.memo(PanoHeader);

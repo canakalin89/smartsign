@@ -8,23 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Trash2, Plus, ArrowUp, ArrowDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportError } from '@/lib/logger';
-
-function getYouTubeVideoId(url) {
-  if (!url) return null;
-  const patterns = [
-    /youtube\.com\/watch\?v=([^&]+)/,
-    /youtu\.be\/([^?]+)/,
-    /youtube\.com\/embed\/([^?]+)/,
-    /youtube\.com\/live\/([^?&]+)/,
-  ];
-  for (const p of patterns) {
-    const m = url.match(p);
-    if (m) return m[1];
-  }
-  const vMatch = url.match(/[?&]v=([^&]+)/);
-  if (vMatch) return vMatch[1];
-  return null;
-}
+import { getYouTubeVideoId } from '@/lib/youtube';
 
 export default function YouTubeSettings() {
   const queryClient = useQueryClient();

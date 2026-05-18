@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
+import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 
 export default function DutyStaffWidget({ dutyStaff }) {
   const { ref, px } = useContainerScale();
+  const isPageVisible = usePageVisibility();
   const now = new Date();
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, '0');
@@ -22,12 +24,12 @@ export default function DutyStaffWidget({ dutyStaff }) {
   }, [dutyStaff, todayDate]);
 
   useEffect(() => {
-    if (dutyAreas.length <= 1) return;
+    if (!isPageVisible || dutyAreas.length <= 1) return;
     const timer = setInterval(() => {
       setCurrentAreaIdx(prev => (prev + 1) % dutyAreas.length);
     }, 7000);
     return () => clearInterval(timer);
-  }, [dutyAreas.length]);
+  }, [dutyAreas.length, isPageVisible]);
 
   if (dutyAreas.length === 0) {
    return (

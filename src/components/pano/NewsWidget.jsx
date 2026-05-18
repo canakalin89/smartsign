@@ -2,12 +2,14 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Newspaper } from 'lucide-react';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
+import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 import { fetchTrtEducationNews } from '@/lib/trtNewsFeed';
 
 const TITLE_STEPS = [40, 36, 32, 28, 26, 24, 22, 20, 18, 16];
 
 export default function NewsWidget() {
   const { ref, px } = useContainerScale();
+  const isPageVisible = usePageVisibility();
   const measureRef = useRef(null);
   const [items, setItems] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -18,6 +20,7 @@ export default function NewsWidget() {
   const [imageOk, setImageOk] = useState(true);
 
   useEffect(() => {
+    if (!isPageVisible) return;
     let cancelled = false;
     const load = async () => {
       try {
@@ -36,15 +39,15 @@ export default function NewsWidget() {
       cancelled = true;
       clearInterval(timer);
     };
-  }, []);
+  }, [isPageVisible]);
 
   useEffect(() => {
-    if (items.length <= 1) return;
+    if (!isPageVisible || items.length <= 1) return;
     const timer = setInterval(() => {
       setCurrentIndex(prev => (prev + 1) % items.length);
     }, 10000);
     return () => clearInterval(timer);
-  }, [items.length]);
+  }, [items.length, isPageVisible]);
 
   useEffect(() => {
     const el = ref.current;

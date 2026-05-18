@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
+import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 
 const QUOTES = [
   'Hayatta en hakiki mürşit ilimdir.',
@@ -68,6 +69,7 @@ function getNationalDayForKey(today) {
 
 export default function AtaturkWidget() {
   const { ref, px } = useContainerScale();
+  const isPageVisible = usePageVisibility();
   const [index, setIndex] = useState(0);
   const [imgError, setImgError] = useState(false);
   const [useFallbackImage, setUseFallbackImage] = useState(false);
@@ -81,15 +83,17 @@ export default function AtaturkWidget() {
     : QUOTES[index];
 
   useEffect(() => {
-    if (nationalDay) return;
+    if (!isPageVisible || nationalDay) return;
     const timer = setInterval(() => setIndex(prev => (prev + 1) % QUOTES.length), 7000);
     return () => clearInterval(timer);
-  }, [nationalDay]);
+  }, [nationalDay, isPageVisible]);
 
   useEffect(() => {
+    if (!isPageVisible) return;
+    setTodayKey(getTodayKey());
     const timer = setInterval(() => setTodayKey(getTodayKey()), 60 * 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [isPageVisible]);
 
   useEffect(() => {
     setImgError(false);

@@ -62,7 +62,7 @@ const COLS = 24;
 const ROWS = 20;
 const MARGIN = 6;
 
-export default function DraggableGrid({
+function DraggableGrid({
   settings, dutyStaff, announcements, slides, birthdays, customModules, videos,
   editMode, layout, onLayoutChange, onRemoveWidget,
 }) {
@@ -207,3 +207,5 @@ export default function DraggableGrid({
     </div>
   );
 }
+
+export default React.memo(DraggableGrid);

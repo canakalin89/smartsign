@@ -2,64 +2,21 @@ import React, { useState, useEffect, useMemo, useCallback, useRef, useId } from 
 import { motion, AnimatePresence } from 'framer-motion';
 import { Image as ImageIcon } from 'lucide-react';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
+import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 import { reportError } from '@/lib/logger';
+import { getYouTubePlaylistId, getYouTubeVideoId, loadYouTubeAPI } from '@/lib/youtube';
 
-/* ─── YouTube Helpers ─── */
-function getYouTubeVideoId(url) {
-  if (!url) return null;
-  const patterns = [
-    /youtube\.com\/watch\?v=([^&]+)/,
-    /youtu\.be\/([^?]+)/,
-    /youtube\.com\/embed\/([^?]+)/,
-    /youtube\.com\/live\/([^?&]+)/,
-  ];
-  for (const p of patterns) {
-    const m = url.match(p);
-    if (m) return m[1];
-  }
-  const vMatch = url.match(/[?&]v=([^&]+)/);
-  if (vMatch) return vMatch[1];
-  return null;
-}
-
-function getYouTubePlaylistId(url) {
-  if (!url) return null;
-  const m = url.match(/[?&]list=([^&]+)/);
-  return m?.[1] || null;
-}
-
-let youtubeApiPromise = null;
-
-function loadYouTubeAPI() {
-  if (youtubeApiPromise) return youtubeApiPromise;
-  youtubeApiPromise = new Promise((resolve) => {
-    if (window.YT && window.YT.Player) {
-      resolve(window.YT);
-      return;
-    }
-    const prevCallback = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      if (typeof prevCallback === 'function') {
-        try { prevCallback(); } catch { /* ignore */ }
-      }
-      resolve(window.YT);
-    };
-    if (!document.getElementById('youtube-iframe-api')) {
-      const tag = document.createElement('script');
-      tag.id = 'youtube-iframe-api';
-      tag.src = 'https://www.youtube.com/iframe_api';
-      document.body.appendChild(tag);
-    }
-  });
-  return youtubeApiPromise;
-}
-
-function YouTubeSlide({ slide, shouldLoop, onEnded }) {
+function YouTubeSlide({ slide, shouldLoop, onEnded, isPageVisible }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const playerId = `slideshow-yt-${uid}`;
   const playerRef = useRef(null);
+  const visibleRef = useRef(isPageVisible);
   const videoId = getYouTubeVideoId(slide?.image_url);
   const playlistId = getYouTubePlaylistId(slide?.image_url);
+
+  useEffect(() => {
+    visibleRef.current = isPageVisible;
+  }, [isPageVisible]);
 
   useEffect(() => {
     if (!slide || (!videoId && !playlistId)) return;
@@ -106,8 +63,10 @@ function YouTubeSlide({ slide, shouldLoop, onEnded }) {
               if (slide.youtube_mute !== false) {
                 try { e.target.mute(); } catch { /* ignore */ }
               }
-              if (slide.youtube_autoplay !== false) {
+              if (visibleRef.current && slide.youtube_autoplay !== false) {
                 try { e.target.playVideo(); } catch { /* ignore */ }
+              } else {
+                try { e.target.pauseVideo(); } catch { /* ignore */ }
               }
             },
             onStateChange: (e) => {
@@ -136,6 +95,17 @@ function YouTubeSlide({ slide, shouldLoop, onEnded }) {
     };
   }, [slide?.id, slide?.image_url, slide?.youtube_autoplay, slide?.youtube_mute, slide?.youtube_loop, videoId, playlistId, playerId, shouldLoop, onEnded]);
 
+  useEffect(() => {
+    if (!playerRef.current) return;
+    try {
+      if (isPageVisible && slide?.youtube_autoplay !== false) {
+        playerRef.current.playVideo();
+      } else {
+        playerRef.current.pauseVideo();
+      }
+    } catch { /* ignore */ }
+  }, [isPageVisible, slide?.youtube_autoplay]);
+
   if (!videoId && !playlistId) {
     return (
       <div className="absolute inset-0 flex items-center justify-center bg-slate-950 text-red-200 text-xs">
@@ -150,6 +120,8 @@ function YouTubeSlide({ slide, shouldLoop, onEnded }) {
 /* ─── Component ─── */
 export default function SlideShow({ slides, interval = 5 }) {
   const { ref, px } = useContainerScale(600);
+  const isPageVisible = usePageVisibility();
+  const videoRef = useRef(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const activeSlides = useMemo(
     () => slides?.filter(s => s.is_active !== false) || [],
@@ -174,15 +146,24 @@ export default function SlideShow({ slides, interval = 5 }) {
   }, [activeSlides.length, currentIndex]);
 
   useEffect(() => {
-    if (activeSlides.length <= 1 || isVideo || isYouTube) return;
+    if (!isPageVisible || activeSlides.length <= 1 || isVideo || isYouTube) return;
     const delay = Math.max(1, Number(interval) || 5) * 1000;
     const timer = setTimeout(goNext, delay);
     return () => clearTimeout(timer);
-  }, [activeSlides.length, currentSlide?.id, currentSlide?.image_url, interval, isVideo, isYouTube, goNext]);
+  }, [activeSlides.length, currentSlide?.id, currentSlide?.image_url, interval, isVideo, isYouTube, isPageVisible, goNext]);
 
   const handleVideoEnded = useCallback(() => {
     if (activeSlides.length > 1) goNext();
   }, [activeSlides.length, goNext]);
+
+  useEffect(() => {
+    if (!isVideo || !videoRef.current) return;
+    if (isPageVisible) {
+      videoRef.current.play().catch(() => {});
+    } else {
+      videoRef.current.pause();
+    }
+  }, [isPageVisible, isVideo, currentSlide?.id]);
 
   if (activeSlides.length === 0) {
     return (
@@ -216,10 +197,12 @@ export default function SlideShow({ slides, interval = 5 }) {
               slide={currentSlide}
               shouldLoop={activeSlides.length <= 1}
               onEnded={handleVideoEnded}
+              isPageVisible={isPageVisible}
             />
           </motion.div>
         ) : isVideo ? (
           <motion.video
+            ref={videoRef}
             key={`video-${currentSlide?.id || safeIndex}`}
             src={currentSlide.image_url}
             autoPlay

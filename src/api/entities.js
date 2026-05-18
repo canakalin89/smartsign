@@ -11,6 +11,7 @@ export const Entities = {
   DutyStaff: ent.DutyStaff,
   Slide: ent.Slide,
   SchoolBirthday: ent.SchoolBirthday,
+  CustomModule: ent.CustomModule,
   YouTube: ent.YouTube,
 };
 

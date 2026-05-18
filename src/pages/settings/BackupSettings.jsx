@@ -14,6 +14,7 @@ const ENTITY_MAP = {
   DutyStaff: 'duty_staff',
   Slide: 'slides',
   SchoolBirthday: 'birthdays',
+  CustomModule: 'custom_modules',
   YouTube: 'youtube',
 };
 
@@ -200,7 +201,7 @@ export default function BackupSettings() {
             <Download className="w-5 h-5 text-primary" /> Yedek Al
           </CardTitle>
           <CardDescription>
-            Tüm pano verilerini (ayarlar, duyurular, nöbet, slayt, doğum günleri, YouTube) ve yerel pano düzenini tek bir JSON dosyası olarak indirin.
+            Tüm pano verilerini (ayarlar, duyurular, nöbet, slayt, doğum günleri, özel modüller, YouTube) ve yerel pano düzenini tek bir JSON dosyası olarak indirin.
           </CardDescription>
         </CardHeader>
         <CardContent>
