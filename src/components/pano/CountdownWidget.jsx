@@ -19,27 +19,14 @@ function clampNumber(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
-function fitMonospaceFont({ text, maxWidth, maxHeight, min = 22, max = 76 }) {
-  const chars = Math.max(1, text?.length || 1);
-  const widthFit = maxWidth > 0 ? maxWidth / (chars * 0.62) : max;
-  const heightFit = maxHeight > 0 ? maxHeight * 0.74 : max;
-  return Math.round(clampNumber(Math.min(widthFit, heightFit, max), min, max));
-}
-
-function formatCompactRemaining(remaining) {
-  if (!remaining) return '';
-  const dayPart = remaining.days > 0 ? `${remaining.days}g ` : '';
-  return `${dayPart}${String(remaining.hours).padStart(2, '0')}:${String(remaining.minutes).padStart(2, '0')}:${String(remaining.seconds).padStart(2, '0')}`;
-}
-
-function TimeBlock({ value, label, fontSize, labelSize, blockHeight }) {
+function TimeBlock({ value, label, fontSize, labelSize, blockHeight, emphasis = false }) {
   return (
     <div className="flex flex-col items-center flex-1 min-w-0">
       <div
-        className="bg-white/75 border border-orange-100 w-full flex items-center justify-center rounded-md shadow-sm"
+        className={`${emphasis ? 'bg-orange-500 border-orange-500 text-white' : 'bg-white/75 border-orange-100 text-slate-800'} border w-full flex items-center justify-center rounded-md shadow-sm`}
         style={{ minHeight: blockHeight }}
       >
-        <span className="font-mono font-black tabular-nums text-slate-800 leading-none" style={{ fontSize }}>
+        <span className="font-mono font-black tabular-nums leading-none" style={{ fontSize }}>
           {String(value).padStart(2, '0')}
         </span>
       </div>
@@ -90,20 +77,16 @@ export default function CountdownWidget({ settings, layoutMode }) {
   const safeHeight = height || 180;
   const ratio = safeWidth / Math.max(1, safeHeight);
   const compactWide = layoutMode === 'compactWide' || safeHeight < 135;
-  const useLinearTimer = compactWide || ratio < 1.35 || safeWidth < 360;
+  const useStackedTimer = compactWide || ratio < 1.35 || safeWidth < 360;
   const padding = clampNumber(Math.round(Math.min(safeWidth, safeHeight) / 16), 8, 18);
   const headerFont = clampNumber(Math.round(safeWidth / 24), 10, 18);
   const labelFont = clampNumber(Math.round(safeWidth / 52), 7, 11);
   const blockHeight = clampNumber(Math.round((safeHeight - padding * 2 - headerFont - 34) * 0.58), 34, 86);
   const blockNumberFont = clampNumber(Math.round(Math.min(safeWidth / 13, blockHeight * 0.62)), 22, 48);
-  const compactText = formatCompactRemaining(remaining);
-  const compactFont = fitMonospaceFont({
-    text: compactText,
-    maxWidth: safeWidth - padding * 2,
-    maxHeight: safeHeight - padding * 2 - headerFont - 28,
-    min: 28,
-    max: 78,
-  });
+  const stackedDayHeight = clampNumber(Math.round((safeHeight - padding * 2 - headerFont - 46) * 0.45), 42, 92);
+  const stackedUnitHeight = clampNumber(Math.round((safeHeight - padding * 2 - headerFont - stackedDayHeight - 48) * 0.7), 30, 58);
+  const stackedDayFont = clampNumber(Math.round(Math.min(safeWidth / 5, stackedDayHeight * 0.62)), 32, 78);
+  const stackedUnitFont = clampNumber(Math.round(Math.min(safeWidth / 10, stackedUnitHeight * 0.62)), 20, 42);
 
   return (
     <div ref={ref} className="w-full h-full flex flex-col overflow-hidden" style={{ padding, gap: clampNumber(Math.round(safeHeight / 28), 6, 12) }}>
@@ -142,13 +125,13 @@ export default function CountdownWidget({ settings, layoutMode }) {
             className="w-full"
           >
             {remaining ? (
-              useLinearTimer ? (
-                <div className="text-center">
-                  <div className="font-mono font-black tabular-nums text-slate-800 leading-none" style={{ fontSize: compactFont }}>
-                    {compactText}
-                  </div>
-                  <div className="font-black uppercase tracking-widest text-orange-500" style={{ fontSize: labelFont, marginTop: 8 }}>
-                    {remaining.days > 0 ? 'Gün  Saat:Dakika:Saniye' : 'Saat:Dakika:Saniye'}
+              useStackedTimer ? (
+                <div className="w-full text-center" style={{ display: 'grid', gap: 8 }}>
+                  <TimeBlock value={remaining.days} label="Gün" fontSize={stackedDayFont} labelSize={labelFont} blockHeight={stackedDayHeight} emphasis />
+                  <div className="grid grid-cols-3" style={{ gap: 6 }}>
+                    <TimeBlock value={remaining.hours} label="Saat" fontSize={stackedUnitFont} labelSize={labelFont} blockHeight={stackedUnitHeight} />
+                    <TimeBlock value={remaining.minutes} label="Dakika" fontSize={stackedUnitFont} labelSize={labelFont} blockHeight={stackedUnitHeight} />
+                    <TimeBlock value={remaining.seconds} label="Saniye" fontSize={stackedUnitFont} labelSize={labelFont} blockHeight={stackedUnitHeight} />
                   </div>
                 </div>
               ) : (
