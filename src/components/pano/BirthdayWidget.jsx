@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Cake, UserRound } from 'lucide-react';
+import { Cake } from 'lucide-react';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 
 export default function BirthdayWidget({ birthdays, settings }) {
@@ -93,7 +93,7 @@ export default function BirthdayWidget({ birthdays, settings }) {
                 className="bg-amber-100 flex items-center justify-center rounded-xl shadow-sm"
                 style={{ width: px(46), height: px(46) }}
               >
-                <UserRound style={{ width: px(24), height: px(24), color: '#d97706' }} aria-hidden="true" />
+                <Cake style={{ width: px(24), height: px(24), color: '#d97706' }} aria-hidden="true" />
               </div>
             )}
 
