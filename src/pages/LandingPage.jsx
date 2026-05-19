@@ -13,19 +13,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-slate-950 text-white relative overflow-hidden">
       {/* Arka plan */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <motion.div
-          animate={{ scale: [1, 1.2, 1], rotate: [0, 10, -10, 0] }}
-          transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -top-40 -right-40 w-[600px] h-[600px] rounded-full bg-indigo-600/20 blur-[120px]"
-        />
-        <motion.div
-          animate={{ scale: [1, 1.3, 1], rotate: [0, -15, 15, 0] }}
-          transition={{ duration: 25, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -bottom-40 -left-40 w-[500px] h-[500px] rounded-full bg-violet-600/15 blur-[100px]"
-        />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full bg-blue-500/5 blur-[150px]" />
-      </div>
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#1e293b_0%,#020617_48%,#020617_100%)] pointer-events-none" />
       <div
         className="absolute inset-0 opacity-[0.03]"
         style={{
@@ -112,12 +100,51 @@ export default function LandingPage() {
             </motion.div>
           </div>
 
+          {/* Gerçek uygulama ekranları */}
+          <div className="relative min-h-[520px]">
+            <div className="absolute right-0 top-0 w-[92%] overflow-hidden rounded-xl border border-white/15 bg-white shadow-2xl shadow-black/40">
+              <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2">
+                <span className="text-xs font-black uppercase text-slate-500">Pano Ekranı</span>
+                <span className="text-xs font-bold text-slate-400">/display</span>
+              </div>
+              <img
+                src="/landing-app-screen.png"
+                alt="PikselPano pano ekranı"
+                className="block aspect-[16/10] w-full object-cover object-top"
+              />
+            </div>
+
+            <div className="absolute left-0 top-48 w-[70%] overflow-hidden rounded-xl border border-white/15 bg-white shadow-2xl shadow-black/50">
+              <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2">
+                <span className="text-xs font-black uppercase text-slate-500">Yönetim</span>
+                <span className="text-xs font-bold text-slate-400">Genel Ayarlar</span>
+              </div>
+              <img
+                src="/landing-settings-screen.png"
+                alt="PikselPano genel ayarlar ekranı"
+                className="block aspect-[16/9] w-full object-cover object-top"
+              />
+            </div>
+
+            <div className="absolute bottom-0 right-6 w-[58%] overflow-hidden rounded-xl border border-white/15 bg-white shadow-2xl shadow-black/50">
+              <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2">
+                <span className="text-xs font-black uppercase text-slate-500">Slayt Alanı</span>
+                <span className="text-xs font-bold text-slate-400">Medya ve Süre</span>
+              </div>
+              <img
+                src="/landing-slides-screen.png"
+                alt="PikselPano slayt ayarları ekranı"
+                className="block aspect-[16/9] w-full object-cover object-top"
+              />
+            </div>
+          </div>
+
           {/* Mockup */}
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.8, delay: 0.4 }}
-            className="relative"
+            className="hidden"
           >
             <div className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm overflow-hidden shadow-2xl shadow-black/40">
               <div className="flex items-center gap-2 px-4 py-3 border-b border-white/10 bg-white/5">
