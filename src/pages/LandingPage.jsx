@@ -23,18 +23,18 @@ import {
 const FEATURE_GROUPS = [
   {
     icon: Monitor,
-    title: 'Pano ekranı',
-    desc: 'Ders saati, duyurular, slaytlar, hava durumu ve özel günler tek ekranda dengeli görünür.',
+    title: 'Okul bilgileri',
+    desc: 'Okul adı, logo, tarih, saat, hava durumu ve kayan yazı pano ekranında düzenli görünür.',
   },
   {
     icon: Settings,
-    title: 'İçerik yönetimi',
-    desc: 'Okul bilgileri, slaytlar, YouTube içerikleri, duyurular ve yedekleme aynı panelden yönetilir.',
+    title: 'Duyuru ve medya',
+    desc: 'Duyurular, görseller, videolar ve YouTube bağlantıları yönetim panelinden eklenir.',
   },
   {
     icon: LayoutGrid,
-    title: 'Esnek yerleşim',
-    desc: 'Widgetlar sürüklenir, boyutlandırılır ve hazır şablonlarla farklı ekranlara uyarlanır.',
+    title: 'Yerleşim düzeni',
+    desc: 'Widgetlar sürüklenip boyutlandırılır; hazır şablonlarla farklı ekranlara uyarlanır.',
   },
 ];
 
@@ -75,18 +75,18 @@ const CHECKS = [
 const TRUST_ITEMS = [
   {
     icon: ShieldCheck,
-    title: 'Okul verileri kontrolünüzde',
-    desc: 'Pano içerikleri ve ayarlar yerel cihazda tutulur. Yedek alıp geri yükleyebilir, örnek Excel şablonlarını boş ve güvenli şekilde kullanabilirsiniz.',
+    title: 'Veriler okul cihazında',
+    desc: 'Pano içerikleri ve ayarlar yerel cihazda tutulur. Yedek alıp geri yükleyebilirsiniz.',
   },
   {
     icon: Eye,
-    title: 'Uzaktan okunur ekran',
-    desc: 'Widgetlar okul koridoru, akıllı tahta ve TV ekranları için büyük, sade ve okunabilir olacak şekilde düzenlenir.',
+    title: 'Koridor ve giriş ekranları',
+    desc: 'LCD TV, akıllı tahta veya bilgisayarda tam ekran açılarak kullanılabilir.',
   },
   {
     icon: Settings,
-    title: 'Öğretmen dostu yönetim',
-    desc: 'Duyuru, nöbet, slayt, doğum günü ve ders saatleri karmaşık ayarlarla uğraşmadan yönetilebilir.',
+    title: 'Kolay içerik girişi',
+    desc: 'Duyuru, nöbet, slayt, doğum günü ve ders saatleri ayrı sayfalardan düzenlenir.',
   },
 ];
 
@@ -143,18 +143,18 @@ export default function LandingPage() {
             >
               <div className="mb-5 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-sm font-bold text-slate-200">
                 <ShieldCheck className="h-4 w-4 text-emerald-300" />
-                Okullar ve öğretmenler için güvenilir pano sistemi
+                Okullar için dijital pano uygulaması
               </div>
               <h1 className="text-5xl font-black leading-none text-white sm:text-6xl lg:text-7xl">
-                PikselPano
+                Okullar İçin Dijital Pano Uygulaması
               </h1>
               <p className="mt-5 text-2xl font-black leading-tight text-slate-100 sm:text-3xl">
-                Okul ekranınızı güvenle, okunur ve düzenli tutar.
+                LCD TV, akıllı tahta ve koridor ekranları için.
               </p>
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-300">
-                PikselPano; duyurular, slaytlar, ders saatleri, nöbetçi öğretmenler,
-                doğum günleri ve belirli günleri öğretmenlerin kolayca yönetebileceği
-                sade bir okul panosunda toplar.
+                PikselPano; duyurular, slaytlar, nöbetçi öğretmenler, ders saatleri,
+                hava durumu, doğum günleri ve özel gün bilgilerini tek ekranda gösterir.
+                Yönetim panelinden içerikleri kolayca düzenleyebilirsiniz.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <button
@@ -182,8 +182,8 @@ export default function LandingPage() {
                 ))}
               </div>
               <p className="mt-6 max-w-xl text-sm leading-relaxed text-slate-400">
-                Reklam, karmaşık üyelik akışı veya okul dışı bir yayın paneli hissi vermez;
-                okul içinde günlük kullanım için sade tutulmuştur.
+                Koridorlarda bulunan ekranları daha etkin kullanmak isteyen okullar için
+                sade, kurulabilir ve yedeklenebilir bir pano aracıdır.
               </p>
             </motion.div>
           </div>
@@ -231,15 +231,15 @@ export default function LandingPage() {
           <div className="mx-auto max-w-6xl">
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.75fr_1.25fr] lg:items-start">
               <div>
-                <p className="text-sm font-black uppercase tracking-wide text-emerald-300">
-                  Okullar neden rahat kullanabilir?
+                <p className="text-sm font-black uppercase text-emerald-300">
+                  Okulda kullanımı kolay
                 </p>
                 <h2 className="mt-3 text-3xl font-black text-white">
-                  Öğretmenlerin ve okul yönetiminin rahatça kullanabileceği kadar sade.
+                  Öğretmenler ve okul yönetimi için anlaşılır yönetim.
                 </h2>
                 <p className="mt-4 text-lg leading-relaxed text-slate-300">
-                  PikselPano; okulda her gün açılıp kullanılacak bir pano aracı gibi
-                  tasarlandı. İçerik ekleme, pano görüntüleme ve yedekleme işleri anlaşılır tutuldu.
+                  İçerik ekleme, pano görüntüleme, Excel aktarımı ve yedekleme işlemleri
+                  okulda günlük kullanım düşünülerek düzenlendi.
                 </p>
               </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -258,10 +258,10 @@ export default function LandingPage() {
         <section id="ozellikler" className="border-y border-white/8 bg-white/[0.03] px-5 py-16">
           <div className="mx-auto max-w-6xl">
             <div className="max-w-2xl">
-              <h2 className="text-3xl font-black text-white">Pano, yönetim ve okul akışı bir arada.</h2>
+              <h2 className="text-3xl font-black text-white">Yönetim panelinde neler yapılır?</h2>
               <p className="mt-3 text-lg leading-relaxed text-slate-300">
-                PikselPano karmaşık bir yayın sistemi gibi değil, okulda her gün kullanılacak
-                pratik bir ekran aracı gibi çalışır.
+                Okul bilgileri, duyurular, slaytlar, YouTube içerikleri, nöbet programı,
+                doğum günleri, ders saatleri ve yedekleme aynı panelden yönetilir.
               </p>
             </div>
             <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -279,10 +279,10 @@ export default function LandingPage() {
         <section className="mx-auto max-w-6xl px-5 py-16">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
             <div>
-              <h2 className="text-3xl font-black text-white">Okul panosunda gereken temel parçalar hazır.</h2>
+              <h2 className="text-3xl font-black text-white">Pano ekranında neler gösterilir?</h2>
               <p className="mt-3 text-lg leading-relaxed text-slate-300">
-                Her widget kendi alanına göre okunur kalacak şekilde düzenlendi. İhtiyacınız olanları
-                ekleyip panoda istediğiniz yere taşıyabilirsiniz.
+                Okulda sık kullanılan bilgiler ayrı widgetlar olarak eklenir. İhtiyacınız olanları
+                seçip pano ekranında istediğiniz yere taşıyabilirsiniz.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -299,7 +299,7 @@ export default function LandingPage() {
         <section className="border-y border-white/8 bg-white/[0.03] px-5 py-16">
           <div className="mx-auto max-w-6xl">
             <div className="mb-10 max-w-2xl">
-              <h2 className="text-3xl font-black text-white">Üç adımda kullanıma alın.</h2>
+              <h2 className="text-3xl font-black text-white">Okulda nasıl kullanılır?</h2>
               <p className="mt-3 text-lg text-slate-300">
                 Okul bilgilerini girin, içerikleri ekleyin ve pano ekranını tam ekranda açın.
               </p>
@@ -308,7 +308,7 @@ export default function LandingPage() {
               {[
                 ['01', 'Okul bilgileri', 'Okul adı, logo, kayan yazı ve hava durumu ayarlarını girin.'],
                 ['02', 'İçerikleri ekleyin', 'Duyuru, slayt, doğum günü, nöbet ve geri sayım bilgilerini düzenleyin.'],
-                ['03', 'Panoyu açın', 'Ekranı TV, akıllı tahta veya bilgisayarda tam ekran kullanın.'],
+                ['03', 'Uygulamaya Git', 'Ekranı TV, akıllı tahta veya bilgisayarda tam ekran kullanın.'],
               ].map(([num, title, desc]) => (
                 <div key={num} className="rounded-lg border border-white/10 bg-[#111c2f] p-6">
                   <p className="font-mono text-sm font-black text-sky-300">{num}</p>
@@ -335,7 +335,7 @@ export default function LandingPage() {
         <section className="border-y border-white/8 bg-white/[0.03] px-5 py-16">
           <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
             <div>
-              <p className="text-sm font-black uppercase tracking-wide text-sky-300">
+              <p className="text-sm font-black uppercase text-sky-300">
                 Kullanılan teknolojiler
               </p>
               <h2 className="mt-3 text-3xl font-black text-white">
