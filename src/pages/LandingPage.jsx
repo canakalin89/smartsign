@@ -90,6 +90,15 @@ const TRUST_ITEMS = [
   },
 ];
 
+const TECH_ITEMS = [
+  'React ile geliştirilen modern web arayüzü',
+  'Vite ile hızlı çalışan uygulama yapısı',
+  'Tailwind CSS ile sade ve okunur tasarım',
+  'JavaScript ve TypeScript araçlarıyla bakım yapılabilir kod',
+  'PWA desteğiyle uygulama gibi kurulabilir kullanım',
+  'Excel aktarımı için XLSX desteği',
+];
+
 export default function LandingPage() {
   const navigate = useNavigate();
 
@@ -119,7 +128,7 @@ export default function LandingPage() {
           onClick={() => navigate('/display')}
           className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-white/10"
         >
-          Panoyu Aç
+          Uygulamaya Git
           <ChevronRight className="h-4 w-4" />
         </button>
       </nav>
@@ -153,7 +162,7 @@ export default function LandingPage() {
                   className="inline-flex items-center gap-3 rounded-lg bg-white px-6 py-4 text-lg font-black text-[#0d1626] transition-colors hover:bg-sky-50"
                 >
                   <Monitor className="h-5 w-5" />
-                  Panoyu Aç
+                  Uygulamaya Git
                   <ChevronRight className="h-5 w-5" />
                 </button>
                 <button
@@ -223,14 +232,14 @@ export default function LandingPage() {
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.75fr_1.25fr] lg:items-start">
               <div>
                 <p className="text-sm font-black uppercase tracking-wide text-emerald-300">
-                  Okul kullanımı için güven sinyalleri
+                  Okullar neden rahat kullanabilir?
                 </p>
                 <h2 className="mt-3 text-3xl font-black text-white">
                   Öğretmenlerin ve okul yönetiminin rahatça kullanabileceği kadar sade.
                 </h2>
                 <p className="mt-4 text-lg leading-relaxed text-slate-300">
-                  PikselPano; gösterişli bir reklam sayfasından çok, okulda gerçekten
-                  kullanılacak bir pano aracı olduğunu ilk bakışta anlatmalı.
+                  PikselPano; okulda her gün açılıp kullanılacak bir pano aracı gibi
+                  tasarlandı. İçerik ekleme, pano görüntüleme ve yedekleme işleri anlaşılır tutuldu.
                 </p>
               </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -323,6 +332,31 @@ export default function LandingPage() {
           </div>
         </section>
 
+        <section className="border-y border-white/8 bg-white/[0.03] px-5 py-16">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+            <div>
+              <p className="text-sm font-black uppercase tracking-wide text-sky-300">
+                Kullanılan teknolojiler
+              </p>
+              <h2 className="mt-3 text-3xl font-black text-white">
+                Tarayıcıda çalışan modern bir web uygulaması.
+              </h2>
+              <p className="mt-4 text-lg leading-relaxed text-slate-300">
+                PikselPano okul ekranlarında kolay açılabilsin, gerektiğinde yedeklenebilsin
+                ve farklı cihazlarda çalışabilsin diye web teknolojileriyle geliştirildi.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {TECH_ITEMS.map(item => (
+                <div key={item} className="flex items-start gap-3 rounded-lg border border-white/10 bg-[#111c2f] p-4">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0 text-sky-300" />
+                  <p className="font-bold leading-relaxed text-slate-200">{item}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section className="px-5 pb-16">
           <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 rounded-lg border border-white/10 bg-white/[0.04] p-8 md:grid-cols-[1fr_auto] md:items-center">
             <div>
@@ -336,7 +370,7 @@ export default function LandingPage() {
               className="inline-flex items-center justify-center gap-3 rounded-lg bg-white px-6 py-4 text-lg font-black text-[#0d1626] transition-colors hover:bg-sky-50"
             >
               <Monitor className="h-5 w-5" />
-              Panoyu Aç
+              Uygulamaya Git
             </button>
           </div>
         </section>
