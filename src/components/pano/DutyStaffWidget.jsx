@@ -56,10 +56,10 @@ export default function DutyStaffWidget({ dutyStaff }) {
   const widgetGap = clampNumber(Math.round(safeHeight / 28), 6, 12);
   const headerFont = clampNumber(Math.round(safeWidth / 34), 8, 10);
   const headerHeight = clampNumber(Math.round(safeHeight / 12), 18, 26);
-  const areaFont = clampNumber(Math.round(safeWidth / 12), 12, 28);
+  const areaFont = clampNumber(Math.round(Math.min(safeWidth / 15, safeHeight / 10)), 12, 22);
   const teacherFont = Math.max(
-    14,
-    Math.min(34, Math.round(Math.min(safeWidth / 10, (safeHeight - headerHeight - widgetGap * 3) / (teacherCount + 3))))
+    18,
+    Math.min(40, Math.round(Math.min(safeWidth / 8.5, (safeHeight - headerHeight - widgetGap * 3) / (teacherCount + 2.2))))
   );
 
   return (
@@ -85,16 +85,16 @@ export default function DutyStaffWidget({ dutyStaff }) {
           style={{ gap: widgetGap }}
         >
           <div
-            className="inline-flex items-center justify-center rounded-md border border-blue-100 bg-blue-50 text-blue-700 max-w-full"
-            style={{ padding: `${Math.max(4, Math.round(widgetPadding / 2))}px ${Math.max(8, widgetPadding)}px`, gap: Math.max(4, Math.round(widgetGap / 2)) }}
+            className="inline-flex items-center justify-center rounded-md border-2 border-blue-200 bg-blue-600 text-white max-w-full order-2 shadow-sm"
+            style={{ padding: `${Math.max(5, Math.round(widgetPadding / 2))}px ${Math.max(10, widgetPadding + 2)}px`, gap: Math.max(5, Math.round(widgetGap / 2)) }}
           >
-            <MapPin style={{ width: clampNumber(areaFont, 12, 16), height: clampNumber(areaFont, 12, 16) }} aria-hidden="true" />
+            <MapPin style={{ width: clampNumber(areaFont + 1, 13, 20), height: clampNumber(areaFont + 1, 13, 20) }} aria-hidden="true" />
             <span className="font-black leading-tight break-words" style={{ fontSize: areaFont }}>
               {current.area}
             </span>
           </div>
 
-          <div className="flex flex-col items-center justify-center max-w-full" style={{ gap: 3 }}>
+          <div className="flex flex-col items-center justify-center max-w-full order-1" style={{ gap: 4 }}>
             {current.teachers.map((teacher, i) => (
               <p
                 key={i}

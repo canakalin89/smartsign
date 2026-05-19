@@ -112,7 +112,7 @@ function AddWidgetPanel({ currentKeys, customModules, videos, onAdd, onClose }) 
                         className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition-all text-left"
                       >
                         <Palette className="w-4 h-4 text-slate-500 flex-shrink-0" />
-                        <span className="text-sm font-medium text-slate-700 truncate">{module.title || 'Özel Modül'}</span>
+                        <span className="text-sm font-medium leading-tight text-slate-700 break-words">{module.title || 'Özel Modül'}</span>
                       </button>
                     ))}
                   </div>
@@ -129,7 +129,7 @@ function AddWidgetPanel({ currentKeys, customModules, videos, onAdd, onClose }) 
                         className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-red-50 hover:border-red-300 transition-all text-left"
                       >
                         <Play className="w-4 h-4 text-slate-500 flex-shrink-0" />
-                        <span className="text-sm font-medium text-slate-700 truncate">{video.title || 'YouTube Videosu'}</span>
+                        <span className="text-sm font-medium leading-tight text-slate-700 break-words">{video.title || 'YouTube Videosu'}</span>
                       </button>
                     ))}
                   </div>

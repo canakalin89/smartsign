@@ -21,7 +21,7 @@ export const TEMPLATES = [
     id: 'assembly_focus',
     label: 'Tören ve Duyuru',
     icon: '▤',
-    description: 'Büyük slayt alanı, güçlü duyuru ve resmi gün köşesi',
+    description: 'Büyük slayt alanı, güçlü duyuru ve anma köşesi',
     layout: [
       { i: 'slideshow',     x: 0,  y: 0,  w: 16, h: 11 },
       { i: 'announcements', x: 16, y: 0,  w: 8,  h: 6 },
@@ -37,7 +37,7 @@ export const TEMPLATES = [
     id: 'exam_week',
     label: 'Sınav Haftası',
     icon: '▥',
-    description: 'Geri sayım, ders saati ve sınav duyuruları önceliklidir',
+    description: 'Geri sayım, ders saati ve önemli duyurular önceliklidir',
     layout: [
       { i: 'countdown',     x: 0,  y: 0,  w: 14, h: 9 },
       { i: 'announcements', x: 14, y: 0,  w: 10, h: 5 },
@@ -54,7 +54,7 @@ export const TEMPLATES = [
     id: 'compact_corridor',
     label: 'Koridor Ekranı',
     icon: '▧',
-    description: 'Uzaktan okunacak büyük sayaç, duyuru ve nöbet düzeni',
+    description: 'Uzaktan okunacak ders saati, duyuru ve nöbet düzeni',
     layout: [
       { i: 'lessontimer',   x: 0,  y: 0,  w: 10, h: 8 },
       { i: 'announcements', x: 10, y: 0,  w: 9,  h: 8 },
@@ -70,7 +70,7 @@ export const TEMPLATES = [
     id: 'media_wall',
     label: 'Görsel Vitrin',
     icon: '▨',
-    description: 'Etkinlik görselleri büyük, destek bilgileri altta düzenli',
+    description: 'Etkinlik görselleri büyük, destek bilgileri düzenli',
     layout: [
       { i: 'slideshow',     x: 0,  y: 0,  w: 18, h: 12 },
       { i: 'announcements', x: 18, y: 0,  w: 6,  h: 6 },
