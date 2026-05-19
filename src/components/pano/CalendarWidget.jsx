@@ -195,22 +195,18 @@ export default function CalendarWidget({ layoutMode = 'normal' }) {
   const today = useMemo(() => startOfDay(new Date()), []);
   const timeline = useMemo(() => getTimeline(today), [today]);
   const mainEvent = timeline[0];
-  const upcoming = timeline.slice(1, 5);
 
   const safeWidth = width || 260;
   const safeHeight = height || 180;
   const ratio = safeWidth / safeHeight;
   const isMicro = layoutMode === 'micro' || safeWidth < 180 || safeHeight < 120;
   const isWide = layoutMode === 'compactWide' || ratio >= 1.85;
-  const isTall = layoutMode === 'compactTall' || ratio <= 0.78;
-  const canShowList = !isMicro && (safeHeight >= 160 || safeWidth >= 360);
-  const listLimit = isTall ? 3 : isWide ? 3 : 4;
   const tone = TONE_STYLES[mainEvent?.tone] || TONE_STYLES.blue;
   const padding = clamp(Math.min(safeWidth, safeHeight) * 0.08, 8, 18);
   const labelFont = clamp(Math.min(safeWidth * 0.035, safeHeight * 0.085), 10, 15);
   const titleFont = clamp(Math.min(safeWidth * (isWide ? 0.052 : 0.07), safeHeight * 0.2), 18, 38);
   const metaFont = clamp(Math.min(safeWidth * 0.04, safeHeight * 0.12), 11, 17);
-  const itemFont = clamp(Math.min(safeWidth * 0.033, safeHeight * 0.085), 10, 15);
+  const descriptionFont = clamp(Math.min(safeWidth * 0.042, safeHeight * 0.105), 12, 19);
 
   if (!mainEvent) {
     return (
@@ -221,7 +217,7 @@ export default function CalendarWidget({ layoutMode = 'normal' }) {
   }
 
   const mainContent = (
-    <div className="min-w-0 flex-1">
+    <div className="min-w-0">
       <div className="flex items-center gap-2" style={{ color: tone.fg }}>
         <CalendarDays size={labelFont + 4} aria-hidden="true" />
         <p className="font-black uppercase" style={{ fontSize: labelFont, lineHeight: 1.05 }}>
@@ -250,45 +246,12 @@ export default function CalendarWidget({ layoutMode = 'normal' }) {
 
       {!isMicro && safeHeight >= 190 && (
         <p
-          className="mt-2 font-bold text-slate-500"
-          style={{ fontSize: metaFont, lineHeight: 1.15 }}
+          className="mt-3 font-black text-slate-600"
+          style={{ fontSize: descriptionFont, lineHeight: 1.16, overflowWrap: 'anywhere' }}
         >
           {getDescription(mainEvent)}
         </p>
       )}
-    </div>
-  );
-
-  const listContent = canShowList && upcoming.length > 0 && (
-    <div
-      className={`${isWide ? 'min-w-[38%] max-w-[46%]' : 'mt-3'} space-y-1.5`}
-      aria-label="Yaklaşan belirli günler ve haftalar"
-    >
-      {upcoming.slice(0, listLimit).map(event => {
-        const itemTone = TONE_STYLES[event.tone] || TONE_STYLES.blue;
-        return (
-          <div
-            key={`${event.title}-${event.year}`}
-            className="rounded-md border px-2 py-1.5"
-            style={{ borderColor: itemTone.soft, backgroundColor: '#ffffff' }}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-black" style={{ color: itemTone.fg, fontSize: itemFont, lineHeight: 1.1 }}>
-                {getStatusText(event)}
-              </span>
-              <span className="text-right font-bold text-slate-400" style={{ fontSize: Math.max(9, itemFont - 2), lineHeight: 1 }}>
-                {getDateText(event)}
-              </span>
-            </div>
-            <p
-              className="mt-1 font-black text-slate-800"
-              style={{ fontSize: itemFont, lineHeight: 1.1, overflowWrap: 'anywhere' }}
-            >
-              {event.title}
-            </p>
-          </div>
-        );
-      })}
     </div>
   );
 
@@ -302,9 +265,8 @@ export default function CalendarWidget({ layoutMode = 'normal' }) {
         borderLeft: `${Math.max(4, Math.round(padding * 0.45))}px solid ${tone.accent}`,
       }}
     >
-      <div className={`flex h-full min-h-0 min-w-0 ${isWide ? 'items-center gap-4' : 'flex-col justify-center'}`}>
+      <div className="flex h-full min-h-0 min-w-0 flex-col justify-center">
         {mainContent}
-        {listContent}
       </div>
     </div>
   );
