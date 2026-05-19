@@ -2,109 +2,187 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
-  Monitor, Megaphone, CalendarDays, Image, Clock, Sparkles,
-  ChevronRight, CheckCircle2, Newspaper, Eye, Smartphone, Tablet, Download
+  Cake,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  DatabaseBackup,
+  Download,
+  Eye,
+  Images,
+  LayoutGrid,
+  Mail,
+  Megaphone,
+  Monitor,
+  Settings,
+  ShieldCheck,
+  Smartphone,
+  UserCheck,
 } from 'lucide-react';
-import { AUDIENCES, CHECKS, FEATURES, STEPS } from '@/lib/landingContent.jsx';
+
+const FEATURE_GROUPS = [
+  {
+    icon: Monitor,
+    title: 'Pano ekranı',
+    desc: 'Ders saati, duyurular, slaytlar, hava durumu ve özel günler tek ekranda dengeli görünür.',
+  },
+  {
+    icon: Settings,
+    title: 'İçerik yönetimi',
+    desc: 'Okul bilgileri, slaytlar, YouTube içerikleri, duyurular ve yedekleme aynı panelden yönetilir.',
+  },
+  {
+    icon: LayoutGrid,
+    title: 'Esnek yerleşim',
+    desc: 'Widgetlar sürüklenir, boyutlandırılır ve hazır şablonlarla farklı ekranlara uyarlanır.',
+  },
+];
+
+const WIDGETS = [
+  { icon: Megaphone, label: 'Duyurular' },
+  { icon: Images, label: 'Slayt Alanı' },
+  { icon: Clock, label: 'Ders Saati' },
+  { icon: UserCheck, label: 'Nöbetçi Öğretmen' },
+  { icon: Cake, label: 'Doğum Günleri' },
+  { icon: DatabaseBackup, label: 'Yedekleme' },
+];
+
+const INSTALL_ITEMS = [
+  {
+    icon: Smartphone,
+    title: 'Telefon ve tablet',
+    desc: 'Safari veya Chrome üzerinden ana ekrana eklenerek uygulama gibi açılır.',
+  },
+  {
+    icon: Monitor,
+    title: 'Bilgisayar ve TV',
+    desc: 'Tarayıcıda tam ekran açılır; okul ekranı, akıllı tahta veya mini PC ile kullanılabilir.',
+  },
+  {
+    icon: Download,
+    title: 'Yerel kullanım',
+    desc: 'Temel veriler cihazda saklanır; yedek alınıp başka ekrana taşınabilir.',
+  },
+];
+
+const CHECKS = [
+  'Okul ekranına uygun okunur düzen',
+  'Veriler cihazda saklanır',
+  'Yedekleme ve geri yükleme desteği',
+  'Excel ile hızlı aktarım',
+];
+
+const TRUST_ITEMS = [
+  {
+    icon: ShieldCheck,
+    title: 'Okul verileri kontrolünüzde',
+    desc: 'Pano içerikleri ve ayarlar yerel cihazda tutulur. Yedek alıp geri yükleyebilir, örnek Excel şablonlarını boş ve güvenli şekilde kullanabilirsiniz.',
+  },
+  {
+    icon: Eye,
+    title: 'Uzaktan okunur ekran',
+    desc: 'Widgetlar okul koridoru, akıllı tahta ve TV ekranları için büyük, sade ve okunabilir olacak şekilde düzenlenir.',
+  },
+  {
+    icon: Settings,
+    title: 'Öğretmen dostu yönetim',
+    desc: 'Duyuru, nöbet, slayt, doğum günü ve ders saatleri karmaşık ayarlarla uğraşmadan yönetilebilir.',
+  },
+];
 
 export default function LandingPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white relative overflow-hidden">
-      {/* Arka plan */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#1e293b_0%,#020617_48%,#020617_100%)] pointer-events-none" />
+    <div className="min-h-screen bg-[#0d1626] text-white">
+      <div className="fixed inset-0 pointer-events-none bg-[linear-gradient(180deg,#152238_0%,#0d1626_48%,#0a1020_100%)]" />
       <div
-        className="absolute inset-0 opacity-[0.03]"
+        className="fixed inset-0 pointer-events-none opacity-[0.04]"
         style={{
-          backgroundImage: 'linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px)',
-          backgroundSize: '60px 60px',
+          backgroundImage: 'linear-gradient(rgba(255,255,255,0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.16) 1px, transparent 1px)',
+          backgroundSize: '56px 56px',
         }}
       />
 
-      {/* Navbar */}
-      <nav className="relative z-10 flex items-center justify-between px-6 py-5 max-w-6xl mx-auto">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-            <Monitor className="w-5 h-5 text-white" />
-          </div>
-          <span className="text-xl font-bold tracking-tight">PikselPano</span>
-        </div>
+      <nav className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
+        <button
+          onClick={() => navigate('/')}
+          className="flex items-center gap-3"
+          aria-label="PikselPano ana sayfa"
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-[#0d1626]">
+            <Monitor className="h-5 w-5" />
+          </span>
+          <span className="text-xl font-black">PikselPano</span>
+        </button>
         <button
           onClick={() => navigate('/display')}
-          className="text-sm font-medium text-slate-300 hover:text-white transition-colors"
+          className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-white/10"
         >
-          Uygulamaya Git →
+          Panoyu Aç
+          <ChevronRight className="h-4 w-4" />
         </button>
       </nav>
 
-      {/* Hero */}
-      <section className="relative z-10 px-6 pt-16 pb-20 max-w-6xl mx-auto">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
+      <main className="relative z-10">
+        <section className="mx-auto grid min-h-[calc(100vh-80px)] max-w-6xl grid-cols-1 gap-12 px-5 pb-14 pt-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div>
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
+              transition={{ duration: 0.45 }}
             >
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-sm text-indigo-300 mb-6">
-                <Sparkles className="w-4 h-4" />
-                <span>Okullar için dijital pano sistemi</span>
+              <div className="mb-5 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-sm font-bold text-slate-200">
+                <ShieldCheck className="h-4 w-4 text-emerald-300" />
+                Okullar ve öğretmenler için güvenilir pano sistemi
               </div>
-            </motion.div>
-
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-              className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1] mb-6"
-            >
-              Okulunuzun{' '}
-              <span className="bg-gradient-to-r from-indigo-400 via-violet-400 to-fuchsia-400 bg-clip-text text-transparent">
-                dijital vitrini
-              </span>
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="text-lg text-slate-400 mb-8 leading-relaxed"
-            >
-              PikselPano, okul duyurularını ve ekran içeriklerini tek yerde yöneten
-              dijital pano uygulamasıdır. Duyurular, etkinlik slaytları, doğum günleri,
-              ders saatleri ve eğitim haberleri aynı ekranda düzenli biçimde görünür.
-            </motion.p>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.3 }}
-              className="flex flex-wrap gap-4"
-            >
-              <button
-                onClick={() => navigate('/display')}
-                className="group inline-flex items-center gap-3 px-8 py-4 bg-white text-slate-950 rounded-2xl font-bold text-lg hover:bg-indigo-50 transition-all duration-300 shadow-2xl shadow-white/10 hover:scale-[1.02] active:scale-[0.98]"
-              >
-                <Monitor className="w-5 h-5" />
-                Uygulamaya Git
-                <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-              </button>
-              <button
-                onClick={() => document.getElementById('ozellikler').scrollIntoView({ behavior: 'smooth' })}
-                className="inline-flex items-center gap-2 px-6 py-4 rounded-2xl font-medium text-lg text-white border border-white/10 hover:bg-white/5 transition-all"
-              >
-                <Eye className="w-5 h-5" />
-                Neler Var?
-              </button>
+              <h1 className="text-5xl font-black leading-none text-white sm:text-6xl lg:text-7xl">
+                PikselPano
+              </h1>
+              <p className="mt-5 text-2xl font-black leading-tight text-slate-100 sm:text-3xl">
+                Okul ekranınızı güvenle, okunur ve düzenli tutar.
+              </p>
+              <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-300">
+                PikselPano; duyurular, slaytlar, ders saatleri, nöbetçi öğretmenler,
+                doğum günleri ve belirli günleri öğretmenlerin kolayca yönetebileceği
+                sade bir okul panosunda toplar.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <button
+                  onClick={() => navigate('/display')}
+                  className="inline-flex items-center gap-3 rounded-lg bg-white px-6 py-4 text-lg font-black text-[#0d1626] transition-colors hover:bg-sky-50"
+                >
+                  <Monitor className="h-5 w-5" />
+                  Panoyu Aç
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+                <button
+                  onClick={() => navigate('/settings')}
+                  className="inline-flex items-center gap-3 rounded-lg border border-white/15 px-6 py-4 text-lg font-black text-white transition-colors hover:bg-white/10"
+                >
+                  <Settings className="h-5 w-5" />
+                  Ayarları Yönet
+                </button>
+              </div>
+              <div className="mt-8 grid max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
+                {CHECKS.map(check => (
+                  <div key={check} className="flex items-center gap-2 text-sm font-bold text-slate-300">
+                    <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-emerald-300" />
+                    <span>{check}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-6 max-w-xl text-sm leading-relaxed text-slate-400">
+                Reklam, karmaşık üyelik akışı veya okul dışı bir yayın paneli hissi vermez;
+                okul içinde günlük kullanım için sade tutulmuştur.
+              </p>
             </motion.div>
           </div>
 
-          {/* Gerçek uygulama ekranları */}
           <div className="relative min-h-[520px]">
-            <div className="absolute right-0 top-0 w-[92%] overflow-hidden rounded-xl border border-white/15 bg-white shadow-2xl shadow-black/40">
+            <div className="absolute right-0 top-0 w-full overflow-hidden rounded-lg border border-white/15 bg-white shadow-2xl shadow-black/40 lg:w-[95%]">
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2">
-                <span className="text-xs font-black uppercase text-slate-500">Pano Ekranı</span>
+                <span className="text-xs font-black uppercase text-slate-600">Pano Ekranı</span>
                 <span className="text-xs font-bold text-slate-400">/display</span>
               </div>
               <img
@@ -114,9 +192,9 @@ export default function LandingPage() {
               />
             </div>
 
-            <div className="absolute left-0 top-48 w-[70%] overflow-hidden rounded-xl border border-white/15 bg-white shadow-2xl shadow-black/50">
+            <div className="absolute left-0 top-[300px] w-[64%] overflow-hidden rounded-lg border border-white/15 bg-white shadow-2xl shadow-black/45">
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2">
-                <span className="text-xs font-black uppercase text-slate-500">Yönetim</span>
+                <span className="text-xs font-black uppercase text-slate-600">Yönetim</span>
                 <span className="text-xs font-bold text-slate-400">Genel Ayarlar</span>
               </div>
               <img
@@ -126,9 +204,9 @@ export default function LandingPage() {
               />
             </div>
 
-            <div className="absolute bottom-0 right-6 w-[58%] overflow-hidden rounded-xl border border-white/15 bg-white shadow-2xl shadow-black/50">
+            <div className="absolute bottom-0 right-4 w-[56%] overflow-hidden rounded-lg border border-white/15 bg-white shadow-2xl shadow-black/45">
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2">
-                <span className="text-xs font-black uppercase text-slate-500">Slayt Alanı</span>
+                <span className="text-xs font-black uppercase text-slate-600">Slayt Alanı</span>
                 <span className="text-xs font-bold text-slate-400">Medya ve Süre</span>
               </div>
               <img
@@ -138,319 +216,159 @@ export default function LandingPage() {
               />
             </div>
           </div>
+        </section>
 
-          {/* Mockup */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            className="hidden"
-          >
-            <div className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm overflow-hidden shadow-2xl shadow-black/40">
-              <div className="flex items-center gap-2 px-4 py-3 border-b border-white/10 bg-white/5">
-                <div className="w-3 h-3 rounded-full bg-red-500/80" />
-                <div className="w-3 h-3 rounded-full bg-amber-500/80" />
-                <div className="w-3 h-3 rounded-full bg-green-500/80" />
-                <span className="ml-2 text-xs text-slate-500 font-mono">pikselpano - Dijital Pano</span>
+        <section className="border-y border-emerald-300/10 bg-emerald-300/[0.04] px-5 py-14">
+          <div className="mx-auto max-w-6xl">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.75fr_1.25fr] lg:items-start">
+              <div>
+                <p className="text-sm font-black uppercase tracking-wide text-emerald-300">
+                  Okul kullanımı için güven sinyalleri
+                </p>
+                <h2 className="mt-3 text-3xl font-black text-white">
+                  Öğretmenlerin ve okul yönetiminin rahatça kullanabileceği kadar sade.
+                </h2>
+                <p className="mt-4 text-lg leading-relaxed text-slate-300">
+                  PikselPano; gösterişli bir reklam sayfasından çok, okulda gerçekten
+                  kullanılacak bir pano aracı olduğunu ilk bakışta anlatmalı.
+                </p>
               </div>
-              <div className="p-5 grid grid-cols-3 gap-3">
-                <div className="col-span-2 rounded-xl bg-slate-900/80 border border-white/5 p-5 h-44 flex items-center justify-center">
-                  <div className="text-center">
-                    <Image className="w-10 h-10 text-indigo-400 mx-auto mb-3" />
-                    <p className="text-sm text-slate-400">Okul Etkinlikleri Slaytı</p>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                {TRUST_ITEMS.map(item => (
+                  <div key={item.title} className="rounded-lg border border-white/10 bg-[#111c2f] p-5">
+                    <item.icon className="h-7 w-7 text-emerald-300" />
+                    <h3 className="mt-4 text-lg font-black text-white">{item.title}</h3>
+                    <p className="mt-3 text-sm leading-relaxed text-slate-300">{item.desc}</p>
                   </div>
-                </div>
-                <div className="rounded-xl bg-slate-900/80 border border-white/5 p-4 h-44 flex flex-col justify-between">
-                  <Megaphone className="w-7 h-7 text-amber-400" />
-                  <div>
-                    <p className="text-sm font-medium text-slate-200">Duyuru</p>
-                    <p className="text-xs text-slate-500 mt-1">Yarın saat 10'da toplantı var.</p>
-                  </div>
-                </div>
-                <div className="rounded-xl bg-slate-900/80 border border-white/5 p-4 h-36 flex flex-col justify-between">
-                  <CalendarDays className="w-7 h-7 text-pink-400" />
-                  <div>
-                    <p className="text-sm font-medium text-slate-200">Doğum Günü</p>
-                    <p className="text-xs text-slate-500 mt-1">Ahmet Yılmaz</p>
-                  </div>
-                </div>
-                <div className="rounded-xl bg-slate-900/80 border border-white/5 p-4 h-36 flex flex-col justify-between">
-                  <Clock className="w-7 h-7 text-cyan-400" />
-                  <div>
-                    <p className="text-sm font-medium text-slate-200">Ders Saati</p>
-                    <p className="text-xs text-slate-500 mt-1">Matematik - 10:30</p>
-                  </div>
-                </div>
-                <div className="rounded-xl bg-slate-900/80 border border-white/5 p-4 h-36 flex flex-col justify-between">
-                  <Newspaper className="w-7 h-7 text-violet-400" />
-                  <div>
-                    <p className="text-sm font-medium text-slate-200">Haberler</p>
-                    <p className="text-xs text-slate-500 mt-1">eYÖKDİL sonuçları açıklandı</p>
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
-          </motion.div>
-        </div>
-      </section>
+          </div>
+        </section>
 
-      {/* Kim İçin */}
-      <section className="relative z-10 px-6 py-16 max-w-6xl mx-auto border-t border-white/5">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-10"
-        >
-          <h2 className="text-2xl font-bold mb-3">Kimler Kullanıyor?</h2>
-          <p className="text-slate-400">Okul yönetimi, öğretmenler ve öğrenciler için</p>
-        </motion.div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-          {AUDIENCES.map((item, i) => (
-            <motion.div
-              key={item.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: i * 0.1 }}
-              className="text-center p-6"
-            >
-              <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto mb-4">
-                <item.icon className="w-7 h-7 text-indigo-400" />
-              </div>
-              <h3 className="font-bold text-lg mb-2">{item.title}</h3>
-              <p className="text-sm text-slate-400 leading-relaxed">{item.desc}</p>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* Özellikler */}
-      <section id="ozellikler" className="relative z-10 px-6 py-20 max-w-6xl mx-auto border-t border-white/5">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-16"
-        >
-          <h2 className="text-3xl font-bold mb-4">PikselPano Neler Sunar?</h2>
-          <p className="text-slate-400 max-w-xl mx-auto">
-            Okul ekranında gereken temel bilgiler, kolay yönetim ve okunur pano düzeniyle bir arada.
-          </p>
-        </motion.div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {FEATURES.map((f, i) => (
-            <motion.div
-              key={f.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: i * 0.08 }}
-              className="group p-6 rounded-2xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.06] hover:border-white/10 transition-all duration-300"
-            >
-              <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${f.color} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
-                <f.icon className={`w-6 h-6 ${f.iconColor}`} />
-              </div>
-              <h3 className="font-bold text-lg mb-2">{f.title}</h3>
-              <p className="text-sm text-slate-400 leading-relaxed">{f.desc}</p>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* Nasıl Çalışır */}
-      <section className="relative z-10 px-6 py-20 max-w-6xl mx-auto border-t border-white/5">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-16"
-        >
-          <h2 className="text-3xl font-bold mb-4">Nasıl Çalışır?</h2>
-          <p className="text-slate-400">Üç adımda pano ekranınızı kullanıma alın</p>
-        </motion.div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {STEPS.map((step, i) => (
-            <motion.div
-              key={step.num}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: i * 0.15 }}
-              className="relative text-center"
-            >
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-violet-500/20 border border-indigo-500/20 flex items-center justify-center mx-auto mb-5">
-                <span className="text-2xl font-black text-indigo-400">{step.num}</span>
-              </div>
-              <h3 className="font-bold text-xl mb-3">{step.title}</h3>
-              <p className="text-slate-400 leading-relaxed">{step.desc}</p>
-              {i < STEPS.length - 1 && (
-                <div className="hidden md:block absolute top-8 left-[60%] w-[80%] h-[1px] bg-gradient-to-r from-indigo-500/30 to-transparent" />
-              )}
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* Nasıl Kurulur */}
-      <section className="relative z-10 px-6 py-20 max-w-6xl mx-auto border-t border-white/5">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-16"
-        >
-          <h2 className="text-3xl font-bold mb-4">Nasıl Kurulur?</h2>
-          <p className="text-slate-400">PikselPano'yu desteklenen cihazlarda uygulama gibi kurabilirsiniz.</p>
-        </motion.div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0 }}
-            className="p-6 rounded-2xl bg-white/[0.03] border border-white/5"
-          >
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500/20 to-cyan-500/20 flex items-center justify-center mb-4">
-              <Smartphone className="w-6 h-6 text-blue-400" />
+        <section id="ozellikler" className="border-y border-white/8 bg-white/[0.03] px-5 py-16">
+          <div className="mx-auto max-w-6xl">
+            <div className="max-w-2xl">
+              <h2 className="text-3xl font-black text-white">Pano, yönetim ve okul akışı bir arada.</h2>
+              <p className="mt-3 text-lg leading-relaxed text-slate-300">
+                PikselPano karmaşık bir yayın sistemi gibi değil, okulda her gün kullanılacak
+                pratik bir ekran aracı gibi çalışır.
+              </p>
             </div>
-            <h3 className="font-bold text-lg mb-3">iPhone / iPad</h3>
-            <ol className="text-sm text-slate-400 space-y-2 list-decimal list-inside leading-relaxed">
-              <li>Önce yukarıdaki <strong>"Uygulamaya Git"</strong> butonuna basın</li>
-              <li>Safari'nin alt kısmındaki <strong>kare içinde ok (Paylaş)</strong> butonuna dokunun</li>
-              <li>Açılan menüde aşağı kaydırıp <strong>"Ana Ekrana Ekle"</strong> seçeneğine basın</li>
-              <li>Sağ üstteki <strong>"Ekle"</strong> butonuna dokunun</li>
-            </ol>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.15 }}
-            className="p-6 rounded-2xl bg-white/[0.03] border border-white/5"
-          >
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/20 flex items-center justify-center mb-4">
-              <Tablet className="w-6 h-6 text-emerald-400" />
-            </div>
-            <h3 className="font-bold text-lg mb-3">Android Telefon / Tablet</h3>
-            <ol className="text-sm text-slate-400 space-y-2 list-decimal list-inside leading-relaxed">
-              <li>Önce yukarıdaki <strong>"Uygulamaya Git"</strong> butonuna basın</li>
-              <li>Ekranın altında <strong>"Ana ekrana ekle"</strong> yazısı çıkarsa ona dokunun</li>
-              <li>Çıkmazsa Chrome'un sağ üstündeki <strong>üç nokta (⋮)</strong> menüsüne basın</li>
-              <li>Menüden <strong>"Ana ekrana ekle"</strong> seçeneğine dokunun</li>
-            </ol>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.3 }}
-            className="p-6 rounded-2xl bg-white/[0.03] border border-white/5"
-          >
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500/20 to-purple-500/20 flex items-center justify-center mb-4">
-              <Monitor className="w-6 h-6 text-violet-400" />
-            </div>
-            <h3 className="font-bold text-lg mb-3">Windows / Mac Bilgisayar</h3>
-            <ol className="text-sm text-slate-400 space-y-2 list-decimal list-inside leading-relaxed">
-              <li>Önce yukarıdaki <strong>"Uygulamaya Git"</strong> butonuna basın</li>
-              <li>Adres çubuğunun sağ tarafındaki <strong>bilgisayar ekranı ikonuna</strong> tıklayın</li>
-              <li>Yoksa sağ üstteki <strong>üç nokta (⋮)</strong> menüsüne basın</li>
-              <li>Menüden <strong>"Uygulamayı yükle..."</strong> veya <strong>"Kısayol oluştur"</strong> seçin</li>
-            </ol>
-          </motion.div>
-        </div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.4 }}
-          className="mt-10 p-6 rounded-2xl bg-indigo-500/5 border border-indigo-500/10 text-center"
-        >
-          <p className="text-sm text-slate-300">
-            <Download className="w-4 h-4 inline-block mr-2 text-indigo-400" />
-            Kurulum sonrası PikselPano telefonunuzun veya bilgisayarınızın uygulama listesinde görünür. İnternet bağlantısı olmadan da çalışır.
-          </p>
-        </motion.div>
-      </section>
-
-      {/* Avantajlar */}
-      <section className="relative z-10 px-6 py-20 max-w-6xl mx-auto border-t border-white/5">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
-            <h2 className="text-3xl font-bold mb-6">Neden PikselPano?</h2>
-            <p className="text-slate-400 mb-8 leading-relaxed">
-              Kağıt panoları, manuel güncellemeleri ve karmaşık sistemleri unutun. 
-              PikselPano ile okul iletişimini tek bir ekranda toplayın.
-            </p>
-            <div className="space-y-4">
-              {CHECKS.map((check, i) => (
-                <motion.div
-                  key={check}
-                  initial={{ opacity: 0, x: -10 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.4, delay: i * 0.08 }}
-                  className="flex items-center gap-3"
-                >
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" />
-                  <span className="text-slate-300">{check}</span>
-                </motion.div>
+            <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
+              {FEATURE_GROUPS.map(item => (
+                <div key={item.title} className="rounded-lg border border-white/10 bg-[#111c2f] p-6">
+                  <item.icon className="h-8 w-8 text-sky-300" />
+                  <h3 className="mt-5 text-xl font-black text-white">{item.title}</h3>
+                  <p className="mt-3 leading-relaxed text-slate-300">{item.desc}</p>
+                </div>
               ))}
             </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="p-8 rounded-3xl bg-gradient-to-br from-indigo-500/10 via-violet-500/10 to-fuchsia-500/10 border border-white/5"
-          >
-            <div className="text-center">
-              <Monitor className="w-16 h-16 text-indigo-400 mx-auto mb-6" />
-              <h3 className="text-2xl font-bold mb-3">Pano Ekranını Açın</h3>
-              <p className="text-slate-400 mb-8">
-                Okul bilgilerinizi girin, içerikleri düzenleyin ve pano ekranını tam ekranda kullanın.
-              </p>
-              <button
-                onClick={() => navigate('/display')}
-                className="group inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-indigo-500 to-violet-600 rounded-2xl font-bold text-lg hover:from-indigo-400 hover:to-violet-500 transition-all duration-300 shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:scale-[1.02] active:scale-[0.98]"
-              >
-                <Monitor className="w-5 h-5" />
-                Uygulamaya Git
-                <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-              </button>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="relative z-10 px-6 py-10 border-t border-white/5 text-center">
-        <div className="flex items-center justify-center gap-3 mb-4">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center">
-            <Monitor className="w-4 h-4 text-white" />
           </div>
-          <span className="font-bold">PikselPano</span>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-5 py-16">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
+            <div>
+              <h2 className="text-3xl font-black text-white">Okul panosunda gereken temel parçalar hazır.</h2>
+              <p className="mt-3 text-lg leading-relaxed text-slate-300">
+                Her widget kendi alanına göre okunur kalacak şekilde düzenlendi. İhtiyacınız olanları
+                ekleyip panoda istediğiniz yere taşıyabilirsiniz.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {WIDGETS.map(item => (
+                <div key={item.label} className="rounded-lg border border-white/10 bg-white/[0.04] p-4">
+                  <item.icon className="h-6 w-6 text-emerald-300" />
+                  <p className="mt-3 font-black text-white">{item.label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="border-y border-white/8 bg-white/[0.03] px-5 py-16">
+          <div className="mx-auto max-w-6xl">
+            <div className="mb-10 max-w-2xl">
+              <h2 className="text-3xl font-black text-white">Üç adımda kullanıma alın.</h2>
+              <p className="mt-3 text-lg text-slate-300">
+                Okul bilgilerini girin, içerikleri ekleyin ve pano ekranını tam ekranda açın.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {[
+                ['01', 'Okul bilgileri', 'Okul adı, logo, kayan yazı ve hava durumu ayarlarını girin.'],
+                ['02', 'İçerikleri ekleyin', 'Duyuru, slayt, doğum günü, nöbet ve geri sayım bilgilerini düzenleyin.'],
+                ['03', 'Panoyu açın', 'Ekranı TV, akıllı tahta veya bilgisayarda tam ekran kullanın.'],
+              ].map(([num, title, desc]) => (
+                <div key={num} className="rounded-lg border border-white/10 bg-[#111c2f] p-6">
+                  <p className="font-mono text-sm font-black text-sky-300">{num}</p>
+                  <h3 className="mt-4 text-xl font-black text-white">{title}</h3>
+                  <p className="mt-3 leading-relaxed text-slate-300">{desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-5 py-16">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {INSTALL_ITEMS.map(item => (
+              <div key={item.title} className="rounded-lg border border-white/10 bg-white/[0.04] p-6">
+                <item.icon className="h-8 w-8 text-indigo-300" />
+                <h3 className="mt-5 text-xl font-black text-white">{item.title}</h3>
+                <p className="mt-3 leading-relaxed text-slate-300">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="px-5 pb-16">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 rounded-lg border border-white/10 bg-white/[0.04] p-8 md:grid-cols-[1fr_auto] md:items-center">
+            <div>
+              <h2 className="text-3xl font-black text-white">PikselPano’yu açın ve panonuzu düzenleyin.</h2>
+              <p className="mt-3 text-slate-300">
+                Yönetim panelinden içerikleri hazırlayın, pano ekranını tam ekranda kullanın.
+              </p>
+            </div>
+            <button
+              onClick={() => navigate('/display')}
+              className="inline-flex items-center justify-center gap-3 rounded-lg bg-white px-6 py-4 text-lg font-black text-[#0d1626] transition-colors hover:bg-sky-50"
+            >
+              <Monitor className="h-5 w-5" />
+              Panoyu Aç
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <footer className="relative z-10 border-t border-white/8 px-5 py-10">
+        <div className="mx-auto flex max-w-6xl flex-col gap-5 text-sm text-slate-400 md:flex-row md:items-center md:justify-between">
+          <div>
+            <div className="flex items-center gap-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#0d1626]">
+                <Monitor className="h-4 w-4" />
+              </span>
+              <span className="font-black text-white">PikselPano</span>
+            </div>
+            <p className="mt-3">Dijital pano sistemi - Okullar için ekran iletişimi</p>
+          </div>
+          <div className="text-left md:text-right">
+            <p>
+              Geliştiren:{' '}
+              <span className="font-black text-white">Can Akalın</span>
+            </p>
+            <div className="mt-2 flex flex-wrap gap-3 md:justify-end">
+              <a className="font-bold text-sky-300 hover:text-sky-200" href="https://instagram.com/can_akalin" target="_blank" rel="noreferrer">
+                Instagram: can_akalin
+              </a>
+              <a className="inline-flex items-center gap-1 font-bold text-sky-300 hover:text-sky-200" href="mailto:canakalin59@gmail.com">
+                <Mail className="h-4 w-4" />
+                canakalin59@gmail.com
+              </a>
+            </div>
+          </div>
         </div>
-        <p className="text-sm text-slate-500">
-          Dijital Pano Sistemi - Okullar için ekran iletişimi
-        </p>
       </footer>
     </div>
   );
