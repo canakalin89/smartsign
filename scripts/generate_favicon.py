@@ -12,97 +12,77 @@ def lerp(a, b, t):
     return int(a + (b - a) * t)
 
 
-def rounded(draw, box, radius, fill):
-    draw.rounded_rectangle(box, radius=radius, fill=fill)
-
-
 for filename, size in SIZES.items():
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    radius = size // 6
-
     grad = Image.new("RGBA", (size, size))
     grad_draw = ImageDraw.Draw(grad)
+
     for y in range(size):
         t = y / size
         if t < 0.55:
             k = t / 0.55
-            color = (lerp(224, 125, k), lerp(242, 211, k), lerp(254, 252, k), 255)
+            color = (lerp(15, 18, k), lerp(23, 59, k), lerp(42, 143, k), 255)
         else:
             k = (t - 0.55) / 0.45
-            color = (lerp(125, 37, k), lerp(211, 99, k), lerp(252, 235, k), 255)
+            color = (lerp(18, 15, k), lerp(59, 118, k), lerp(143, 110, k), 255)
         grad_draw.line([(0, y), (size, y)], fill=color)
 
     mask = Image.new("L", (size, size), 0)
     mask_draw = ImageDraw.Draw(mask)
-    mask_draw.rounded_rectangle([0, 0, size - 1, size - 1], radius=radius, fill=255)
+    mask_draw.rounded_rectangle([0, 0, size - 1, size - 1], radius=size // 5, fill=255)
     img.paste(grad, (0, 0), mask)
     draw = ImageDraw.Draw(img)
 
-    if size >= 96:
-        draw.rectangle([size * 0.12, size * 0.73, size * 0.88, size * 0.85], fill=(34, 197, 94, 170))
-        draw.polygon(
-            [
-                (size * 0.13, size * 0.55),
-                (size * 0.21, size * 0.51),
-                (size * 0.32, size * 0.79),
-                (size * 0.25, size * 0.83),
-            ],
-            fill=(239, 68, 68, 255),
-        )
-        draw.polygon(
-            [
-                (size * 0.15, size * 0.54),
-                (size * 0.21, size * 0.51),
-                (size * 0.31, size * 0.76),
-                (size * 0.26, size * 0.79),
-            ],
-            fill=(251, 191, 36, 255),
-        )
-        draw.polygon(
-            [
-                (size * 0.80, size * 0.49),
-                (size * 0.90, size * 0.52),
-                (size * 0.82, size * 0.82),
-                (size * 0.72, size * 0.78),
-            ],
-            fill=(250, 204, 21, 255),
-        )
-
     navy = (2, 6, 23, 255)
-    white = (248, 250, 252, 255)
-    yellow = (250, 204, 21, 255)
-    teal = (20, 184, 166, 255)
-    red = (239, 68, 68, 255)
-    orange = (249, 115, 22, 255)
+    screen = (248, 250, 252, 255)
+    colors = [
+        (239, 68, 68, 255),
+        (249, 115, 22, 255),
+        (250, 204, 21, 255),
+        (34, 197, 94, 255),
+        (6, 182, 212, 255),
+        (37, 99, 235, 255),
+    ]
 
-    rounded(draw, [size * 0.20, size * 0.32, size * 0.80, size * 0.66], max(3, size // 12), white)
-    rounded(draw, [size * 0.24, size * 0.36, size * 0.76, size * 0.60], max(2, size // 18), navy)
-    rounded(draw, [size * 0.32, size * 0.44, size * 0.48, size * 0.58], max(1, size // 34), yellow)
-    rounded(draw, [size * 0.49, size * 0.42, size * 0.65, size * 0.58], max(1, size // 34), teal)
-    rounded(draw, [size * 0.66, size * 0.41, size * 0.75, size * 0.58], max(1, size // 34), white)
-    draw.line(
-        [(size * 0.52, size * 0.50), (size * 0.56, size * 0.54), (size * 0.64, size * 0.45)],
-        fill=orange,
-        width=max(2, size // 24),
-        joint="curve",
+    draw.rounded_rectangle(
+        [size * 0.18, size * 0.22, size * 0.82, size * 0.73],
+        radius=max(3, size // 12),
+        fill=navy,
     )
-    draw.ellipse([size * 0.71, size * 0.32, size * 0.78, size * 0.39], fill=red)
+    draw.rounded_rectangle(
+        [size * 0.24, size * 0.28, size * 0.76, size * 0.64],
+        radius=max(2, size // 17),
+        fill=screen,
+    )
+
+    tile_radius = max(1, size // 42)
+    tile = size * 0.105
+    gap = size * 0.016
+    x0 = size * 0.305
+    y0 = size * 0.34
+    positions = [(0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (2, 1)]
+    for index, (col, row) in enumerate(positions):
+        x = x0 + col * (tile + gap)
+        y = y0 + row * (tile + gap)
+        draw.rounded_rectangle([x, y, x + tile, y + tile], radius=tile_radius, fill=colors[index])
+
+    x = x0 + 2.78 * (tile + gap)
+    y = y0 + tile + gap
+    draw.rounded_rectangle([x, y, x + tile * 0.68, y + tile], radius=tile_radius, fill=(124, 58, 237, 255))
+
+    dot_r = max(2, size // 22)
+    draw.ellipse([size * 0.72, size * 0.25, size * 0.72 + dot_r * 2, size * 0.25 + dot_r * 2], fill=colors[0])
 
     if size >= 96:
-        rounded(draw, [size * 0.28, size * 0.24, size * 0.40, size * 0.32], max(2, size // 28), red)
-        draw.polygon(
-            [(size * 0.33, size * 0.26), (size * 0.37, size * 0.28), (size * 0.33, size * 0.30)],
-            fill=white,
-        )
-        draw.polygon(
-            [
-                (size * 0.58, size * 0.22),
-                (size * 0.78, size * 0.28),
-                (size * 0.64, size * 0.36),
-                (size * 0.46, size * 0.29),
-            ],
-            fill=(29, 78, 216, 255),
-        )
+        draw.rectangle([size * 0.40, size * 0.72, size * 0.60, size * 0.79], fill=navy)
+        draw.rounded_rectangle([size * 0.34, size * 0.78, size * 0.66, size * 0.83], radius=max(1, size // 48), fill=navy)
+        for index in range(3):
+            left = size * (0.31 + index * 0.14)
+            draw.rounded_rectangle(
+                [left, size * 0.18, left + size * 0.10, size * 0.21],
+                radius=max(1, size // 80),
+                fill=(248, 250, 252, 224),
+            )
 
     img.save(filename)
     print(f"Saved {filename} ({size}x{size})")
