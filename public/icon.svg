@@ -1,5 +1,58 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="64" fill="#1e3a5f"/>
-  <rect x="106" y="160" width="300" height="192" rx="24" fill="white"/>
-  <text x="256" y="296" text-anchor="middle" font-family="system-ui, sans-serif" font-size="128" font-weight="bold" fill="#1e3a5f">S</text>
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="44%" r="70%">
+      <stop offset="0" stop-color="#e0f2fe"/>
+      <stop offset="0.58" stop-color="#7dd3fc"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="122" y1="184" x2="390" y2="318" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#111827"/>
+      <stop offset="1" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="logoText" x1="116" y1="360" x2="396" y2="360" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ef4444"/>
+      <stop offset="0.18" stop-color="#f97316"/>
+      <stop offset="0.34" stop-color="#facc15"/>
+      <stop offset="0.50" stop-color="#22c55e"/>
+      <stop offset="0.67" stop-color="#0ea5e9"/>
+      <stop offset="0.84" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+    <filter id="shadow" x="48" y="62" width="416" height="386" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#020617" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="100" fill="url(#bg)"/>
+  <path d="M92 386c52 34 276 34 328 0v46H92z" fill="#e0f2fe" opacity="0.9"/>
+  <path d="M72 394c42-36 70-18 92-60 14-28 42-28 58 0 18 30 54 34 78 4 20-26 54-18 64 14 10 34 44 18 70 42z" fill="#22c55e" opacity="0.72"/>
+  <path d="M78 300l44-24 52 112-36 20z" fill="#ef4444"/>
+  <path d="M90 292l32-18 48 102-24 14z" fill="#fbbf24"/>
+  <path d="M408 248l56 14-38 140-54-18z" fill="#facc15"/>
+  <path d="M424 284l22 6M416 316l22 6M408 348l22 6" stroke="#f97316" stroke-width="8" stroke-linecap="round"/>
+  <g filter="url(#shadow)">
+    <rect x="110" y="170" width="292" height="156" rx="34" fill="#f8fafc"/>
+    <rect x="126" y="188" width="260" height="116" rx="24" fill="url(#screen)"/>
+    <rect x="144" y="146" width="42" height="34" rx="8" fill="#ef4444"/>
+    <path d="M158 154l20 10-20 10z" fill="#fecaca"/>
+    <path d="M206 150h100" stroke="#475569" stroke-width="16" stroke-linecap="round"/>
+    <rect x="198" y="160" width="34" height="28" rx="5" fill="#ef4444"/>
+    <rect x="234" y="160" width="34" height="28" rx="5" fill="#facc15"/>
+    <rect x="270" y="160" width="34" height="28" rx="5" fill="#84cc16"/>
+    <rect x="306" y="160" width="34" height="28" rx="5" fill="#06b6d4"/>
+    <rect x="340" y="160" width="34" height="28" rx="5" fill="#a855f7"/>
+    <path d="M336 120l76 26-54 28-76-28z" fill="#1d4ed8"/>
+    <path d="M300 150v42l58 20 52-28v-38l-52 28z" fill="#1e40af"/>
+    <path d="M410 146v72" stroke="#facc15" stroke-width="10" stroke-linecap="round"/>
+    <path d="M402 220h18l10 32h-38z" fill="#f59e0b"/>
+    <path d="M224 234h66v58h-66z" fill="#84cc16"/>
+    <path d="M236 263l16 16 34-40" fill="none" stroke="#f97316" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M164 250c0-22 14-36 30-36s30 14 30 36v20h-60z" fill="#facc15"/>
+    <path d="M156 270c18 14 58 14 76 0" fill="#f59e0b"/>
+    <circle cx="194" cy="278" r="9" fill="#f59e0b"/>
+    <rect x="308" y="224" width="58" height="62" rx="13" fill="#f8fafc"/>
+    <rect x="308" y="224" width="58" height="18" rx="10" fill="#ef4444"/>
+    <path d="M322 216v22M352 216v22" stroke="#e5e7eb" stroke-width="10" stroke-linecap="round"/>
+    <text x="337" y="276" text-anchor="middle" font-family="Arial, system-ui, sans-serif" font-size="42" font-weight="900" fill="#0f172a">15</text>
+  </g>
+  <text x="256" y="408" text-anchor="middle" font-family="Arial, system-ui, sans-serif" font-size="64" font-weight="900" fill="url(#logoText)">pikselpano</text>
 </svg>

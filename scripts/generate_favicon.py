@@ -1,16 +1,5 @@
-from PIL import Image, ImageDraw, ImageFont
-import os
+from PIL import Image, ImageDraw
 
-def get_font(size):
-    for font_path in [
-        r"C:\Windows\Fonts\arialbd.ttf",
-        r"C:\Windows\Fonts\segoeui.ttf",
-        r"C:\Windows\Fonts\tahomabd.ttf",
-        r"C:\Windows\Fonts\calibrib.ttf",
-    ]:
-        if os.path.exists(font_path):
-            return ImageFont.truetype(font_path, size)
-    return ImageFont.load_default()
 
 SIZES = {
     r"public\icon-512.png": 512,
@@ -18,50 +7,102 @@ SIZES = {
     r"public\favicon.png": 32,
 }
 
+
+def lerp(a, b, t):
+    return int(a + (b - a) * t)
+
+
+def rounded(draw, box, radius, fill):
+    draw.rounded_rectangle(box, radius=radius, fill=fill)
+
+
 for filename, size in SIZES.items():
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-
     radius = size // 6
 
-    # Gradient background (manual)
     grad = Image.new("RGBA", (size, size))
     grad_draw = ImageDraw.Draw(grad)
     for y in range(size):
         t = y / size
-        r = int(79 + (124 - 79) * t)
-        g = int(70 + (58 - 70) * t)
-        b = int(229 + (237 - 229) * t)
-        grad_draw.line([(0, y), (size, y)], fill=(r, g, b, 255))
+        if t < 0.55:
+            k = t / 0.55
+            color = (lerp(224, 125, k), lerp(242, 211, k), lerp(254, 252, k), 255)
+        else:
+            k = (t - 0.55) / 0.45
+            color = (lerp(125, 37, k), lerp(211, 99, k), lerp(252, 235, k), 255)
+        grad_draw.line([(0, y), (size, y)], fill=color)
 
-    # Rounded mask
     mask = Image.new("L", (size, size), 0)
     mask_draw = ImageDraw.Draw(mask)
     mask_draw.rounded_rectangle([0, 0, size - 1, size - 1], radius=radius, fill=255)
-
-    # Apply rounded mask to gradient
     img.paste(grad, (0, 0), mask)
     draw = ImageDraw.Draw(img)
 
-    # Pixel corner dots
-    dot_color = (255, 255, 255, 180)
-    dot_size = max(2, size // 28)
-    margin = size // 7
-    for dx, dy in [(0, 0), (1, 0), (0, 1), (1, 1)]:
-        x = margin + dx * (size - 2 * margin - dot_size)
-        y = margin + dy * (size - 2 * margin - dot_size)
-        draw.rounded_rectangle([x, y, x + dot_size, y + dot_size], radius=dot_size // 3, fill=dot_color)
+    if size >= 96:
+        draw.rectangle([size * 0.12, size * 0.73, size * 0.88, size * 0.85], fill=(34, 197, 94, 170))
+        draw.polygon(
+            [
+                (size * 0.13, size * 0.55),
+                (size * 0.21, size * 0.51),
+                (size * 0.32, size * 0.79),
+                (size * 0.25, size * 0.83),
+            ],
+            fill=(239, 68, 68, 255),
+        )
+        draw.polygon(
+            [
+                (size * 0.15, size * 0.54),
+                (size * 0.21, size * 0.51),
+                (size * 0.31, size * 0.76),
+                (size * 0.26, size * 0.79),
+            ],
+            fill=(251, 191, 36, 255),
+        )
+        draw.polygon(
+            [
+                (size * 0.80, size * 0.49),
+                (size * 0.90, size * 0.52),
+                (size * 0.82, size * 0.82),
+                (size * 0.72, size * 0.78),
+            ],
+            fill=(250, 204, 21, 255),
+        )
 
-    # Big "P"
-    font_size = int(size * 0.52)
-    font = get_font(font_size)
-    text = "P"
-    bbox = draw.textbbox((0, 0), text, font=font)
-    text_w = bbox[2] - bbox[0]
-    text_h = bbox[3] - bbox[1]
-    x = (size - text_w) // 2
-    y = (size - text_h) // 2 - size // 25
-    draw.text((x, y), text, fill=(255, 255, 255, 255), font=font)
+    navy = (2, 6, 23, 255)
+    white = (248, 250, 252, 255)
+    yellow = (250, 204, 21, 255)
+    teal = (20, 184, 166, 255)
+    red = (239, 68, 68, 255)
+    orange = (249, 115, 22, 255)
+
+    rounded(draw, [size * 0.20, size * 0.32, size * 0.80, size * 0.66], max(3, size // 12), white)
+    rounded(draw, [size * 0.24, size * 0.36, size * 0.76, size * 0.60], max(2, size // 18), navy)
+    rounded(draw, [size * 0.32, size * 0.44, size * 0.48, size * 0.58], max(1, size // 34), yellow)
+    rounded(draw, [size * 0.49, size * 0.42, size * 0.65, size * 0.58], max(1, size // 34), teal)
+    rounded(draw, [size * 0.66, size * 0.41, size * 0.75, size * 0.58], max(1, size // 34), white)
+    draw.line(
+        [(size * 0.52, size * 0.50), (size * 0.56, size * 0.54), (size * 0.64, size * 0.45)],
+        fill=orange,
+        width=max(2, size // 24),
+        joint="curve",
+    )
+    draw.ellipse([size * 0.71, size * 0.32, size * 0.78, size * 0.39], fill=red)
+
+    if size >= 96:
+        rounded(draw, [size * 0.28, size * 0.24, size * 0.40, size * 0.32], max(2, size // 28), red)
+        draw.polygon(
+            [(size * 0.33, size * 0.26), (size * 0.37, size * 0.28), (size * 0.33, size * 0.30)],
+            fill=white,
+        )
+        draw.polygon(
+            [
+                (size * 0.58, size * 0.22),
+                (size * 0.78, size * 0.28),
+                (size * 0.64, size * 0.36),
+                (size * 0.46, size * 0.29),
+            ],
+            fill=(29, 78, 216, 255),
+        )
 
     img.save(filename)
     print(f"Saved {filename} ({size}x{size})")
