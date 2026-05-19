@@ -14,6 +14,8 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+.omc
+output
 *.local
 
 # Editor directories and files

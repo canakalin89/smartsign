@@ -1,22 +1,138 @@
-# PikselPano Dijital Pano
+# PikselPano
 
-Okullar için yerel depolama ile çalışan dijital pano uygulaması.
+Okullar icin gelistirilmis, tarayici uzerinden calisan dijital pano uygulamasi.
 
-## Geliştirme
+PikselPano; duyurulari, slaytlari, ders saatlerini, nobetci ogretmenleri, dogum gunlerini, hava durumunu, belirli gun ve haftalari, YouTube iceriklerini ve geri sayimlari tek ekranda gostermek icin tasarlanmistir. Hedefi, okul koridorlarindaki LCD TV, akilli tahta veya bilgisayar ekranlarini sade ve okunur bir bilgi panosuna donusturmektir.
+
+## Neler Yapar?
+
+- Okul adi, logo, egitim ogretim yili, tarih, saat, hava durumu ve kayan yazi gosterir.
+- Duyuru, gorsel, video ve YouTube slaytlari yayinlar.
+- Ders saati ve teneffuse kalan sureyi buyuk ve uzaktan okunur bicimde gosterir.
+- Nobetci ogretmen listesini ve gorev yerlerini panoya tasir.
+- Dogum gunu olan ogrencileri sade bir kutlama widgeti ile gosterir.
+- Belirli gunler ve haftalar icin okul panosuna uygun bilgi kartlari sunar.
+- Milli bayramlarda Ataturk kosesini o gune uygun gorsel ve mesajla zenginlestirir.
+- Geri sayim widgeti ile sinav, etkinlik veya ozel tarihleri takip eder.
+- Widgetlari surukle-birak ve yeniden boyutlandirma ile ekrana yerlestirir.
+- Hazir yerlesim sablonlari ve yedekleme/geri yukleme destegi sunar.
+
+## Kimler Icin?
+
+PikselPano; okul yoneticileri, ogretmenler ve okulda dijital pano kullanmak isteyen ekipler icindir. Amac, teknik bilgisi olmayan bir kullanicinin da gunluk duyuru ve pano akisini rahatca yonetebilmesidir.
+
+## Ekranlar
+
+- `/` - Tanitim ve giris sayfasi
+- `/display` - Tam ekran pano gorunumu
+- `/settings/general` - Genel okul ayarlari
+- `/settings/slides` - Slayt ve medya yonetimi
+- `/settings/announcements` - Duyuru yonetimi
+- `/settings/duty` - Nobetci ogretmen yonetimi
+- `/settings/birthdays` - Dogum gunu listesi
+- `/settings/lesson-times` - Ders saati ayarlari
+- `/settings/youtube` - YouTube listesi
+- `/settings/custom` - Ozel modul alanlari
+- `/settings/backup` - Yedekleme ve geri yukleme
+
+## Veri ve Gizlilik
+
+PikselPano okul icinde kullanilacak sekilde sade tutulmustur.
+
+- Veriler tarayicinin yerel depolama alaninda tutulur.
+- Slayt gorselleri ve yuklenen medyalar yerel veri olarak saklanir.
+- Ornek Excel dosyalari bos sablonlardir; gercek ogretmen veya ogrenci verisi icermez.
+- Yedek alma ve geri yukleme islemleri kullanicinin kontrolundedir.
+- Ozel HTML icerikleri `DOMPurify` ile temizlenerek gosterilir.
+
+## Teknolojiler
+
+- React
+- Vite
+- Tailwind CSS
+- React Grid Layout
+- TanStack Query
+- Radix UI
+- Lucide Icons
+- Framer Motion
+- XLSX
+- Vite PWA
+
+## Kurulum
+
+Node.js ve npm kurulu olmalidir.
 
 ```bash
 npm install
 npm run dev
 ```
 
-## Üretim Derlemesi
+Varsayilan Vite gelistirme adresi:
+
+```text
+http://localhost:5173
+```
+
+## Komutlar
+
+```bash
+npm run dev
+```
+
+Gelistirme sunucusunu baslatir.
 
 ```bash
 npm run build
 ```
 
-## Notlar
+Uretim derlemesini olusturur.
 
-- Veriler tarayıcıdaki IndexedDB ve localStorage üzerinde tutulur.
-- Slayt ve görsel yüklemeleri yerel data URL olarak saklanır.
-- Pano ayarları, duyurular, nöbet listesi, doğum günleri, YouTube içerikleri ve özel modüller yedeklenebilir.
+```bash
+npm run preview
+```
+
+Uretim derlemesini yerelde onizler.
+
+```bash
+npm run lint
+```
+
+ESLint kontrolu yapar.
+
+```bash
+npm run typecheck
+```
+
+JavaScript/TypeScript proje ayarlarina gore tip kontrolu yapar.
+
+## Yayina Alma
+
+Uygulama statik olarak derlenir. Derleme ciktisi `dist/` klasorune olusur.
+
+```bash
+npm run build
+```
+
+Netlify, Vercel veya statik dosya yayinlayabilen benzer servislerde `dist/` klasoru yayinlanabilir.
+
+## Ornek Excel Sablonlari
+
+Uygulamada iki bos Excel sablonu bulunur:
+
+- `public/ornek-ogrenci-dogum-gunleri.xlsx`
+- `public/ornek-ogretmen-nobet.xlsx`
+
+Bu dosyalar sadece sutun basliklari icerir. Kendi okul verilerinizi bu sablonlara gore hazirlayabilirsiniz.
+
+## Gelistirici
+
+Can Akalin
+
+Ingilizce Ogretmeni ve EdTech Gelistirici
+
+- Instagram: `can_akalin`
+- E-posta: `canakalin59@gmail.com`
+
+## Not
+
+PikselPano, okullarin gunluk duyuru ve bilgilendirme ihtiyaclari icin pratik bir dijital pano aracidir. Amac; kalabalik, karmasik ve teknik bir yayin sistemi yerine ogretmenlerin rahat kullanabilecegi anlasilir bir pano deneyimi sunmaktir.

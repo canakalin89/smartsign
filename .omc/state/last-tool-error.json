@@ -1,7 +1,0 @@
-{
-  "tool_name": "PowerShell",
-  "tool_input_preview": "{\"command\":\"Set-Location 'f:\\\\Projects\\\\pano_base44'; node -e \\\"\\nconst X=require('xlsx');\\nfunction parseBirthday(rows){let skipped=0;const out=[];for(const row of rows){const name=(row['Adı Soyadı']...",
-  "error": "Exit code 1\n[eval]:3\r\nfunction parseBirthday(rows){let skipped=0;const out=[];for(const row of rows){const name=(row['Adı Soyadı']??'').toString().trim();const dateStr=(row['Doğum Tarihi']??'').toString().trim();if(!name||!dateStr){skipped++;continue;}const parts=dateStr.split('.');if(parts.length!==3){skipped++;continue;}const [day,month,year]=parts.map(Number);if(!Number.isFinite(day)||!Number.isFinite(month)||!Number.isFinite(year)){skipped++;continue;}if(day<1||day>31||month<1||month>12||yea...",
-  "timestamp": "2026-05-15T20:17:47.655Z",
-  "retry_count": 1
-}
