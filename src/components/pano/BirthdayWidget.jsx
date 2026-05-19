@@ -5,7 +5,7 @@ import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 
 export default function BirthdayWidget({ birthdays, settings }) {
-  const { ref, px } = useContainerScale();
+  const { ref, px, width, height } = useContainerScale();
   const isPageVisible = usePageVisibility();
   const [currentIdx, setCurrentIdx] = useState(0);
   const now = new Date();
@@ -51,6 +51,14 @@ export default function BirthdayWidget({ birthdays, settings }) {
   }
 
   const current = todayBirthdays[currentIdx];
+  const safeWidth = width || 240;
+  const safeHeight = height || 180;
+  const isCompact = safeWidth < 210 || safeHeight < 145;
+  const badgeSize = Math.max(42, Math.min(86, Math.round(Math.min(safeWidth * 0.22, safeHeight * 0.32))));
+  const iconSize = Math.max(24, Math.round(badgeSize * 0.54));
+  const nameFont = Math.max(18, Math.min(42, Math.round(Math.min(safeWidth * 0.105, safeHeight * 0.22))));
+  const titleFont = Math.max(9, Math.min(14, Math.round(Math.min(safeWidth * 0.035, safeHeight * 0.08))));
+  const messageFont = Math.max(11, Math.min(18, Math.round(Math.min(safeWidth * 0.045, safeHeight * 0.11))));
 
   return (
     <div ref={ref} className="w-full h-full flex flex-col overflow-hidden relative">
@@ -66,9 +74,9 @@ export default function BirthdayWidget({ birthdays, settings }) {
       )}
 
       <div className="flex-shrink-0 flex justify-center relative z-10" style={{ padding: `${px(8)} ${px(12)} ${px(2)}` }}>
-        <p className="font-bold uppercase tracking-widest text-amber-600/70 flex items-center gap-1.5" style={{ fontSize: px(10) }}>
-          <Cake style={{ width: px(12), height: px(12) }} aria-hidden="true" />
-          Doğum Günü Kutlu Olsun
+        <p className="font-black uppercase text-amber-700 flex items-center gap-1.5 text-center" style={{ fontSize: titleFont, lineHeight: 1.05 }}>
+          <Cake style={{ width: titleFont + 3, height: titleFont + 3 }} aria-hidden="true" />
+          Doğum Günü
         </p>
       </div>
 
@@ -81,28 +89,27 @@ export default function BirthdayWidget({ birthdays, settings }) {
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.3 }}
             className="flex flex-col items-center"
-            style={{ gap: px(6) }}
+            style={{ gap: isCompact ? px(5) : px(8) }}
           >
-            {current.photo_url ? (
-              <img
-                src={current.photo_url}
-                alt={current.name}
-                className="object-cover rounded-xl shadow-sm"
-                style={{ width: px(46), height: px(46) }}
-              />
-            ) : (
-              <div
-                className="bg-amber-100 flex items-center justify-center rounded-xl shadow-sm"
-                style={{ width: px(46), height: px(46) }}
-              >
-                <Cake style={{ width: px(24), height: px(24), color: '#d97706' }} aria-hidden="true" />
-              </div>
-            )}
+            <div
+              className="bg-amber-100 flex items-center justify-center rounded-xl shadow-sm border border-amber-200"
+              style={{ width: badgeSize, height: badgeSize }}
+            >
+              <Cake style={{ width: iconSize, height: iconSize, color: '#d97706' }} aria-hidden="true" />
+            </div>
 
             <div className="text-center">
-              <p className="font-bold text-slate-800 leading-tight" style={{ fontSize: px(15) }}>
+              <p
+                className="font-black text-slate-900 leading-none"
+                style={{ fontSize: nameFont, overflowWrap: 'anywhere' }}
+              >
                 {current.name}
               </p>
+              {!isCompact && (
+                <p className="mt-2 font-black text-amber-700" style={{ fontSize: messageFont, lineHeight: 1.05 }}>
+                  İyi ki doğdun!
+                </p>
+              )}
             </div>
           </motion.div>
         </AnimatePresence>
