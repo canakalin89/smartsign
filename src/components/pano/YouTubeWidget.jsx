@@ -144,7 +144,9 @@ export default function YouTubeWidget({ video, editMode }) {
       {/* Başlık overlay */}
       {video?.title && status !== 'loading' && (
         <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-black/70 to-transparent z-10 px-3 py-2 pointer-events-none">
-          <p className="text-white text-xs font-bold truncate">{video.title}</p>
+          <p className="text-white text-xs font-bold leading-tight" style={{ overflowWrap: 'anywhere' }}>
+            {video.title}
+          </p>
         </div>
       )}
     </div>

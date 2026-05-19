@@ -24,7 +24,7 @@ import { getWidgetLayoutMode } from '@/lib/widgetLayout';
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
 export const WIDGET_LABELS = {
-  calendar:      'Takvim',
+  calendar:      'Belirli Günler',
   ataturk:       'Atatürk',
   duty:          'Nöbet',
   announcements: 'Duyurular',

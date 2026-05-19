@@ -4,7 +4,7 @@ import { X, Check } from 'lucide-react';
 import { TEMPLATES } from './layoutTemplates';
 
 const WIDGET_LABELS = {
-  calendar: 'Takvim',
+  calendar: 'Belirli Günler',
   ataturk: 'Atatürk',
   duty: 'Nöbet',
   announcements: 'Duyurular',

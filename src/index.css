@@ -295,3 +295,29 @@
 .pano-scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
+
+.custom-widget-content {
+  overflow-wrap: anywhere;
+}
+
+.custom-widget-content :where(img, video, iframe, table) {
+  max-width: 100%;
+}
+
+.custom-widget-content :where(img, video) {
+  height: auto;
+}
+
+.custom-widget-content iframe {
+  display: block;
+  width: 100%;
+}
+
+.custom-widget-content :where(p, h1, h2, h3, h4, h5, h6, ul, ol, table) {
+  margin-top: 0;
+  margin-bottom: 0.55em;
+}
+
+.custom-widget-content :where(h1, h2, h3) {
+  line-height: 1.08;
+}
