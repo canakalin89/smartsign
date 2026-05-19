@@ -1,23 +1,20 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Newspaper } from 'lucide-react';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 import { fetchTrtEducationNews } from '@/lib/trtNewsFeed';
-import { isCompactLayoutMode } from '@/lib/widgetLayout';
 
-const TITLE_STEPS = [40, 36, 32, 28, 26, 24, 22, 20, 18, 16];
+function clampNumber(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
 
-export default function NewsWidget({ gridSize, layoutMode }) {
-  const { ref, px } = useContainerScale();
+export default function NewsWidget({ layoutMode }) {
+  const { ref, width, height } = useContainerScale();
   const isPageVisible = usePageVisibility();
-  const measureRef = useRef(null);
   const [items, setItems] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [error, setError] = useState('');
-  const [titleFontSize, setTitleFontSize] = useState(28);
-  const [containerH, setContainerH] = useState(0);
-  const [containerW, setContainerW] = useState(0);
   const [imageOk, setImageOk] = useState(true);
 
   useEffect(() => {
@@ -50,75 +47,35 @@ export default function NewsWidget({ gridSize, layoutMode }) {
     return () => clearInterval(timer);
   }, [items.length, isPageVisible]);
 
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const update = () => {
-      setContainerH(el.clientHeight);
-      setContainerW(el.clientWidth);
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
   const current = items[currentIndex % Math.max(items.length, 1)];
   const title = current?.title || '';
   const summary = current?.summary || '';
   const hasImage = !!(current?.image && imageOk);
-  const isCompactMode = isCompactLayoutMode(layoutMode);
-  const isCompactWide = layoutMode === 'compactWide';
+  const safeWidth = width || 280;
+  const safeHeight = height || 180;
+  const isCompactWide = layoutMode === 'compactWide' || safeHeight < 140;
+  const isSmall = safeWidth < 300 || safeHeight < 175;
+  const paddingX = clampNumber(Math.round(safeWidth / 18), 12, 24);
+  const paddingY = clampNumber(Math.round(safeHeight / 12), 10, 22);
+  const badgeFont = clampNumber(Math.round(safeWidth / 58), 7, 10);
+  const titleFont = clampNumber(
+    Math.round(Math.min(safeWidth / (isCompactWide ? 13 : 11), safeHeight / (isSmall ? 4.1 : 3.7))),
+    isSmall ? 16 : 20,
+    isCompactWide ? 28 : 38
+  );
+  const summaryFont = clampNumber(Math.round(Math.min(safeWidth / 32, safeHeight / 14)), 10, 14);
+  const showSummary = !!summary && !isCompactWide && safeHeight >= 210;
+  const showDots = !isCompactWide && safeHeight > 120 && items.length > 1;
 
   useEffect(() => {
     setImageOk(true);
   }, [current?.id]);
 
-  const showSummary = !!summary && containerH > (isCompactWide ? 54 : 80);
-  const showDots = !isCompactWide && containerH > 100 && items.length > 1;
-
-  useLayoutEffect(() => {
-    if (!title || containerH <= 0 || containerW <= 0) {
-      setTitleFontSize(px(24));
-      return;
-    }
-    const measure = measureRef.current;
-    if (!measure) return;
-
-    const padH = isCompactWide ? Math.round(containerW * 0.04) : Math.round(containerW * 0.05);
-    const availableW = Math.max(60, containerW - padH * 2);
-    // Başlığın alacağı maksimum dikey alan: alttaki özet için dinamik rezerve.
-    const descRatio = showSummary ? (isCompactWide ? 0.2 : 0.28) : 0.12;
-    const reservedDesc = Math.round(containerH * descRatio);
-    const availableH = Math.max(isCompactWide ? 28 : 48, containerH - reservedDesc - Math.round(containerH * (isCompactWide ? 0.1 : 0.18)));
-
-    measure.style.width = `${availableW}px`;
-    measure.style.fontFamily = 'Georgia, "Times New Roman", serif';
-    measure.style.lineHeight = isCompactWide ? '1.08' : '1.15';
-    measure.style.fontWeight = '900';
-    measure.style.wordBreak = 'break-word';
-    measure.textContent = title;
-
-    let chosen = TITLE_STEPS[TITLE_STEPS.length - 1];
-    for (const f of TITLE_STEPS) {
-      measure.style.fontSize = `${px(f)}px`;
-      if (measure.scrollHeight <= availableH) {
-        chosen = f;
-        break;
-      }
-      chosen = f;
-    }
-    setTitleFontSize(px(chosen));
-  }, [title, summary, containerH, containerW, px, isCompactWide, showSummary, gridSize?.w, gridSize?.h]);
-
   if (!items.length && !error) {
     return (
-      <div
-        ref={ref}
-        className="w-full h-full flex items-center justify-center bg-slate-900"
-      >
-        <p className="text-slate-400 uppercase tracking-widest" style={{ fontSize: px(11) }}>
-          Haberler yükleniyor…
+      <div ref={ref} className="w-full h-full flex items-center justify-center bg-slate-900">
+        <p className="text-slate-400 uppercase tracking-widest" style={{ fontSize: 11 }}>
+          Haberler yükleniyor...
         </p>
       </div>
     );
@@ -126,35 +83,14 @@ export default function NewsWidget({ gridSize, layoutMode }) {
 
   if (error && !items.length) {
     return (
-      <div
-        ref={ref}
-        className="w-full h-full flex flex-col items-center justify-center bg-slate-900"
-        style={{ padding: px(16) }}
-      >
-        <p className="text-slate-400 text-center" style={{ fontSize: px(12) }}>{error}</p>
+      <div ref={ref} className="w-full h-full flex flex-col items-center justify-center bg-slate-900" style={{ padding: 16 }}>
+        <p className="text-slate-400 text-center" style={{ fontSize: 12 }}>{error}</p>
       </div>
     );
   }
 
   return (
-    <div
-      ref={ref}
-      className="w-full h-full relative overflow-hidden"
-      style={{ background: '#0f172a' }}
-    >
-      <div
-        ref={measureRef}
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          visibility: 'hidden',
-          pointerEvents: 'none',
-          top: 0,
-          left: 0,
-          zIndex: -1,
-        }}
-      />
-
+    <div ref={ref} className="w-full h-full relative overflow-hidden" style={{ background: '#0f172a' }}>
       <AnimatePresence mode="wait">
         {hasImage && (
           <motion.div
@@ -162,7 +98,7 @@ export default function NewsWidget({ gridSize, layoutMode }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, scale: 1.02 }}
             exit={{ opacity: 0 }}
-            transition={{ opacity: { duration: 0.6 }, scale: { duration: 10, ease: 'linear' } }}
+            transition={{ opacity: { duration: 0.5 }, scale: { duration: 10, ease: 'linear' } }}
             className="absolute inset-0"
           >
             <img
@@ -175,7 +111,7 @@ export default function NewsWidget({ gridSize, layoutMode }) {
             <div
               className="absolute inset-0"
               style={{
-                background: 'linear-gradient(180deg, rgba(15,23,42,0.45) 0%, rgba(15,23,42,0.65) 45%, rgba(15,23,42,0.92) 100%)',
+                background: 'linear-gradient(180deg, rgba(15,23,42,0.5) 0%, rgba(15,23,42,0.72) 48%, rgba(15,23,42,0.94) 100%)',
               }}
             />
           </motion.div>
@@ -183,50 +119,49 @@ export default function NewsWidget({ gridSize, layoutMode }) {
       </AnimatePresence>
 
       {!hasImage && (
-        <div
-          className="absolute top-0 bottom-0 left-0"
-          style={{ width: px(4), background: '#dc2626' }}
-          aria-hidden="true"
-        />
+        <div className="absolute top-0 bottom-0 left-0" style={{ width: 4, background: '#dc2626' }} aria-hidden="true" />
       )}
 
       <div
-        className="absolute z-10 font-bold uppercase rounded-full inline-flex items-center"
+        className="absolute z-10 font-black uppercase rounded-full inline-flex items-center"
         style={{
-          top: px(isCompactWide ? 7 : 12),
-          left: px(isCompactWide ? 7 : 12),
+          top: paddingY * 0.65,
+          left: paddingX,
           background: '#dc2626',
           color: '#ffffff',
-          fontSize: px(isCompactWide ? 7 : 9),
-          letterSpacing: '0.18em',
-          padding: `${px(isCompactWide ? 2 : 3)} ${px(isCompactWide ? 6 : 9)}`,
-          gap: px(4),
+          fontSize: badgeFont,
+          letterSpacing: '0.16em',
+          padding: `${Math.max(3, Math.round(badgeFont * 0.35))}px ${Math.max(8, badgeFont)}px`,
+          gap: 4,
         }}
       >
-        <Newspaper style={{ width: px(isCompactWide ? 8 : 10), height: px(isCompactWide ? 8 : 10) }} aria-hidden="true" />
+        <Newspaper style={{ width: badgeFont + 3, height: badgeFont + 3 }} aria-hidden="true" />
         Haber
       </div>
 
       <div
-        className="absolute inset-0 flex flex-col justify-end z-10 pano-scrollbar-hide"
-        style={{ padding: isCompactWide ? `${px(8)} ${px(10)}` : `${px(18)} ${px(20)}` }}
+        className="absolute inset-0 flex flex-col justify-end z-10"
+        style={{
+          padding: `${paddingY}px ${paddingX}px`,
+          paddingBottom: showDots ? paddingY + 14 : paddingY,
+        }}
       >
         <AnimatePresence mode="wait">
           <motion.div
             key={current?.id || currentIndex}
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.45 }}
+            transition={{ duration: 0.4 }}
           >
             <p
               className="font-black text-white"
               style={{
-                fontFamily: 'Georgia, "Times New Roman", serif',
-                fontSize: `${titleFontSize}px`,
-                lineHeight: isCompactWide ? 1.08 : 1.15,
+                fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                fontSize: titleFont,
+                lineHeight: isCompactWide ? 1.04 : 1.1,
                 wordBreak: 'break-word',
-                textShadow: hasImage ? '0 2px 12px rgba(0,0,0,0.7)' : 'none',
+                textShadow: hasImage ? '0 2px 12px rgba(0,0,0,0.72)' : 'none',
               }}
             >
               {title}
@@ -234,11 +169,12 @@ export default function NewsWidget({ gridSize, layoutMode }) {
 
             {showSummary && (
               <p
-                className="text-slate-200/95 mt-2"
+                className="text-slate-200/95"
                 style={{
-                  fontSize: px(isCompactMode ? 10 : 13),
-                  lineHeight: isCompactWide ? 1.18 : 1.4,
-                  textShadow: hasImage ? '0 1px 8px rgba(0,0,0,0.7)' : 'none',
+                  fontSize: summaryFont,
+                  lineHeight: 1.28,
+                  marginTop: 8,
+                  textShadow: hasImage ? '0 1px 8px rgba(0,0,0,0.72)' : 'none',
                 }}
               >
                 {summary}
@@ -249,17 +185,14 @@ export default function NewsWidget({ gridSize, layoutMode }) {
       </div>
 
       {showDots && (
-        <div
-          className="absolute z-10 flex items-center overflow-x-auto max-w-full"
-          style={{ bottom: px(10), right: px(12), gap: px(5) }}
-        >
+        <div className="absolute z-20 flex items-center overflow-hidden max-w-full" style={{ bottom: 9, right: 12, gap: 5 }}>
           {items.map((_, i) => (
             <span
               key={i}
               className="rounded-full transition-all flex-shrink-0"
               style={{
-                width: px(5),
-                height: px(5),
+                width: 5,
+                height: 5,
                 background: i === currentIndex ? '#ffffff' : 'rgba(255,255,255,0.35)',
               }}
             />
