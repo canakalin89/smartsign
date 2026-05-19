@@ -108,9 +108,9 @@ export default function LandingPage() {
                 <span className="text-xs font-bold text-slate-400">/display</span>
               </div>
               <img
-                src="/landing-app-screen.png"
-                alt="PikselPano pano ekranı"
-                className="block aspect-[16/10] w-full object-cover object-top"
+                src="/landing-pano-showcase.svg"
+                alt="PikselPano okul panosu ekranı örneği"
+                className="block aspect-[16/9] w-full object-cover object-top"
               />
             </div>
 
