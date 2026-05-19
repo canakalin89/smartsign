@@ -119,7 +119,7 @@ function YouTubeSlide({ slide, shouldLoop, onEnded, isPageVisible }) {
 
 /* ─── Component ─── */
 export default function SlideShow({ slides, interval = 5 }) {
-  const { ref, px } = useContainerScale(600);
+  const { ref, px, width, height } = useContainerScale(600);
   const isPageVisible = usePageVisibility();
   const videoRef = useRef(null);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -180,6 +180,12 @@ export default function SlideShow({ slides, interval = 5 }) {
     fill: 'object-fill',
     center: 'object-none',
   };
+  const safeWidth = width || 600;
+  const safeHeight = height || 320;
+  const titleFont = Math.max(13, Math.min(34, Math.round(Math.min(safeWidth * 0.042, safeHeight * 0.13))));
+  const titlePaddingX = Math.max(10, Math.min(28, Math.round(safeWidth * 0.035)));
+  const titlePaddingBottom = Math.max(8, Math.min(22, Math.round(safeHeight * 0.055)));
+  const titlePaddingTop = Math.max(24, Math.min(58, Math.round(safeHeight * 0.18)));
 
   return (
     <div ref={ref} className="w-full h-full relative overflow-hidden bg-slate-900">
@@ -231,8 +237,16 @@ export default function SlideShow({ slides, interval = 5 }) {
       </AnimatePresence>
 
       {currentSlide?.title && !isYouTube && (
-        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent z-10" style={{ padding: `${px(32)} ${px(20)} ${px(16)}` }}>
-          <p className="text-white font-bold" style={{ fontSize: px(20) }}>{currentSlide.title}</p>
+        <div
+          className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/75 to-transparent z-10"
+          style={{ padding: `${titlePaddingTop}px ${titlePaddingX}px ${titlePaddingBottom}px` }}
+        >
+          <p
+            className="text-white font-black"
+            style={{ fontSize: titleFont, lineHeight: 1.08, overflowWrap: 'anywhere' }}
+          >
+            {currentSlide.title}
+          </p>
         </div>
       )}
 

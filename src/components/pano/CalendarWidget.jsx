@@ -51,6 +51,45 @@ const EVENTS = [
   { title: 'Tutum, Yatırım ve Türk Malları Haftası', month: 12, startDay: 12, endDay: 18, kind: 'Bilinç', tone: 'amber' },
 ];
 
+const EVENT_DESCRIPTIONS = {
+  'Veremle Savaş Eğitimi Haftası': 'Veremden korunma, erken tanı ve sağlıklı yaşam alışkanlıkları hatırlatılır.',
+  'Enerji Tasarrufu Haftası': 'Enerjiyi bilinçli kullanma ve kaynakları koruma bilinci öne çıkarılır.',
+  'Sivil Savunma Günü': 'Afet ve acil durumlarda hazırlıklı olmanın önemi vurgulanır.',
+  'Yeşilay Haftası': 'Bağımlılıklardan uzak, sağlıklı ve dengeli yaşam bilinci desteklenir.',
+  'Girişimcilik Haftası': 'Üretme, fikir geliştirme ve sorumluluk alma kültürü teşvik edilir.',
+  'Bilim ve Teknoloji Haftası': 'Merak, araştırma ve teknolojiyi doğru kullanma kültürü öne çıkarılır.',
+  'Tüketiciyi Koruma Haftası': 'Bilinçli alışveriş, hak arama ve güvenli tüketim davranışları hatırlatılır.',
+  'Yaşlılara Saygı Haftası': 'Büyüklerimize saygı, vefa ve kuşaklar arası dayanışma vurgulanır.',
+  'Orman Haftası': 'Ormanları koruma, fidan dikme ve doğaya sahip çıkma bilinci güçlendirilir.',
+  'Dünya Su Günü': 'Suyun hayat için değeri ve su tasarrufunun önemi hatırlatılır.',
+  'Kütüphaneler Haftası': 'Kitap okuma, araştırma ve kütüphane kullanma alışkanlığı desteklenir.',
+  'Kanser Haftası': 'Erken tanı, sağlıklı yaşam ve farkındalık mesajları öne çıkarılır.',
+  'Dünya Otizm Farkındalık Günü': 'Farklılıklara saygı, anlayış ve kapsayıcı okul kültürü vurgulanır.',
+  'Dünya Sağlık Haftası': 'Sağlıklı beslenme, hareket ve hijyen alışkanlıkları hatırlatılır.',
+  'Turizm Haftası': 'Ülkemizin doğal ve kültürel değerlerini tanıma bilinci geliştirilir.',
+  'Dünya Kitap Günü': 'Kitap sevgisi, okuma alışkanlığı ve paylaşma kültürü öne çıkarılır.',
+  'Trafik ve İlk Yardım Haftası': 'Trafik kurallarına uyma ve ilk yardım bilincinin önemi hatırlatılır.',
+  'Bilişim Haftası': 'Dijital dünyayı güvenli, bilinçli ve üretken kullanma mesajı verilir.',
+  'Engelliler Haftası': 'Erişilebilirlik, empati ve birlikte yaşam kültürü güçlendirilir.',
+  'Müzeler Haftası': 'Tarih, kültür ve sanat mirasını tanıma bilinci desteklenir.',
+  'Etik Günü': 'Doğruluk, sorumluluk ve adil davranma değerleri hatırlatılır.',
+  'Hayat Boyu Öğrenme Haftası': 'Öğrenmenin okul dışında da hayat boyunca sürdüğü vurgulanır.',
+  'Çevre ve İklim Değişikliği Haftası': 'Doğayı koruma, geri dönüşüm ve iklim farkındalığı öne çıkarılır.',
+  'Uluslararası Temiz Hava Günü': 'Temiz havanın sağlık ve çevre için önemi hatırlatılır.',
+  'İlköğretim Haftası': 'Yeni eğitim yılına başlama heyecanı ve okul kültürü vurgulanır.',
+  'Hayvanları Koruma Günü': 'Canlılara saygı ve hayvanların yaşam hakkı hatırlatılır.',
+  'Dünya Afet Azaltma Günü': 'Afet risklerini azaltma ve hazırlıklı olma bilinci geliştirilir.',
+  'Birleşmiş Milletler Günü': 'Barış, iş birliği ve ortak dünya sorumluluğu öne çıkarılır.',
+  'Kızılay Haftası': 'Yardımlaşma, dayanışma ve gönüllülük kültürü desteklenir.',
+  'Lösemili Çocuklar Haftası': 'Lösemiyle mücadele eden çocuklara destek ve farkındalık mesajı verilir.',
+  'Organ Bağışı ve Nakli Haftası': 'Organ bağışının hayat kurtaran yönü ve toplumsal önemi anlatılır.',
+  'Dünya Çocuk Hakları Günü': 'Çocukların güvenli, sağlıklı ve eşit yaşama hakkı vurgulanır.',
+  'Ağız ve Diş Sağlığı Haftası': 'Düzenli bakım, doğru fırçalama ve sağlıklı beslenme hatırlatılır.',
+  'Dünya Madenciler Günü': 'Emek, güvenlik ve yer altı çalışanlarının katkısı saygıyla anılır.',
+  'İnsan Hakları ve Demokrasi Haftası': 'Hak, özgürlük, eşitlik ve katılım bilinci öne çıkarılır.',
+  'Tutum, Yatırım ve Türk Malları Haftası': 'Tasarruf, yerli üretim ve bilinçli tüketim alışkanlıkları desteklenir.',
+};
+
 const TONE_STYLES = {
   amber: { bg: '#fffbeb', fg: '#92400e', accent: '#f59e0b', soft: '#fef3c7' },
   blue: { bg: '#eff6ff', fg: '#1d4ed8', accent: '#3b82f6', soft: '#dbeafe' },
@@ -147,6 +186,10 @@ function getDateText(event) {
   return event.start.getTime() === event.end.getTime() ? start : `${start} - ${end}`;
 }
 
+function getDescription(event) {
+  return EVENT_DESCRIPTIONS[event.title] || 'Bu gün ve haftaya dair farkındalık çalışmaları öne çıkarılır.';
+}
+
 export default function CalendarWidget({ layoutMode = 'normal' }) {
   const { ref, width, height } = useContainerScale();
   const today = useMemo(() => startOfDay(new Date()), []);
@@ -210,7 +253,7 @@ export default function CalendarWidget({ layoutMode = 'normal' }) {
           className="mt-2 font-bold text-slate-500"
           style={{ fontSize: metaFont, lineHeight: 1.15 }}
         >
-          {mainEvent.kind} temalı etkinlik ve pano çalışmaları için hatırlatma.
+          {getDescription(mainEvent)}
         </p>
       )}
     </div>
