@@ -62,7 +62,6 @@ const TILE_COLORS = {
 const COLS = 24;
 const ROWS = 20;
 const MARGIN = 6;
-const GRID_SAFE_BOTTOM = MARGIN * 2;
 
 function clampLayoutToGrid(items) {
   return (items || []).map(item => {
@@ -77,26 +76,44 @@ function DraggableGrid({
   editMode, layout, onLayoutChange, onRemoveWidget,
 }) {
   const containerRef = useRef(null);
+  const frameRef = useRef(null);
+  const layoutModeCacheRef = useRef(new Map());
+  const [resizingKey, setResizingKey] = useState(null);
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
 
   useEffect(() => {
     if (!containerRef.current) return;
+    const updateSize = (rect) => {
+      if (!rect) return;
+      const width = Math.round(rect.width ?? 0);
+      const height = Math.round(rect.height ?? 0);
+      setContainerSize(prev => {
+        if (Math.abs(prev.width - width) < 1 && Math.abs(prev.height - height) < 1) {
+          return prev;
+        }
+        return { width, height };
+      });
+    };
     const ro = new ResizeObserver(entries => {
       const rect = entries[0]?.contentRect;
-      if (!rect) return;
-      setContainerSize({ width: rect.width ?? 0, height: rect.height ?? 0 });
+      if (frameRef.current) cancelAnimationFrame(frameRef.current);
+      frameRef.current = requestAnimationFrame(() => updateSize(rect));
     });
     ro.observe(containerRef.current);
-    return () => ro.disconnect();
+    updateSize(containerRef.current.getBoundingClientRect());
+    return () => {
+      if (frameRef.current) cancelAnimationFrame(frameRef.current);
+      ro.disconnect();
+    };
   }, []);
 
   const { width: containerWidth, height: containerHeight } = containerSize;
 
   const widthBasedRowHeight = containerWidth > 0
-    ? Math.floor((containerWidth - MARGIN * (COLS - 1)) / COLS)
+    ? (containerWidth - MARGIN * (COLS - 1)) / COLS
     : 60;
   const heightBasedRowHeight = containerHeight > 0
-    ? Math.floor((containerHeight - MARGIN * (ROWS - 1) - GRID_SAFE_BOTTOM) / ROWS)
+    ? (containerHeight - MARGIN * (ROWS - 1)) / ROWS
     : widthBasedRowHeight;
   const rowHeight = Math.max(8, Math.min(widthBasedRowHeight, heightBasedRowHeight));
 
@@ -163,17 +180,31 @@ function DraggableGrid({
         onLayoutChange={(newLayout) => {
           onLayoutChange(clampLayoutToGrid(newLayout));
         }}
+        onResizeStart={(_, __, item) => {
+          setResizingKey(item?.i || null);
+        }}
+        onResizeStop={(_, __, item) => {
+          if (item?.i) layoutModeCacheRef.current.delete(item.i);
+          setResizingKey(null);
+        }}
         draggableHandle=".drag-handle"
         resizeHandles={['se', 'sw', 'ne', 'nw', 's', 'e']}
       >
         {boundedLayout.map(({ i: key, w, h }) => {
           const gridSize = { w, h };
-          const layoutMode = getWidgetLayoutMode({
+          const nextLayoutMode = getWidgetLayoutMode({
             w,
             h,
             width: w * cellW + Math.max(0, w - 1) * MARGIN,
             height: h * rowHeight + Math.max(0, h - 1) * MARGIN,
           });
+          const cachedLayoutMode = layoutModeCacheRef.current.get(key);
+          const layoutMode = resizingKey === key && cachedLayoutMode
+            ? cachedLayoutMode
+            : nextLayoutMode;
+          if (resizingKey !== key || !cachedLayoutMode) {
+            layoutModeCacheRef.current.set(key, nextLayoutMode);
+          }
           const widgetLayout = { gridSize, layoutMode };
           const isCustomWidget = key.startsWith('custom_');
           const isYouTubeWidget = key.startsWith('youtube_');

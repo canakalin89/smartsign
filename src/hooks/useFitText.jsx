@@ -8,6 +8,7 @@ export function useFitText({
   lineHeight = 1.18,
 } = {}) {
   const ref = useRef(null);
+  const frameRef = useRef(null);
   const [fontSize, setFontSize] = useState(max);
 
   const fit = useCallback(() => {
@@ -26,7 +27,7 @@ export function useFitText({
       el.style.fontSize = `${nextSize}px`;
     }
 
-    setFontSize(nextSize);
+    setFontSize(prev => (prev === nextSize ? prev : nextSize));
   }, [lineHeight, max, min, step]);
 
   useLayoutEffect(() => {
@@ -34,9 +35,17 @@ export function useFitText({
     const el = ref.current;
     if (!el) return undefined;
 
-    const ro = new ResizeObserver(fit);
+    const scheduleFit = () => {
+      if (frameRef.current) cancelAnimationFrame(frameRef.current);
+      frameRef.current = requestAnimationFrame(fit);
+    };
+
+    const ro = new ResizeObserver(scheduleFit);
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      if (frameRef.current) cancelAnimationFrame(frameRef.current);
+      ro.disconnect();
+    };
   }, [fit, watch]);
 
   return { ref, fontSize, lineHeight };
