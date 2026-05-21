@@ -172,6 +172,8 @@ function DraggableGrid({
         breakpoints={{ lg: 0 }}
         cols={{ lg: COLS }}
         maxRows={ROWS}
+        compactType={null}
+        preventCollision={false}
         rowHeight={rowHeight}
         margin={[MARGIN, MARGIN]}
         containerPadding={[0, 0]}

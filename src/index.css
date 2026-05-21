@@ -249,15 +249,6 @@
 
 /* ── Announcement widget animations ── */
 
-/* Acil duyurularda üst şeritte nabız */
-@keyframes pano-urgent-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.65; }
-}
-.pano-urgent-pulse {
-  animation: pano-urgent-pulse 1.4s ease-in-out infinite;
-}
-
 /* Uzun içerik için yumuşak otomatik kaydırma — translateY ile */
 @keyframes pano-announcement-scroll {
   0%   { transform: translateY(0); }

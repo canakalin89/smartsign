@@ -5,22 +5,10 @@ import { useFitText } from '@/hooks/useFitText.jsx';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 import { isCompactLayoutMode } from '@/lib/widgetLayout';
 
-const PRIORITY_ORDER = { urgent: 0, important: 1, high: 1, normal: 2 };
-
-const PRIORITY_STYLES = {
-  urgent:    { accent: '#dc2626', label: 'ACİL',    pulse: true  },
-  important: { accent: '#ea580c', label: 'ÖNEMLİ',  pulse: false },
-  high:      { accent: '#ea580c', label: 'ÖNEMLİ',  pulse: false },
-  normal:    { accent: '#475569', label: null,      pulse: false },
-};
-
 const DISPLAY_MS = 10000;
 
 function sortAnnouncements(list) {
   return [...list].sort((a, b) => {
-    const pa = PRIORITY_ORDER[a.priority] ?? PRIORITY_ORDER.normal;
-    const pb = PRIORITY_ORDER[b.priority] ?? PRIORITY_ORDER.normal;
-    if (pa !== pb) return pa - pb;
     const da = a.created_date ? new Date(a.created_date).getTime() : 0;
     const db = b.created_date ? new Date(b.created_date).getTime() : 0;
     return db - da;
@@ -42,15 +30,10 @@ export default function AnnouncementsWidget({ announcements, gridSize, layoutMod
   }, [announcements]);
 
   const current = sorted[currentIndex] || null;
-  const priority = current?.priority || 'normal';
-  const style = PRIORITY_STYLES[priority] || PRIORITY_STYLES.normal;
-  const hasBadge = !!style.label;
   const showDots = sorted.length > 1;
   const isCompactMode = isCompactLayoutMode(layoutMode);
   const isCompactWide = layoutMode === 'compactWide';
   const isShort = height > 0 && height < 190;
-  const showBadgeLabel = hasBadge && !isCompactWide && !isShort;
-  const showCompactBadge = hasBadge && (isCompactWide || isShort);
   const maxReadableFont = clampNumber(
     Math.round(Math.min(width > 0 ? width / 12 : 22, height > 0 ? height / (isCompactWide || isShort ? 3.2 : 3.8) : 22)),
     isCompactWide ? 13 : 18,
@@ -92,49 +75,6 @@ export default function AnnouncementsWidget({ announcements, gridSize, layoutMod
       className="w-full h-full flex flex-col overflow-hidden relative"
       style={{ background: '#fafaf9' }}
     >
-      {/* Sol kenar öncelik şeridi */}
-      {priority !== 'normal' && (
-        <div
-          className={`absolute top-0 bottom-0 left-0 z-10 ${style.pulse ? 'pano-urgent-pulse' : ''}`}
-          style={{ width: px(5), background: style.accent }}
-        />
-      )}
-
-      {/* Öncelik rozeti */}
-      {showBadgeLabel && (
-        <div
-          className="absolute top-0 right-0 z-20 flex items-center gap-1"
-          style={{ padding: px(8) }}
-        >
-          <span
-            className={`rounded-full ${style.pulse ? 'pano-urgent-pulse' : ''}`}
-            style={{
-              width: px(8),
-              height: px(8),
-              background: style.accent,
-              display: 'inline-block',
-            }}
-          />
-          <span
-            className="font-bold uppercase"
-            style={{
-              fontSize: px(10),
-              color: style.accent,
-              letterSpacing: '0.15em',
-            }}
-          >
-            {style.label}
-          </span>
-        </div>
-      )}
-
-      {showCompactBadge && (
-        <div
-          className={`absolute top-2 right-2 z-20 rounded-full ${style.pulse ? 'pano-urgent-pulse' : ''}`}
-          style={{ width: px(8), height: px(8), background: style.accent }}
-        />
-      )}
-
       {/* İçerik — kısa pano metni, uzaktan okunabilir */}
       <div className="flex-1 relative overflow-hidden">
         <AnimatePresence mode="wait">
@@ -147,7 +87,6 @@ export default function AnnouncementsWidget({ announcements, gridSize, layoutMod
             className="absolute inset-0 flex items-center justify-center pano-scrollbar-hide"
             style={{
               padding: isCompactWide || isShort ? `${px(8)} ${px(12)}` : `${px(16)} ${px(22)}`,
-              paddingLeft: priority !== 'normal' ? (isCompactWide || isShort ? px(14) : px(28)) : (isCompactWide || isShort ? px(12) : px(22)),
               paddingBottom: showDots && !isCompactWide ? px(18) : (isCompactWide || isShort ? px(8) : px(16)),
               overflow: 'hidden',
             }}
@@ -189,7 +128,7 @@ export default function AnnouncementsWidget({ announcements, gridSize, layoutMod
               style={{
                 width: px(6),
                 height: px(6),
-                background: i === currentIndex ? style.accent : '#cbd5e1',
+                background: i === currentIndex ? '#475569' : '#cbd5e1',
                 opacity: i === currentIndex ? 1 : 0.6,
               }}
             />

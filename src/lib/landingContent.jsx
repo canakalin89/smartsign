@@ -6,7 +6,7 @@ export const FEATURES = [
   {
     icon: Newspaper,
     title: 'Duyuru Yönetimi',
-    desc: 'Acil, önemli ve normal duyuruları öncelik sırasıyla panoda yayınlayın. Kısa ve okunabilir mesajlar okul ekranına güvenle çıkar.',
+    desc: 'Kısa ve okunabilir duyuruları okul ekranına güvenle çıkarın.',
     color: 'from-amber-500/20 to-orange-500/20',
     iconColor: 'text-amber-400',
   },

@@ -87,9 +87,9 @@ export async function ensureInitialContent() {
 
   if (await isEmpty('Announcement')) {
     await panoApi.entities.Announcement.bulkCreate([
-      { content: 'Bugün 6. sınıflar için rehberlik çalışması 3. ders saatinde konferans salonunda yapılacaktır.', is_active: true, priority: 'important' },
-      { content: 'Kütüphane haftası etkinlikleri kapsamında kitap değişim standı öğle arasında giriş katta açık olacaktır.', is_active: true, priority: 'normal' },
-      { content: 'Okul spor takımı seçmeleri cuma günü saat 15.30’da spor salonunda yapılacaktır.', is_active: true, priority: 'normal' },
+      { content: 'Bugün 6. sınıflar için rehberlik çalışması 3. ders saatinde konferans salonunda yapılacaktır.', is_active: true },
+      { content: 'Kütüphane haftası etkinlikleri kapsamında kitap değişim standı öğle arasında giriş katta açık olacaktır.', is_active: true },
+      { content: 'Okul spor takımı seçmeleri cuma günü saat 15.30’da spor salonunda yapılacaktır.', is_active: true },
     ]);
     created = true;
   }

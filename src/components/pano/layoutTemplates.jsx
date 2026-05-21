@@ -37,7 +37,7 @@ export const TEMPLATES = [
     id: 'exam_week',
     label: 'Sınav Haftası',
     icon: '▥',
-    description: 'Geri sayım, ders saati ve önemli duyurular önceliklidir',
+    description: 'Geri sayım, ders saati ve duyurular birlikte görünür',
     layout: [
       { i: 'countdown',     x: 0,  y: 0,  w: 14, h: 9 },
       { i: 'announcements', x: 14, y: 0,  w: 10, h: 5 },
