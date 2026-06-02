@@ -14,6 +14,7 @@ import DraggableGrid, { WIDGET_LABELS } from '../components/pano/DraggableGrid';
 import TemplatePanel from '../components/pano/TemplatePanel';
 import { TEMPLATES } from '../components/pano/layoutTemplates';
 import { ScaleProvider } from '../hooks/useScale.jsx';
+import { useNetworkRecovery } from '../hooks/useNetworkRecovery.jsx';
 import { ensureInitialContent } from '@/lib/initialContent';
 import { reportWarning } from '@/lib/logger';
 
@@ -145,6 +146,7 @@ function AddWidgetPanel({ currentKeys, customModules, videos, onAdd, onClose }) 
 
 export default function Display() {
   const queryClient = useQueryClient();
+  useNetworkRecovery();
   const [contextMenu, setContextMenu] = useState(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [editMode, setEditMode] = useState(false);
