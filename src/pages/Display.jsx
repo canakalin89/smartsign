@@ -228,6 +228,12 @@ export default function Display() {
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'F11') { e.preventDefault(); toggleFullscreen(); } };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
   const { data: settingsArr } = useQuery({
     queryKey: ['settings'],
     queryFn: () => panoApi.entities.SchoolSettings.list(),
