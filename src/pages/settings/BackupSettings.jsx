@@ -97,7 +97,7 @@ export default function BackupSettings() {
   const handleImport = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!confirm('Yedek dosyasını geri yüklemek istediğinizden emin misiniz? Mevcut veriler silinmez; yedekteki kayıtlar EKLENİR (kopya kayıt oluşabilir).')) {
+    if (!confirm('Yedek dosyasını geri yüklemek istediğinizden emin misiniz?\nTüm mevcut veriler (duyurular, nöbet, slayt, doğum günleri vb.) SİLİNİP yedektekilerle değiştirilecektir. Bu işlem geri alınamaz.')) {
       e.target.value = '';
       return;
     }
@@ -129,32 +129,42 @@ export default function BackupSettings() {
 
         const cleaned = rows.map(stripServerFields);
 
-        if (typeof entity.bulkCreate === 'function') {
-          const { created, failedChunks } = await chunkedBulkCreate(entity, cleaned);
-          totalCreated += created;
-          if (failedChunks > 0) {
-            const lostCount = cleaned.length - created;
-            if (lostCount > 0) {
-              const start = created;
-              for (let i = start; i < cleaned.length; i += 1) {
-                try { await entity.create(cleaned[i]); totalCreated += 1; }
-                catch (err) {
-                  reportError('[backup-settings] kayıt eklenemedi', { entityName, error: err });
-                  totalFailed += 1;
-                }
-              }
+        // SchoolSettings singleton: mevcut kaydı güncelle, yoksa oluştur
+        if (entityName === 'SchoolSettings') {
+          const record = cleaned[0];
+          if (!record) continue;
+          try {
+            const existing = await entity.list();
+            if (existing.length > 0) {
+              await entity.update(existing[0].id, record);
+            } else {
+              await entity.create(record);
             }
+            totalCreated += 1;
+          } catch (err) {
+            reportError('[backup-settings] SchoolSettings güncellenemedi', err);
+            totalFailed += 1;
           }
           continue;
         }
 
-        for (const rec of cleaned) {
-          try {
-            await entity.create(rec);
-            totalCreated += 1;
-          } catch (err) {
-            reportError('[backup-settings] kayıt eklenemedi', { entityName, error: err });
-            totalFailed += 1;
+        // Diğer entityler: mevcut verileri temizle, yedektekini yükle
+        try {
+          await entity.deleteAll();
+        } catch (err) {
+          reportWarning('[backup-settings] mevcut kayıtlar silinemedi', { entityName, error: err });
+        }
+
+        const { created, failedChunks } = await chunkedBulkCreate(entity, cleaned);
+        totalCreated += created;
+        if (failedChunks > 0) {
+          const start = created;
+          for (let i = start; i < cleaned.length; i += 1) {
+            try { await entity.create(cleaned[i]); totalCreated += 1; }
+            catch (err) {
+              reportError('[backup-settings] kayıt eklenemedi', { entityName, error: err });
+              totalFailed += 1;
+            }
           }
         }
       }
@@ -226,7 +236,7 @@ export default function BackupSettings() {
             <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
             <div>
               <p className="font-medium">Dikkat</p>
-              <p>Geri yükleme mevcut verileri silmez; yedekteki kayıtlar EKLENİR. Aynı yedeği birden fazla kez yüklerseniz kopya kayıtlar oluşur. Önce mevcut verileri temizlemek isterseniz ilgili sekmelerden "Tümünü Sil" seçeneğini kullanın.</p>
+              <p>Geri yükleme mevcut tüm verilerin üzerine YAZAR — duyurular, nöbet, slayt, doğum günleri ve ayarlar yedekteki haliyle değiştirilir. Bu işlem geri alınamaz.</p>
             </div>
           </div>
           <input
