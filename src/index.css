@@ -312,3 +312,8 @@
 .custom-widget-content :where(h1, h2, h3) {
   line-height: 1.08;
 }
+
+/* AdSense: doldurulamayan reklam alanı boş yer kaplamasın */
+ins.adsbygoogle[data-ad-status='unfilled'] {
+  display: none !important;
+}

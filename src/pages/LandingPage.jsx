@@ -1,106 +1,102 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
   Cake,
+  CalendarDays,
   CheckCircle2,
   ChevronRight,
   Clock,
-  DatabaseBackup,
+  CloudSun,
   Download,
-  Eye,
+  Flag,
   Images,
   LayoutGrid,
   Mail,
   Megaphone,
   Monitor,
+  Newspaper,
+  ScrollText,
   Settings,
   ShieldCheck,
   Smartphone,
+  Timer,
   UserCheck,
+  Youtube,
 } from 'lucide-react';
+import AdSenseAd from '@/components/AdSenseAd';
+import { loadAdSense } from '@/lib/adsense';
 
-const FEATURE_GROUPS = [
+const FEATURES = [
   {
-    icon: Monitor,
-    title: 'Okul bilgileri',
-    desc: 'Okul adı, logo, tarih, saat, hava durumu ve kayan yazı pano ekranında düzenli görünür.',
-  },
-  {
-    icon: Settings,
-    title: 'Duyuru ve medya',
-    desc: 'Duyurular, görseller, videolar ve YouTube bağlantıları yönetim panelinden eklenir.',
+    icon: Megaphone,
+    title: 'İçerik tek panelden',
+    desc: 'Duyuruyu yazın, slaytı yükleyin, nöbet listesini ve doğum günlerini Excel’den aktarın. Pano her sabah günün bilgileriyle açılır.',
   },
   {
     icon: LayoutGrid,
-    title: 'Yerleşim düzeni',
-    desc: 'Widgetlar sürüklenip boyutlandırılır; hazır şablonlarla farklı ekranlara uyarlanır.',
+    title: 'Ekranınıza göre düzen',
+    desc: 'Widget’ları sürükleyip boyutlandırın. Koridor TV’si, akıllı tahta veya dikey ekran için hazır şablonlardan birini seçin.',
+  },
+  {
+    icon: Clock,
+    title: 'Günlük bilgiler kendiliğinden',
+    desc: 'Saat, hava durumu, teneffüse kalan süre ve günün nöbetçi öğretmeni otomatik güncellenir; panoya her gün elle dokunmak gerekmez.',
   },
 ];
 
-const WIDGETS = [
+const WIDGET_CHIPS = [
   { icon: Megaphone, label: 'Duyurular' },
   { icon: Images, label: 'Slayt Alanı' },
   { icon: Clock, label: 'Ders Saati' },
   { icon: UserCheck, label: 'Nöbetçi Öğretmen' },
   { icon: Cake, label: 'Doğum Günleri' },
-  { icon: DatabaseBackup, label: 'Yedekleme' },
+  { icon: Timer, label: 'Geri Sayım' },
+  { icon: Newspaper, label: 'Haberler' },
+  { icon: Youtube, label: 'YouTube' },
+  { icon: CalendarDays, label: 'Belirli Gün ve Haftalar' },
+  { icon: CloudSun, label: 'Hava Durumu' },
+  { icon: ScrollText, label: 'Kayan Yazı' },
+  { icon: Flag, label: 'Atatürk Köşesi' },
 ];
 
 const INSTALL_ITEMS = [
   {
-    icon: Smartphone,
-    title: 'Telefon ve tablet',
-    desc: 'Safari veya Chrome üzerinden ana ekrana eklenerek uygulama gibi açılır.',
-  },
-  {
     icon: Monitor,
     title: 'Bilgisayar ve TV',
-    desc: 'Tarayıcıda tam ekran açılır; okul ekranı, akıllı tahta veya mini PC ile kullanılabilir.',
+    desc: 'Okul girişindeki ekranda veya mini PC’de tarayıcıyla tam ekran çalışır.',
+  },
+  {
+    icon: Smartphone,
+    title: 'Telefon ve tablet',
+    desc: 'Safari veya Chrome menüsünden ana ekrana ekleyin; uygulama gibi açılır.',
   },
   {
     icon: Download,
-    title: 'Yerel kullanım',
-    desc: 'Temel veriler cihazda saklanır; yedek alınıp başka ekrana taşınabilir.',
+    title: 'Çevrimdışı çalışır',
+    desc: 'PWA olarak kurulduğunda internet kesilse bile pano açık kalır.',
   },
 ];
 
 const CHECKS = [
-  'Okul ekranına uygun okunur düzen',
-  'Veriler cihazda saklanır',
-  'Yedekleme ve geri yükleme desteği',
-  'Excel ile hızlı aktarım',
+  'Açık kaynak',
+  'Üyelik ve sunucu gerektirmez',
+  'Excel ile toplu veri aktarımı',
+  'Yedekleme ve geri yükleme',
 ];
 
-const TRUST_ITEMS = [
-  {
-    icon: ShieldCheck,
-    title: 'Veriler okul cihazında',
-    desc: 'Pano içerikleri ve ayarlar yerel cihazda tutulur. Yedek alıp geri yükleyebilirsiniz.',
-  },
-  {
-    icon: Eye,
-    title: 'Koridor ve giriş ekranları',
-    desc: 'LCD TV, akıllı tahta veya bilgisayarda tam ekran açılarak kullanılabilir.',
-  },
-  {
-    icon: Settings,
-    title: 'Kolay içerik girişi',
-    desc: 'Duyuru, nöbet, slayt, doğum günü ve ders saatleri ayrı sayfalardan düzenlenir.',
-  },
-];
-
-const TECH_ITEMS = [
-  'React ile geliştirilen modern web arayüzü',
-  'Vite ile hızlı çalışan uygulama yapısı',
-  'Tailwind CSS ile sade ve okunur tasarım',
-  'JavaScript ve TypeScript araçlarıyla bakım yapılabilir kod',
-  'PWA desteğiyle uygulama gibi kurulabilir kullanım',
-  'Excel aktarımı için XLSX desteği',
+const STEPS = [
+  ['01', 'Okul bilgilerini girin', 'Okul adını, logoyu, kayan yazıyı ve hava durumu konumunu ayarlayın.'],
+  ['02', 'İçerikleri ekleyin', 'Duyuru, slayt, nöbet, doğum günü ve geri sayımları panelden düzenleyin.'],
+  ['03', 'Panoyu açın', 'Ekranı TV, akıllı tahta veya bilgisayarda tam ekran bırakın.'],
 ];
 
 export default function LandingPage() {
   const navigate = useNavigate();
+
+  useEffect(() => {
+    loadAdSense();
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#0d1626] text-white">
@@ -141,20 +137,20 @@ export default function LandingPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45 }}
             >
-              <div className="mb-5 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-sm font-bold text-slate-200">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-sm font-medium text-slate-200">
                 <ShieldCheck className="h-4 w-4 text-emerald-300" />
-                Okullar için dijital pano uygulaması
+                Ücretsiz · Verileriniz cihazınızda kalır
               </div>
               <h1 className="text-5xl font-black leading-none text-white sm:text-6xl lg:text-7xl">
-                Okullar İçin Dijital Pano Uygulaması
+                Okulunuzun panosu artık dijital
               </h1>
-              <p className="mt-5 text-2xl font-black leading-tight text-slate-100 sm:text-3xl">
+              <p className="mt-5 text-2xl font-bold leading-tight text-slate-100 sm:text-3xl">
                 LCD TV, akıllı tahta ve koridor ekranları için.
               </p>
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-300">
-                PikselPano; duyurular, slaytlar, nöbetçi öğretmenler, ders saatleri,
-                hava durumu, doğum günleri ve özel gün bilgilerini tek ekranda gösterir.
-                Yönetim panelinden içerikleri kolayca düzenleyebilirsiniz.
+                PikselPano; duyuruları, slaytları, nöbetçi öğretmenleri, ders saatlerini,
+                hava durumunu ve doğum günlerini okul ekranında tek panoda toplar.
+                İçerikleri yönetim panelinden girersiniz, pano gün boyu kendini günceller.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <button
@@ -175,16 +171,12 @@ export default function LandingPage() {
               </div>
               <div className="mt-8 grid max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
                 {CHECKS.map(check => (
-                  <div key={check} className="flex items-center gap-2 text-sm font-bold text-slate-300">
+                  <div key={check} className="flex items-center gap-2 text-sm font-medium text-slate-300">
                     <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-emerald-300" />
                     <span>{check}</span>
                   </div>
                 ))}
               </div>
-              <p className="mt-6 max-w-xl text-sm leading-relaxed text-slate-400">
-                Koridorlarda bulunan ekranları daha etkin kullanmak isteyen okullar için
-                sade, kurulabilir ve yedeklenebilir bir pano aracıdır.
-              </p>
             </motion.div>
           </div>
 
@@ -192,7 +184,7 @@ export default function LandingPage() {
             <div className="absolute right-0 top-0 w-full overflow-hidden rounded-lg border border-white/15 bg-white shadow-2xl shadow-black/40 lg:w-[95%]">
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2">
                 <span className="text-xs font-black uppercase text-slate-600">Pano Ekranı</span>
-                <span className="text-xs font-bold text-slate-400">/display</span>
+                <span className="text-xs font-medium text-slate-400">/display</span>
               </div>
               <img
                 src="/landing-pano-showcase.svg"
@@ -204,7 +196,7 @@ export default function LandingPage() {
             <div className="absolute left-0 top-[300px] w-[64%] overflow-hidden rounded-lg border border-white/15 bg-white shadow-2xl shadow-black/45">
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2">
                 <span className="text-xs font-black uppercase text-slate-600">Yönetim</span>
-                <span className="text-xs font-bold text-slate-400">Genel Ayarlar</span>
+                <span className="text-xs font-medium text-slate-400">Genel Ayarlar</span>
               </div>
               <img
                 src="/landing-settings-screen.png"
@@ -216,7 +208,7 @@ export default function LandingPage() {
             <div className="absolute bottom-0 right-4 w-[56%] overflow-hidden rounded-lg border border-white/15 bg-white shadow-2xl shadow-black/45">
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2">
                 <span className="text-xs font-black uppercase text-slate-600">Slayt Alanı</span>
-                <span className="text-xs font-bold text-slate-400">Medya ve Süre</span>
+                <span className="text-xs font-medium text-slate-400">Medya ve Süre</span>
               </div>
               <img
                 src="/landing-slides-screen.png"
@@ -227,48 +219,20 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="border-y border-emerald-300/10 bg-emerald-300/[0.04] px-5 py-14">
-          <div className="mx-auto max-w-6xl">
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.75fr_1.25fr] lg:items-start">
-              <div>
-                <p className="text-sm font-black uppercase text-emerald-300">
-                  Okulda kullanımı kolay
-                </p>
-                <h2 className="mt-3 text-3xl font-black text-white">
-                  Öğretmenler ve okul yönetimi için anlaşılır yönetim.
-                </h2>
-                <p className="mt-4 text-lg leading-relaxed text-slate-300">
-                  İçerik ekleme, pano görüntüleme, Excel aktarımı ve yedekleme işlemleri
-                  okulda günlük kullanım düşünülerek düzenlendi.
-                </p>
-              </div>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                {TRUST_ITEMS.map(item => (
-                  <div key={item.title} className="rounded-lg border border-white/10 bg-[#111c2f] p-5">
-                    <item.icon className="h-7 w-7 text-emerald-300" />
-                    <h3 className="mt-4 text-lg font-black text-white">{item.title}</h3>
-                    <p className="mt-3 text-sm leading-relaxed text-slate-300">{item.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
         <section id="ozellikler" className="border-y border-white/8 bg-white/[0.03] px-5 py-16">
           <div className="mx-auto max-w-6xl">
             <div className="max-w-2xl">
-              <h2 className="text-3xl font-black text-white">Yönetim panelinde neler yapılır?</h2>
+              <h2 className="text-3xl font-black text-white">Yönetim panelinden neler yapılır?</h2>
               <p className="mt-3 text-lg leading-relaxed text-slate-300">
-                Okul bilgileri, duyurular, slaytlar, YouTube içerikleri, nöbet programı,
-                doğum günleri, ders saatleri ve yedekleme aynı panelden yönetilir.
+                Nöbet çizelgesini hazırlayan müdür yardımcısı da etkinlik fotoğrafı
+                paylaşan öğretmen de aynı paneli kullanır; teknik bilgi gerekmez.
               </p>
             </div>
             <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
-              {FEATURE_GROUPS.map(item => (
+              {FEATURES.map(item => (
                 <div key={item.title} className="rounded-lg border border-white/10 bg-[#111c2f] p-6">
                   <item.icon className="h-8 w-8 text-sky-300" />
-                  <h3 className="mt-5 text-xl font-black text-white">{item.title}</h3>
+                  <h3 className="mt-5 text-xl font-bold text-white">{item.title}</h3>
                   <p className="mt-3 leading-relaxed text-slate-300">{item.desc}</p>
                 </div>
               ))}
@@ -277,42 +241,40 @@ export default function LandingPage() {
         </section>
 
         <section className="mx-auto max-w-6xl px-5 py-16">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
-            <div>
-              <h2 className="text-3xl font-black text-white">Pano ekranında neler gösterilir?</h2>
-              <p className="mt-3 text-lg leading-relaxed text-slate-300">
-                Okulda sık kullanılan bilgiler ayrı widgetlar olarak eklenir. İhtiyacınız olanları
-                seçip pano ekranında istediğiniz yere taşıyabilirsiniz.
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {WIDGETS.map(item => (
-                <div key={item.label} className="rounded-lg border border-white/10 bg-white/[0.04] p-4">
-                  <item.icon className="h-6 w-6 text-emerald-300" />
-                  <p className="mt-3 font-black text-white">{item.label}</p>
-                </div>
-              ))}
-            </div>
+          <div className="max-w-2xl">
+            <h2 className="text-3xl font-black text-white">Pano ekranında neler gösterilir?</h2>
+            <p className="mt-3 text-lg leading-relaxed text-slate-300">
+              İhtiyacınız olan widget&rsquo;ları seçin, panoda istediğiniz yere taşıyın.
+            </p>
+          </div>
+          <div className="mt-8 flex flex-wrap gap-3">
+            {WIDGET_CHIPS.map(item => (
+              <span
+                key={item.label}
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-sm font-medium text-slate-200"
+              >
+                <item.icon className="h-4 w-4 text-emerald-300" />
+                {item.label}
+              </span>
+            ))}
           </div>
         </section>
+
+        <AdSenseAd slot="landingMid" className="pb-16" />
 
         <section className="border-y border-white/8 bg-white/[0.03] px-5 py-16">
           <div className="mx-auto max-w-6xl">
             <div className="mb-10 max-w-2xl">
               <h2 className="text-3xl font-black text-white">Okulda nasıl kullanılır?</h2>
-              <p className="mt-3 text-lg text-slate-300">
-                Okul bilgilerini girin, içerikleri ekleyin ve pano ekranını tam ekranda açın.
+              <p className="mt-3 text-lg leading-relaxed text-slate-300">
+                Üç adımda pano hazır; sonrasında yalnızca içerik girersiniz.
               </p>
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {[
-                ['01', 'Okul bilgileri', 'Okul adı, logo, kayan yazı ve hava durumu ayarlarını girin.'],
-                ['02', 'İçerikleri ekleyin', 'Duyuru, slayt, doğum günü, nöbet ve geri sayım bilgilerini düzenleyin.'],
-                ['03', 'Uygulamaya Git', 'Ekranı TV, akıllı tahta veya bilgisayarda tam ekran kullanın.'],
-              ].map(([num, title, desc]) => (
+              {STEPS.map(([num, title, desc]) => (
                 <div key={num} className="rounded-lg border border-white/10 bg-[#111c2f] p-6">
                   <p className="font-mono text-sm font-black text-sky-300">{num}</p>
-                  <h3 className="mt-4 text-xl font-black text-white">{title}</h3>
+                  <h3 className="mt-4 text-xl font-bold text-white">{title}</h3>
                   <p className="mt-3 leading-relaxed text-slate-300">{desc}</p>
                 </div>
               ))}
@@ -321,46 +283,24 @@ export default function LandingPage() {
         </section>
 
         <section className="mx-auto max-w-6xl px-5 py-16">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="max-w-2xl">
+            <h2 className="text-3xl font-black text-white">Her cihazda çalışır</h2>
+          </div>
+          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
             {INSTALL_ITEMS.map(item => (
               <div key={item.title} className="rounded-lg border border-white/10 bg-white/[0.04] p-6">
                 <item.icon className="h-8 w-8 text-indigo-300" />
-                <h3 className="mt-5 text-xl font-black text-white">{item.title}</h3>
+                <h3 className="mt-5 text-xl font-bold text-white">{item.title}</h3>
                 <p className="mt-3 leading-relaxed text-slate-300">{item.desc}</p>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="border-y border-white/8 bg-white/[0.03] px-5 py-16">
-          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
-            <div>
-              <p className="text-sm font-black uppercase text-sky-300">
-                Kullanılan teknolojiler
-              </p>
-              <h2 className="mt-3 text-3xl font-black text-white">
-                Tarayıcıda çalışan modern bir web uygulaması.
-              </h2>
-              <p className="mt-4 text-lg leading-relaxed text-slate-300">
-                PikselPano okul ekranlarında kolay açılabilsin, gerektiğinde yedeklenebilsin
-                ve farklı cihazlarda çalışabilsin diye web teknolojileriyle geliştirildi.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {TECH_ITEMS.map(item => (
-                <div key={item} className="flex items-start gap-3 rounded-lg border border-white/10 bg-[#111c2f] p-4">
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0 text-sky-300" />
-                  <p className="font-bold leading-relaxed text-slate-200">{item}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
         <section className="px-5 pb-16">
           <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 rounded-lg border border-white/10 bg-white/[0.04] p-8 md:grid-cols-[1fr_auto] md:items-center">
             <div>
-              <h2 className="text-3xl font-black text-white">PikselPano’yu açın ve panonuzu düzenleyin.</h2>
+              <h2 className="text-3xl font-black text-white">PikselPano&rsquo;yu açın ve panonuzu düzenleyin.</h2>
               <p className="mt-3 text-slate-300">
                 Yönetim panelinden içerikleri hazırlayın, pano ekranını tam ekranda kullanın.
               </p>
@@ -374,6 +314,8 @@ export default function LandingPage() {
             </button>
           </div>
         </section>
+
+        <AdSenseAd slot="landingFooter" className="pb-16" />
       </main>
 
       <footer className="relative z-10 border-t border-white/8 px-5 py-10">
@@ -385,21 +327,27 @@ export default function LandingPage() {
               </span>
               <span className="font-black text-white">PikselPano</span>
             </div>
-            <p className="mt-3">Dijital pano sistemi - Okullar için ekran iletişimi</p>
+            <p className="mt-3">Okullar için dijital pano · Açık kaynak web uygulaması</p>
           </div>
           <div className="text-left md:text-right">
             <p>
               Geliştiren:{' '}
-              <span className="font-black text-white">Can Akalın</span>
+              <span className="font-bold text-white">Can Akalın</span>
             </p>
             <div className="mt-2 flex flex-wrap gap-3 md:justify-end">
-              <a className="font-bold text-sky-300 hover:text-sky-200" href="https://instagram.com/can_akalin" target="_blank" rel="noreferrer">
+              <a className="font-medium text-sky-300 hover:text-sky-200" href="https://instagram.com/can_akalin" target="_blank" rel="noreferrer">
                 Instagram: can_akalin
               </a>
-              <a className="inline-flex items-center gap-1 font-bold text-sky-300 hover:text-sky-200" href="mailto:canakalin59@gmail.com">
+              <a className="inline-flex items-center gap-1 font-medium text-sky-300 hover:text-sky-200" href="mailto:canakalin59@gmail.com">
                 <Mail className="h-4 w-4" />
                 canakalin59@gmail.com
               </a>
+              <button
+                onClick={() => navigate('/gizlilik')}
+                className="font-medium text-sky-300 hover:text-sky-200"
+              >
+                Gizlilik
+              </button>
             </div>
           </div>
         </div>
