@@ -122,7 +122,7 @@ export default function LandingPage() {
         </button>
         <button
           onClick={() => navigate('/display')}
-          className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-white/10"
+          className="inline-flex flex-shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-white/15 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-white/10"
         >
           Uygulamaya Git
           <ChevronRight className="h-4 w-4" />
@@ -141,7 +141,7 @@ export default function LandingPage() {
                 <ShieldCheck className="h-4 w-4 text-emerald-300" />
                 Ücretsiz · Verileriniz cihazınızda kalır
               </div>
-              <h1 className="text-5xl font-black leading-none text-white sm:text-6xl lg:text-7xl">
+              <h1 className="text-balance text-5xl font-black leading-none text-white sm:text-6xl lg:text-7xl">
                 Okulunuzun panosu artık dijital
               </h1>
               <p className="mt-5 text-2xl font-bold leading-tight text-slate-100 sm:text-3xl">
@@ -155,7 +155,7 @@ export default function LandingPage() {
               <div className="mt-8 flex flex-wrap gap-3">
                 <button
                   onClick={() => navigate('/display')}
-                  className="inline-flex items-center gap-3 rounded-lg bg-white px-6 py-4 text-lg font-black text-[#0d1626] transition-colors hover:bg-sky-50"
+                  className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-white px-5 py-3.5 text-base font-black text-[#0d1626] transition-colors hover:bg-sky-50"
                 >
                   <Monitor className="h-5 w-5" />
                   Uygulamaya Git
@@ -163,7 +163,7 @@ export default function LandingPage() {
                 </button>
                 <button
                   onClick={() => navigate('/settings')}
-                  className="inline-flex items-center gap-3 rounded-lg border border-white/15 px-6 py-4 text-lg font-black text-white transition-colors hover:bg-white/10"
+                  className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-white/15 px-5 py-3.5 text-base font-black text-white transition-colors hover:bg-white/10"
                 >
                   <Settings className="h-5 w-5" />
                   Ayarları Yönet
@@ -180,8 +180,8 @@ export default function LandingPage() {
             </motion.div>
           </div>
 
-          <div className="relative min-h-[520px]">
-            <div className="absolute right-0 top-0 w-full overflow-hidden rounded-lg border border-white/15 bg-white shadow-2xl shadow-black/40 lg:w-[95%]">
+          <div className="relative min-h-0 lg:min-h-[520px]">
+            <div className="relative w-full overflow-hidden rounded-lg border border-white/15 bg-white shadow-2xl shadow-black/40 lg:absolute lg:right-0 lg:top-0 lg:w-[95%]">
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2">
                 <span className="text-xs font-black uppercase text-slate-600">Pano Ekranı</span>
                 <span className="text-xs font-medium text-slate-400">/display</span>
@@ -193,7 +193,7 @@ export default function LandingPage() {
               />
             </div>
 
-            <div className="absolute left-0 top-[300px] w-[64%] overflow-hidden rounded-lg border border-white/15 bg-white shadow-2xl shadow-black/45">
+            <div className="absolute left-0 top-[300px] hidden w-[64%] overflow-hidden rounded-lg border border-white/15 bg-white shadow-2xl shadow-black/45 lg:block">
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2">
                 <span className="text-xs font-black uppercase text-slate-600">Yönetim</span>
                 <span className="text-xs font-medium text-slate-400">Genel Ayarlar</span>
@@ -205,7 +205,7 @@ export default function LandingPage() {
               />
             </div>
 
-            <div className="absolute bottom-0 right-4 w-[56%] overflow-hidden rounded-lg border border-white/15 bg-white shadow-2xl shadow-black/45">
+            <div className="absolute bottom-0 right-4 hidden w-[56%] overflow-hidden rounded-lg border border-white/15 bg-white shadow-2xl shadow-black/45 lg:block">
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2">
                 <span className="text-xs font-black uppercase text-slate-600">Slayt Alanı</span>
                 <span className="text-xs font-medium text-slate-400">Medya ve Süre</span>
