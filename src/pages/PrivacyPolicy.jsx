@@ -53,31 +53,12 @@ export default function PrivacyPolicy() {
           </section>
 
           <section>
-            <h2 className="text-xl font-bold text-white">Reklamlar ve çerezler</h2>
+            <h2 className="text-xl font-bold text-white">Reklam ve ziyaret istatistikleri</h2>
             <p className="mt-3">
-              Yalnızca tanıtım (ana) sayfamızda Google AdSense reklamları gösterilir.
-              Google ve iş ortakları, reklam sunmak ve ilgi alanına dayalı reklamları
-              kişiselleştirmek için çerez kullanabilir. Google&rsquo;ın reklamlarda
-              çerezleri nasıl kullandığını{' '}
-              <a
-                className="font-medium text-sky-300 hover:text-sky-200"
-                href="https://policies.google.com/technologies/ads?hl=tr"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Google Reklam Teknolojileri
-              </a>{' '}
-              sayfasından inceleyebilir, kişiselleştirilmiş reklamları{' '}
-              <a
-                className="font-medium text-sky-300 hover:text-sky-200"
-                href="https://adssettings.google.com"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Reklam Ayarları
-              </a>{' '}
-              üzerinden kapatabilirsiniz. Pano ekranında (/display) ve yönetim panelinde
-              reklam gösterilmez.
+              Sitede hiçbir sayfada reklam gösterilmez. Site, yayınlandığı Vercel
+              altyapısının sunduğu ziyaret ve performans istatistiklerini kullanır;
+              bu istatistikler kişisel veri veya pano içeriğinizi içermez, ziyaretçiyi
+              tanımlayan çerez kullanmaz.
             </p>
           </section>
 
