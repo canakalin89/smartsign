@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -24,8 +24,6 @@ import {
   UserCheck,
   Youtube,
 } from 'lucide-react';
-import AdSenseAd from '@/components/AdSenseAd';
-import { loadAdSense } from '@/lib/adsense';
 
 const FEATURES = [
   {
@@ -79,7 +77,7 @@ const INSTALL_ITEMS = [
 ];
 
 const CHECKS = [
-  'Açık kaynak',
+  'Sürükle-bırak pano düzeni',
   'Üyelik ve sunucu gerektirmez',
   'Excel ile toplu veri aktarımı',
   'Yedekleme ve geri yükleme',
@@ -93,10 +91,6 @@ const STEPS = [
 
 export default function LandingPage() {
   const navigate = useNavigate();
-
-  useEffect(() => {
-    loadAdSense();
-  }, []);
 
   return (
     <div className="min-h-screen bg-[#0d1626] text-white">
@@ -260,8 +254,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <AdSenseAd slot="landingMid" className="pb-16" />
-
         <section className="border-y border-white/8 bg-white/[0.03] px-5 py-16">
           <div className="mx-auto max-w-6xl">
             <div className="mb-10 max-w-2xl">
@@ -314,8 +306,6 @@ export default function LandingPage() {
             </button>
           </div>
         </section>
-
-        <AdSenseAd slot="landingFooter" className="pb-16" />
       </main>
 
       <footer className="relative z-10 border-t border-white/8 px-5 py-10">
@@ -327,7 +317,7 @@ export default function LandingPage() {
               </span>
               <span className="font-black text-white">PikselPano</span>
             </div>
-            <p className="mt-3">Okullar için dijital pano · Açık kaynak web uygulaması</p>
+            <p className="mt-3">Okullar için dijital pano</p>
           </div>
           <div className="text-left md:text-right">
             <p>
