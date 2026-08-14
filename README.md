@@ -25,14 +25,14 @@ PikselPano; okul yoneticileri, ogretmenler ve okulda dijital pano kullanmak iste
 
 - `/` - Tanitim ve giris sayfasi
 - `/display` - Tam ekran pano gorunumu
-- `/settings/general` - Genel okul ayarlari
+- `/settings` - Genel okul ayarlari
 - `/settings/slides` - Slayt ve medya yonetimi
 - `/settings/announcements` - Duyuru yonetimi
 - `/settings/duty` - Nobetci ogretmen yonetimi
 - `/settings/birthdays` - Dogum gunu listesi
 - `/settings/lesson-times` - Ders saati ayarlari
 - `/settings/youtube` - YouTube listesi
-- `/settings/custom` - Ozel modul alanlari
+- `/settings/custom-modules` - Ozel modul alanlari
 - `/settings/backup` - Yedekleme ve geri yukleme
 
 ## Veri ve Gizlilik
