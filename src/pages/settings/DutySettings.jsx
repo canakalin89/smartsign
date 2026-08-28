@@ -106,9 +106,30 @@ export default function DutySettings() {
         return;
       }
 
+      // Aynı dosya iki kez yüklendiğinde kayıtlar çiftlenmesin: yalnızca dosyada
+      // geçen günlere ait mevcut kayıtlar silinip yerlerine dosyadakiler yazılır.
+      // Dosyada olmayan günlerin (başka hafta/dönem) nöbetleri korunur.
+      const importedDates = new Set(records.map(r => r.date));
+      const replaced = (dutyStaff || []).filter(d => importedDates.has(d.date));
+      if (replaced.length > 0) {
+        const onaylandi = confirm(
+          `Dosyada ${records.length} nöbet kaydı bulundu (${importedDates.size} farklı gün).\n\n` +
+          `Bu günlere ait mevcut ${replaced.length} kayıt SİLİNİP yerine dosyadakiler yazılacak. ` +
+          `Dosyada geçmeyen günlerin nöbetleri korunur.\n\n` +
+          `Bu işlem geri alınamaz. Devam edilsin mi?`
+        );
+        if (!onaylandi) {
+          toast.info('Yükleme iptal edildi');
+          return;
+        }
+        await panoApi.entities.DutyStaff.bulkDelete(replaced.map(d => d.id));
+      }
+
       const { created, failedChunks } = await chunkedBulkCreate(panoApi.entities.DutyStaff, records);
       queryClient.invalidateQueries({ queryKey: ['dutyStaff'] });
-      let msg = `${created} nöbet yüklendi`;
+      let msg = replaced.length > 0
+        ? `${created} nöbet yüklendi (${replaced.length} eski kayıt değiştirildi)`
+        : `${created} nöbet yüklendi`;
       if (skipped > 0) msg += `, ${skipped} satır atlandı (tarih formatı: gg.aa.yyyy)`;
       if (failedChunks > 0) msg += `, ${failedChunks} grup sunucu hatası`;
       if (failedChunks > 0) toast.error(msg); else toast.success(msg);
