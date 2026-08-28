@@ -1,21 +1,74 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { reportWarning } from '@/lib/logger';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 
-async function fetchCoords(city) {
-  const res = await fetch(
-    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=tr&format=json`
-  );
-  const data = await res.json();
-  if (!data.results?.length) throw new Error('Şehir bulunamadı');
-  return { lat: data.results[0].latitude, lon: data.results[0].longitude, name: data.results[0].name };
+const GEOCODE_URL = 'https://geocoding-api.open-meteo.com/v1/search';
+const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
+const REFRESH_MS = 10 * 60 * 1000;
+const RETRY_BASE_MS = 30 * 1000;
+const RETRY_MAX_MS = 5 * 60 * 1000;
+
+function normalizeTr(value) {
+  return String(value || '').toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim();
+}
+
+async function fetchJson(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`İstek başarısız: ${res.status}`);
+  return res.json();
+}
+
+async function searchPlace(name) {
+  const params = new URLSearchParams({
+    name,
+    count: '10',
+    language: 'tr',
+    format: 'json',
+    countryCode: 'TR', // sonuçlar Türkiye ile sınırlansın
+  });
+  const data = await fetchJson(`${GEOCODE_URL}?${params}`);
+  return data.results || [];
+}
+
+// "Merkez" 53 ilde, "Yenişehir" 3 ilde geçiyor. İlçe adıyla arayıp ilk sonucu
+// almak yanlış ilin havasını gösteriyordu; sonuçlar il (admin1) ile eşleştirilir.
+async function fetchCoords(province, district) {
+  if (district) {
+    const results = await searchPlace(district);
+    const wanted = normalizeTr(province);
+    const match = results.find(r => {
+      const admin = normalizeTr(r.admin1);
+      return admin && wanted && (admin === wanted || admin.includes(wanted) || wanted.includes(admin));
+    });
+    const chosen = match || (province ? null : results[0]);
+    if (chosen) {
+      return {
+        lat: chosen.latitude,
+        lon: chosen.longitude,
+        name: province ? `${chosen.name}, ${province}` : chosen.name,
+      };
+    }
+  }
+
+  // İlçe bulunamadıysa il merkezine düşülür — yanlış ilçe göstermektense
+  // doğru ilin havasını göstermek daha iyi.
+  const fallbackQuery = province || district;
+  if (!fallbackQuery) throw new Error('Konum belirtilmedi');
+  const results = await searchPlace(fallbackQuery);
+  if (!results.length) throw new Error('Şehir bulunamadı');
+  return { lat: results[0].latitude, lon: results[0].longitude, name: results[0].name };
 }
 
 async function fetchWeather(lat, lon) {
-  const res = await fetch(
-    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&wind_speed_unit=kmh&timezone=auto`
-  );
-  const data = await res.json();
+  const params = new URLSearchParams({
+    latitude: String(lat),
+    longitude: String(lon),
+    current: 'temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code',
+    wind_speed_unit: 'kmh',
+    timezone: 'auto',
+  });
+  const data = await fetchJson(`${FORECAST_URL}?${params}`);
+  if (!data.current) throw new Error('Hava durumu verisi alınamadı');
   return data.current;
 }
 
@@ -48,24 +101,50 @@ export function useWeather(settings) {
   const [weather, setWeather] = useState(null);
   const [cityName, setCityName] = useState('');
   const city = settings?.weather_city;
+  const coordsCache = useRef({ key: null, coords: null });
 
   useEffect(() => {
-    if (!city) return;
-    if (!isPageVisible) return;
-    const parts = city.split(' - ');
-    const query = parts.length > 1 ? parts[1] : parts[0];
-    const load = () =>
-      fetchCoords(query)
-        .then(({ lat, lon, name }) => { setCityName(name); return fetchWeather(lat, lon); })
-        .then(setWeather)
-        .catch((e) => {
-          reportWarning('[weather] hava durumu alınamadı', e);
-          setWeather(null);
-        });
-    load();
-    if (!isPageVisible) return;
-    const t = setInterval(load, 10 * 60 * 1000);
-    return () => clearInterval(t);
+    if (!city || !isPageVisible) return;
+
+    const [province, district] = city.split(' - ').map(part => part.trim());
+    let cancelled = false;
+    let timer = null;
+    let failures = 0;
+
+    const schedule = (delay) => {
+      if (cancelled) return;
+      timer = setTimeout(run, delay);
+    };
+
+    const run = async () => {
+      try {
+        // Koordinat şehir değişmedikçe sabit; her turda yeniden aranmasın.
+        if (coordsCache.current.key !== city) {
+          const coords = await fetchCoords(province, district);
+          coordsCache.current = { key: city, coords };
+        }
+        const { lat, lon, name } = coordsCache.current.coords;
+        const current = await fetchWeather(lat, lon);
+        if (cancelled) return;
+        setCityName(name);
+        setWeather(current);
+        failures = 0;
+        schedule(REFRESH_MS);
+      } catch (err) {
+        if (cancelled) return;
+        reportWarning('[weather] hava durumu alınamadı', err);
+        setWeather(null);
+        // Ağ hatasında 10 dakika beklemek yerine artan aralıklarla tekrar dene.
+        failures += 1;
+        schedule(Math.min(RETRY_BASE_MS * 2 ** (failures - 1), RETRY_MAX_MS));
+      }
+    };
+
+    run();
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
   }, [city, isPageVisible]);
 
   return { weather, cityName };
