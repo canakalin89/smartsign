@@ -62,15 +62,14 @@ async function fetchCoords(province, district) {
   return { lat: results[0].latitude, lon: results[0].longitude, name: results[0].name };
 }
 
+// current parametresi virgülle ayrılmış alan listesi bekliyor; URLSearchParams
+// virgülü %2C'ye çevirdiği için URL elle kuruluyor.
 async function fetchWeather(lat, lon) {
-  const params = new URLSearchParams({
-    latitude: String(lat),
-    longitude: String(lon),
-    current: 'temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code',
-    wind_speed_unit: 'kmh',
-    timezone: 'auto',
-  });
-  const data = await fetchJson(`${FORECAST_URL}?${params}`);
+  const url =
+    `${FORECAST_URL}?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}` +
+    '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code' +
+    '&wind_speed_unit=kmh&timezone=auto';
+  const data = await fetchJson(url);
   if (!data.current) throw new Error('Hava durumu verisi alınamadı');
   return data.current;
 }
