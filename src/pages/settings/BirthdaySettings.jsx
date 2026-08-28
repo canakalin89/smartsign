@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { panoApi } from '@/api/localClient';
 import { chunkedBulkCreate } from '@/api/entities';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -33,9 +33,17 @@ export default function BirthdaySettings() {
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState({});
   const [isImporting, setIsImporting] = useState(false);
+  const [filterYear, setFilterYear] = useState('all');
+  const [filterName, setFilterName] = useState('');
 
   const toggleSelect = (id) => setSelected(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
-  const toggleAll = () => setSelected(selected.length === birthdays.length ? [] : birthdays.map(b => b.id));
+  // Seçim yalnızca görünen kayıtlar üzerinde çalışır; filtre dışındaki bir kaydın
+  // farkında olmadan silinmesini önlemek için filtre değişince seçim temizlenir.
+  const toggleAll = () => setSelected(
+    selected.length === visibleBirthdays.length ? [] : visibleBirthdays.map(b => b.id)
+  );
+  const changeFilterYear = (value) => { setFilterYear(value); setSelected([]); };
+  const changeFilterName = (value) => { setFilterName(value); setSelected([]); };
 
   const onMutationError = (err) => {
     reportError('[birthday-settings] işlem başarısız', err);
@@ -78,6 +86,24 @@ export default function BirthdaySettings() {
     },
     initialData: () => panoApi.entities.SchoolBirthday.listSync('created_date'),
   });
+
+  const availableYears = useMemo(() => {
+    const years = new Set();
+    for (const b of birthdays || []) {
+      const year = String(b.birth_date || '').slice(0, 4);
+      if (/^\d{4}$/.test(year)) years.add(year);
+    }
+    return [...years].sort((a, b) => b.localeCompare(a));
+  }, [birthdays]);
+
+  const visibleBirthdays = useMemo(() => {
+    const query = filterName.trim().toLocaleLowerCase('tr');
+    return (birthdays || []).filter(b => {
+      if (filterYear !== 'all' && String(b.birth_date || '').slice(0, 4) !== filterYear) return false;
+      if (query && !String(b.name || '').toLocaleLowerCase('tr').includes(query)) return false;
+      return true;
+    });
+  }, [birthdays, filterYear, filterName]);
 
   const createMutation = useMutation({
     mutationFn: (data) => panoApi.entities.SchoolBirthday.create(data),
@@ -315,7 +341,14 @@ export default function BirthdaySettings() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <CardTitle>Kayıtlı Doğum Günleri ({birthdays.length})</CardTitle>
+            <CardTitle>
+              Kayıtlı Doğum Günleri ({birthdays.length})
+              {visibleBirthdays.length !== birthdays.length && (
+                <span className="ml-2 text-sm font-normal text-muted-foreground">
+                  {visibleBirthdays.length} kayıt gösteriliyor
+                </span>
+              )}
+            </CardTitle>
             <div className="flex gap-2">
               {selected.length > 0 && (
                 <Button variant="destructive" size="sm" onClick={() => bulkDeleteMutation.mutate(selected)} disabled={bulkDeleteMutation.isPending}>
@@ -366,8 +399,53 @@ export default function BirthdaySettings() {
           </div>
         </CardHeader>
         <CardContent>
+          {birthdays.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 mb-4">
+              <Select value={filterYear} onValueChange={changeFilterYear}>
+                <SelectTrigger className="w-44">
+                  <SelectValue placeholder="Doğum yılı" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tüm yıllar</SelectItem>
+                  {availableYears.map(year => (
+                    <SelectItem key={year} value={year}>{year} doğumlular</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Input
+                placeholder="Ada göre ara"
+                value={filterName}
+                onChange={e => changeFilterName(e.target.value)}
+                className="w-56"
+              />
+              {(filterYear !== 'all' || filterName) && (
+                <>
+                  <Button variant="ghost" size="sm" onClick={() => { changeFilterYear('all'); setFilterName(''); }}>
+                    <X className="w-4 h-4 mr-1" /> Filtreyi temizle
+                  </Button>
+                  {visibleBirthdays.length > 0 && (
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => {
+                        if (confirm(`Filtreye uyan ${visibleBirthdays.length} kayıt silinecek. Bu işlem geri alınamaz. Devam edilsin mi?`)) {
+                          bulkDeleteMutation.mutate(visibleBirthdays.map(b => b.id));
+                        }
+                      }}
+                      disabled={bulkDeleteMutation.isPending}
+                    >
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      Filtrelenen {visibleBirthdays.length} Kaydı Sil
+                    </Button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
           {birthdays.length === 0 ? (
             <p className="text-center text-muted-foreground py-8">Henüz kayıt yok</p>
+          ) : visibleBirthdays.length === 0 ? (
+            <p className="text-center text-muted-foreground py-8">Filtreye uyan kayıt yok</p>
           ) : (
             <Table>
               <TableHeader>
@@ -375,7 +453,7 @@ export default function BirthdaySettings() {
                   <TableHead className="w-10">
                     <input
                       type="checkbox"
-                      checked={selected.length === birthdays.length && birthdays.length > 0}
+                      checked={selected.length === visibleBirthdays.length && visibleBirthdays.length > 0}
                       onChange={toggleAll}
                       className="cursor-pointer"
                     />
@@ -387,7 +465,7 @@ export default function BirthdaySettings() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {birthdays.map(b => (
+                {visibleBirthdays.map(b => (
                   <TableRow key={b.id} className={selected.includes(b.id) ? 'bg-muted/50' : ''}>
                     <TableCell>
                       <input
