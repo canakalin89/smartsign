@@ -208,9 +208,29 @@ export default function BirthdaySettings() {
         return;
       }
 
+      // Aynı dosya iki kez yüklendiğinde kayıtlar çiftlenmesin: içe aktarılan
+      // kayıtlar öğrenci olarak eklendiği için mevcut öğrenci kayıtları silinip
+      // yerlerine dosyadakiler yazılır. Elle eklenen öğretmen/personel korunur.
+      const existingStudents = (birthdays || []).filter(b => !b.role || b.role === 'student');
+      if (existingStudents.length > 0) {
+        const onaylandi = confirm(
+          `Dosyada ${records.length} kayıt bulundu.\n\n` +
+          `Mevcut ${existingStudents.length} öğrenci kaydı SİLİNİP yerine dosyadakiler yazılacak. ` +
+          `Elle eklediğiniz öğretmen ve personel kayıtları korunur.\n\n` +
+          `Bu işlem geri alınamaz. Devam edilsin mi?`
+        );
+        if (!onaylandi) {
+          toast.info('Yükleme iptal edildi');
+          return;
+        }
+        await panoApi.entities.SchoolBirthday.bulkDelete(existingStudents.map(b => b.id));
+      }
+
       const { created, failedChunks } = await chunkedBulkCreate(panoApi.entities.SchoolBirthday, records);
       queryClient.invalidateQueries({ queryKey: ['birthdays'] });
-      let msg = `${created} doğum günü yüklendi`;
+      let msg = existingStudents.length > 0
+        ? `${created} doğum günü yüklendi (${existingStudents.length} eski kayıt değiştirildi)`
+        : `${created} doğum günü yüklendi`;
       if (skipped > 0) msg += `, ${skipped} satır atlandı (tarih formatı: gg.aa.yyyy)`;
       if (failedChunks > 0) msg += `, ${failedChunks} grup sunucu hatası`;
       if (failedChunks > 0) toast.error(msg); else toast.success(msg);
