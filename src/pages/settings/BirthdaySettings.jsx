@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plus, Trash2, Upload, FileUp, Pencil, Check, X, CalendarArrowUp, Download } from 'lucide-react';
 import { toast } from 'sonner';
-import { readFirstSheetRows, normalizeRow, pickColumn, pickRawColumn, parseExcelDate, hasAnyColumn } from '@/lib/excelImport';
+import { readFirstSheetRows, readSheetMatrix, normalizeRow, pickColumn, pickRawColumn, parseExcelDate, hasAnyColumn, parseLabelValueBlocks } from '@/lib/excelImport';
 import { reportError } from '@/lib/logger';
 
 const roleLabels = { student: 'Öğrenci', teacher: 'Öğretmen', staff: 'Personel' };
@@ -18,12 +18,21 @@ const roleLabels = { student: 'Öğrenci', teacher: 'Öğretmen', staff: 'Person
 const NAME_COLUMNS = ['Adı Soyadı', 'Ad Soyad', 'Adı', 'İsim', 'Öğrenci Adı', 'Ad'];
 const DATE_COLUMNS = ['Doğum Tarihi', 'Doğum Günü', 'Tarih'];
 
+// e-Okul "Fotoğraflı Kimlikli Öğrenci Listesi" raporu tablo değil; her öğrenci için
+// alt alta "etiket : değer" bloğu üretir. Yalnızca ad ve doğum tarihi okunur —
+// T.C. kimlik no, anne/baba adı, cinsiyet ve sınıf bilgisine dokunulmaz.
+const EOKUL_FIELDS = {
+  name: ['Adı Soyadı', 'Ad Soyad', 'Adı'],
+  birthDate: ['Doğum Tarihi', 'Doğum Günü'],
+};
+
 export default function BirthdaySettings() {
   const queryClient = useQueryClient();
   const [form, setForm] = useState({ name: '', birth_date: '', role: 'student', photo_url: '' });
   const [selected, setSelected] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState({});
+  const [isImporting, setIsImporting] = useState(false);
 
   const toggleSelect = (id) => setSelected(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
   const toggleAll = () => setSelected(selected.length === birthdays.length ? [] : birthdays.map(b => b.id));
@@ -155,28 +164,44 @@ export default function BirthdaySettings() {
     const file = e.target.files[0];
     if (!file) return;
 
+    setIsImporting(true);
     try {
-      const rows = (await readFirstSheetRows(file)).map(normalizeRow);
+      const matrix = await readSheetMatrix(file);
 
-      if (rows.length === 0) {
+      if (matrix.length === 0) {
         toast.error('Excel dosyası boş');
         return;
       }
 
-      // Başlıklar hiç tutmuyorsa sorun tarih formatı değil; doğru hatayı göster.
-      if (!hasAnyColumn(rows, NAME_COLUMNS) || !hasAnyColumn(rows, DATE_COLUMNS)) {
-        toast.error('Sütun başlıkları bulunamadı (Adı Soyadı, Doğum Tarihi)');
-        return;
-      }
-
       let skipped = 0;
-      const records = rows.reduce((acc, row) => {
-        const name = pickColumn(row, NAME_COLUMNS);
-        const birthDate = parseExcelDate(pickRawColumn(row, DATE_COLUMNS));
+
+      // Önce e-Okul düzeni denenir; kayıt çıkmazsa tablo düzenine düşülür.
+      let records = parseLabelValueBlocks(matrix, EOKUL_FIELDS).reduce((acc, block) => {
+        const name = block.name ? String(block.name).trim() : '';
+        const birthDate = parseExcelDate(block.birthDate);
         if (!name || !birthDate) { skipped += 1; return acc; }
         acc.push({ name, birth_date: birthDate, role: 'student' });
         return acc;
       }, []);
+
+      if (records.length === 0) {
+        skipped = 0;
+        const rows = (await readFirstSheetRows(file)).map(normalizeRow);
+
+        // Başlıklar hiç tutmuyorsa sorun tarih formatı değil; doğru hatayı göster.
+        if (!hasAnyColumn(rows, NAME_COLUMNS) || !hasAnyColumn(rows, DATE_COLUMNS)) {
+          toast.error('Sütun başlıkları bulunamadı (Adı Soyadı, Doğum Tarihi)');
+          return;
+        }
+
+        records = rows.reduce((acc, row) => {
+          const name = pickColumn(row, NAME_COLUMNS);
+          const birthDate = parseExcelDate(pickRawColumn(row, DATE_COLUMNS));
+          if (!name || !birthDate) { skipped += 1; return acc; }
+          acc.push({ name, birth_date: birthDate, role: 'student' });
+          return acc;
+        }, []);
+      }
 
       if (records.length === 0) {
         toast.error('Geçerli kayıt bulunamadı (tarih formatı: gg.aa.yyyy)');
@@ -193,6 +218,7 @@ export default function BirthdaySettings() {
       toast.error('Excel dosyası yüklenemedi');
       reportError('[birthday-settings] Excel dosyası yüklenemedi', error);
     } finally {
+      setIsImporting(false);
       // Hata sonrası aynı dosya yeniden seçilebilsin diye her durumda temizlenir.
       e.target.value = '';
     }
@@ -218,16 +244,18 @@ export default function BirthdaySettings() {
               >
                 <Download className="w-4 h-4" /> Örnek İndir
               </a>
-              <label className="cursor-pointer">
+              <label className={`cursor-pointer ${isImporting ? 'pointer-events-none opacity-60' : ''}`}>
                 <div className="flex items-center gap-2 px-3 py-2 border rounded-lg hover:bg-muted transition-colors text-sm">
-                  <FileUp className="w-4 h-4" /> Excel Yükle
+                  <FileUp className="w-4 h-4" /> {isImporting ? 'Yükleniyor…' : 'Excel Yükle'}
                 </div>
-                <input type="file" accept=".xlsx,.xls" onChange={handleExcelUpload} className="hidden" />
+                <input type="file" accept=".xlsx,.xls" onChange={handleExcelUpload} className="hidden" disabled={isImporting} />
               </label>
             </div>
           </div>
           <p className="text-xs text-muted-foreground mt-2">
             Excel sütunları: <span className="font-medium">Adı Soyadı</span> · <span className="font-medium">Doğum Tarihi</span> (gg.aa.yyyy)
+            <br />
+            e-Okul <span className="font-medium">Fotoğraflı Kimlikli Öğrenci Listesi</span> raporu da doğrudan yüklenebilir; dönüştürmeye gerek yok. Yalnızca ad ve doğum tarihi alınır.
           </p>
         </CardHeader>
         <CardContent>

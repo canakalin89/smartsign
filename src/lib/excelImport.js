@@ -4,12 +4,28 @@ import * as XLSX from 'xlsx';
 
 // Excel'de tarih yazılan hücreler gerçek tarih tipine dönüşür; cellDates olmadan
 // seri numara (ör. 40252) olarak okunur ve satır sessizce atlanır.
-export async function readFirstSheetRows(file) {
+async function readFirstSheet(file) {
   const data = await file.arrayBuffer();
   const workbook = XLSX.read(data, { type: 'array', cellDates: true });
-  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+  return workbook.Sheets[workbook.SheetNames[0]] || null;
+}
+
+export async function readFirstSheetRows(file) {
+  const sheet = await readFirstSheet(file);
   if (!sheet) return [];
   return XLSX.utils.sheet_to_json(sheet);
+}
+
+// Sayfayı satır dizisi (AOA) olarak döndürür — tablo olmayan düzenler için gerekir.
+export async function readSheetMatrix(file) {
+  const sheet = await readFirstSheet(file);
+  if (!sheet) return [];
+  return XLSX.utils.sheet_to_json(sheet, {
+    header: 1,
+    cellDates: true,
+    blankrows: false,
+    defval: null,
+  });
 }
 
 // Başlıklardaki boşluk/büyük-küçük harf farkları eşleşmeyi bozmasın.
@@ -94,4 +110,57 @@ export function parseExcelDate(value) {
   }
 
   return null;
+}
+
+// e-Okul "Fotoğraflı Kimlikli Öğrenci Listesi" gibi raporlar tablo değil, her kayıt
+// için alt alta "etiket : değer" bloğu üretir. Etiketler noktalarla doldurulur:
+// "Adı Soyadı...............:" → "adı soyadı"
+export function normalizeLabel(text) {
+  return String(text)
+    .replace(/[.:\s]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLocaleLowerCase('tr');
+}
+
+// Etiket hücresinin sağındaki ilk dolu hücre o alanın değeridir. Sütun indeksi
+// sabitlenmez; farklı okulların çıktısında kolonlar kaysa da çalışır.
+function valueRightOf(row, labelIndex) {
+  for (let i = labelIndex + 1; i < row.length; i += 1) {
+    const cell = row[i];
+    if (cell !== null && cell !== undefined && String(cell).trim() !== '') return cell;
+  }
+  return null;
+}
+
+// fields: { alanAdı: [etiket takma adları] }
+// Dolu bir alan tekrar geldiğinde mevcut kayıt kapatılır; alan sırasından bağımsızdır.
+export function parseLabelValueBlocks(matrix, fields) {
+  const lookup = new Map();
+  for (const [field, aliases] of Object.entries(fields)) {
+    for (const alias of aliases) lookup.set(normalizeLabel(alias), field);
+  }
+
+  const records = [];
+  let current = {};
+  const flush = () => {
+    if (Object.keys(current).length > 0) records.push(current);
+    current = {};
+  };
+
+  for (const row of matrix) {
+    if (!Array.isArray(row)) continue;
+    for (let i = 0; i < row.length; i += 1) {
+      const cell = row[i];
+      if (typeof cell !== 'string' || cell.trim() === '') continue;
+      const field = lookup.get(normalizeLabel(cell));
+      if (!field) continue;
+      if (current[field] !== undefined) flush();
+      current[field] = valueRightOf(row, i);
+      break;
+    }
+  }
+  flush();
+
+  return records;
 }
