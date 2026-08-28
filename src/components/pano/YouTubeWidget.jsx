@@ -48,18 +48,16 @@ export default function YouTubeWidget({ video, editMode }) {
         playsinline: 1,
       };
 
-      if (playlistId) {
-        playerVars.listType = 'playlist';
-        playerVars.list = playlistId;
-        if (video.loop !== false) playerVars.loop = 1;
-      } else if (video.loop !== false && videoId) {
+      // Oynatma listesi playerVars (listType/list) ile güvenilir yüklenmiyor;
+      // aşağıda oynatıcı hazır olduğunda loadPlaylist/cuePlaylist ile yükleniyor.
+      if (!playlistId && video.loop !== false && videoId) {
         playerVars.loop = 1;
         playerVars.playlist = videoId; // tek video loop için bu gerekli
       }
 
       try {
         playerRef.current = new YT.Player(playerId, {
-          videoId: playlistId ? undefined : videoId,
+          videoId: videoId || undefined,
           playerVars,
           events: {
             onReady: (e) => {
@@ -67,7 +65,20 @@ export default function YouTubeWidget({ video, editMode }) {
               if (video.muted !== false) {
                 try { e.target.mute(); } catch { /* ignore */ }
               }
-              if (visibleRef.current && video.autoplay !== false) {
+              const shouldPlay = visibleRef.current && video.autoplay !== false;
+              if (playlistId) {
+                try {
+                  const args = { list: playlistId, listType: 'playlist', index: 0 };
+                  if (shouldPlay) e.target.loadPlaylist(args);
+                  else e.target.cuePlaylist(args);
+                  if (video.loop !== false) e.target.setLoop(true);
+                } catch (err) {
+                  reportError('[youtube-widget] oynatma listesi yüklenemedi', err);
+                  setStatus('error');
+                }
+                return;
+              }
+              if (shouldPlay) {
                 try { e.target.playVideo(); } catch { /* ignore */ }
               } else {
                 try { e.target.pauseVideo(); } catch { /* ignore */ }
