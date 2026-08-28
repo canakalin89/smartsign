@@ -64,7 +64,7 @@ export async function ensureInitialContent() {
       marquee_padding_y: 14,
       marquee_font_size: 18,
       slide_interval: 7,
-      weather_city: 'Ankara',
+      weather_city: 'Çanakkale - Gelibolu',
       weather_district: 'Çankaya',
       weather_theme_header: true,
       exams: [
