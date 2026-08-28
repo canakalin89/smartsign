@@ -2,8 +2,11 @@ import { useState, useEffect, useRef } from 'react';
 import { reportWarning } from '@/lib/logger';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 
-const GEOCODE_URL = 'https://geocoding-api.open-meteo.com/v1/search';
-const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
+// Tarayıcı open-meteo.com'a doğrudan bağlanamayabiliyor (CSP kuralı ya da okul
+// ağı filtresi). İstekler önce kendi alan adımızdaki vekil üzerinden denenir,
+// vekil yoksa (statik barındırma) doğrudan adrese düşülür.
+const GEOCODE_ENDPOINTS = ['/api/hava-konum', 'https://geocoding-api.open-meteo.com/v1/search'];
+const FORECAST_ENDPOINTS = ['/api/hava-durumu', 'https://api.open-meteo.com/v1/forecast'];
 const REFRESH_MS = 10 * 60 * 1000;
 const RETRY_BASE_MS = 30 * 1000;
 const RETRY_MAX_MS = 5 * 60 * 1000;
@@ -20,6 +23,19 @@ async function fetchJson(url) {
 
 // Open-Meteo'nun ülke kodu filtresi resmî deposunda hâlâ "yapılacak" durumunda;
 // parametreye güvenmek yerine sonuçlar istemci tarafında TR'ye göre süzülür.
+// Sırayla dener, ilk başarılı yanıtı döndürür.
+async function fetchFirst(endpoints, queryString) {
+  let lastError = null;
+  for (const endpoint of endpoints) {
+    try {
+      return await fetchJson(`${endpoint}?${queryString}`);
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError || new Error('İstek başarısız');
+}
+
 async function searchPlace(name) {
   const params = new URLSearchParams({
     name,
@@ -27,7 +43,7 @@ async function searchPlace(name) {
     language: 'tr',
     format: 'json',
   });
-  const data = await fetchJson(`${GEOCODE_URL}?${params}`);
+  const data = await fetchFirst(GEOCODE_ENDPOINTS, params.toString());
   const results = data.results || [];
   const turkish = results.filter(r => !r.country_code || r.country_code === 'TR');
   return turkish.length ? turkish : results;
@@ -62,15 +78,14 @@ async function fetchCoords(province, district) {
   return { lat: results[0].latitude, lon: results[0].longitude, name: results[0].name };
 }
 
+// current parametresi virgülle ayrılmış alan listesi bekliyor; URLSearchParams
+// virgülü %2C'ye çevirdiği için sorgu dizesi elle kuruluyor.
 async function fetchWeather(lat, lon) {
-  const params = new URLSearchParams({
-    latitude: String(lat),
-    longitude: String(lon),
-    current: 'temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code',
-    wind_speed_unit: 'kmh',
-    timezone: 'auto',
-  });
-  const data = await fetchJson(`${FORECAST_URL}?${params}`);
+  const query =
+    `latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}`
+    + '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code'
+    + '&wind_speed_unit=kmh&timezone=auto';
+  const data = await fetchFirst(FORECAST_ENDPOINTS, query);
   if (!data.current) throw new Error('Hava durumu verisi alınamadı');
   return data.current;
 }

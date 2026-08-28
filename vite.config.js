@@ -11,6 +11,16 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: () => '/egitim_articles.rss',
       },
+      '/api/hava-konum': {
+        target: 'https://geocoding-api.open-meteo.com',
+        changeOrigin: true,
+        rewrite: (p) => p.replace('/api/hava-konum', '/v1/search'),
+      },
+      '/api/hava-durumu': {
+        target: 'https://api.open-meteo.com',
+        changeOrigin: true,
+        rewrite: (p) => p.replace('/api/hava-durumu', '/v1/forecast'),
+      },
     },
   },
   resolve: {
