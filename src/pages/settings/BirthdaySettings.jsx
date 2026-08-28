@@ -9,10 +9,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plus, Trash2, Upload, FileUp, Pencil, Check, X, CalendarArrowUp, Download } from 'lucide-react';
 import { toast } from 'sonner';
-import * as XLSX from 'xlsx';
+import { readFirstSheetRows, normalizeRow, pickColumn, pickRawColumn, parseExcelDate, hasAnyColumn } from '@/lib/excelImport';
 import { reportError } from '@/lib/logger';
 
 const roleLabels = { student: 'Öğrenci', teacher: 'Öğretmen', staff: 'Personel' };
+
+// Excel başlıkları okuldan okula değişebiliyor; yazım farkları kaydı engellemesin.
+const NAME_COLUMNS = ['Adı Soyadı', 'Ad Soyad', 'Adı', 'İsim', 'Öğrenci Adı', 'Ad'];
+const DATE_COLUMNS = ['Doğum Tarihi', 'Doğum Günü', 'Tarih'];
 
 export default function BirthdaySettings() {
   const queryClient = useQueryClient();
@@ -152,40 +156,24 @@ export default function BirthdaySettings() {
     if (!file) return;
 
     try {
-      const data = await file.arrayBuffer();
-      const workbook = XLSX.read(data, { type: 'array' });
-      const sheet = workbook.Sheets[workbook.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(sheet);
+      const rows = (await readFirstSheetRows(file)).map(normalizeRow);
 
       if (rows.length === 0) {
         toast.error('Excel dosyası boş');
         return;
       }
 
+      // Başlıklar hiç tutmuyorsa sorun tarih formatı değil; doğru hatayı göster.
+      if (!hasAnyColumn(rows, NAME_COLUMNS) || !hasAnyColumn(rows, DATE_COLUMNS)) {
+        toast.error('Sütun başlıkları bulunamadı (Adı Soyadı, Doğum Tarihi)');
+        return;
+      }
+
       let skipped = 0;
       const records = rows.reduce((acc, row) => {
-        const name = (row['Adı Soyadı'] ?? '').toString().trim();
-        const dateStr = (row['Doğum Tarihi'] ?? '').toString().trim();
-        if (!name || !dateStr) { skipped += 1; return acc; }
-        const parts = dateStr.split('.');
-        if (parts.length !== 3) { skipped += 1; return acc; }
-        const [day, month, year] = parts.map(Number);
-        if (!Number.isFinite(day) || !Number.isFinite(month) || !Number.isFinite(year)) {
-          skipped += 1;
-          return acc;
-        }
-        // Geçerli takvim tarihi mi (örn. 31.02.2008 → geçersiz)
-        if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1900 || year > 2100) {
-          skipped += 1;
-          return acc;
-        }
-        const probe = new Date(year, month - 1, day);
-        if (probe.getFullYear() !== year || probe.getMonth() !== month - 1 || probe.getDate() !== day) {
-          skipped += 1;
-          return acc;
-        }
-        // ISO format, timezone kaymasına karşı string concat (toISOString UTC'ye çevirir, kayma yapar)
-        const birthDate = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const name = pickColumn(row, NAME_COLUMNS);
+        const birthDate = parseExcelDate(pickRawColumn(row, DATE_COLUMNS));
+        if (!name || !birthDate) { skipped += 1; return acc; }
         acc.push({ name, birth_date: birthDate, role: 'student' });
         return acc;
       }, []);
@@ -201,10 +189,12 @@ export default function BirthdaySettings() {
       if (skipped > 0) msg += `, ${skipped} satır atlandı (tarih formatı: gg.aa.yyyy)`;
       if (failedChunks > 0) msg += `, ${failedChunks} grup sunucu hatası`;
       if (failedChunks > 0) toast.error(msg); else toast.success(msg);
-      e.target.value = '';
     } catch (error) {
       toast.error('Excel dosyası yüklenemedi');
       reportError('[birthday-settings] Excel dosyası yüklenemedi', error);
+    } finally {
+      // Hata sonrası aynı dosya yeniden seçilebilsin diye her durumda temizlenir.
+      e.target.value = '';
     }
   };
 
