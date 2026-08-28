@@ -18,16 +18,19 @@ async function fetchJson(url) {
   return res.json();
 }
 
+// Open-Meteo'nun ülke kodu filtresi resmî deposunda hâlâ "yapılacak" durumunda;
+// parametreye güvenmek yerine sonuçlar istemci tarafında TR'ye göre süzülür.
 async function searchPlace(name) {
   const params = new URLSearchParams({
     name,
     count: '10',
     language: 'tr',
     format: 'json',
-    countryCode: 'TR', // sonuçlar Türkiye ile sınırlansın
   });
   const data = await fetchJson(`${GEOCODE_URL}?${params}`);
-  return data.results || [];
+  const results = data.results || [];
+  const turkish = results.filter(r => !r.country_code || r.country_code === 'TR');
+  return turkish.length ? turkish : results;
 }
 
 // "Merkez" 53 ilde, "Yenişehir" 3 ilde geçiyor. İlçe adıyla arayıp ilk sonucu
