@@ -47,6 +47,14 @@ Yerine koyma eski widget'ın içeriğini silmez, yalnızca panodaki kutuyu deği
 getirir. Bu tek adımlı kayıt oturum boyunca tutulur; sonraki taşıma, boyutlandırma,
 kaldırma veya şablon değişikliği geri alma kaydını kapatır.
 
+## Duyuru okunurluğu
+
+Duyuru yazısı gerçek kullanılabilir alana göre büyür/küçülür. Kısa kutularda
+başlık gizlenir; sıra göstergeleri metnin üstünü kapatmaz. Her duyuru geçişinde
+yeni metin yeniden ölçülür. Normal gösterim 10 saniyedir; minimum okunabilir
+boyutta bile sığmayan uzun kayıtlar yavaşça kayar ve süre son satır okunacak
+şekilde uzar. Tek uzun duyuru varsa kaydırma tekrarlanır.
+
 ## Veri ve Gizlilik
 
 PikselPano okul icinde kullanilacak sekilde sade tutulmustur.
