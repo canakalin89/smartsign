@@ -38,3 +38,16 @@ ekleyin: önizleme/iptal sırasında yazım sayısı değişmemeli. Onaydan sonr
 seçilen kutu değişmeli; geri alma eski geometriyi ve şablonu aynen getirmeli.
 Sağ yarısı boş panoda ekleme doğrudan boşluğa gitmeli. Küçük kutularda bölme
 kapalı olmalı. Depolama hatası açıkken başarısız kayıt düzeni değiştirmemeli.
+
+## Duyuru okunurluğu
+
+`node --test tests/announcement-layout.test.mjs` boşluk sınırlarını, küçük kutu
+yerleşimini ve uzun metnin kaydırma bitmeden değiştirilmemesini denetler.
+`/tests/announcement-layout.html` sayfasında **Testleri çalıştır** ile 12 ölçü ×
+6 içerik/geçiş ve uzun kaydın son satırı sınanır (73 senaryo).
+Beklenen: `PASS: 73/73 senaryo`.
+Metin eksilmemeli, kısa metne dönüşte font yeniden büyümeli, 20 kare boyunca
+sabit kalmalı; uzun kayıtlar minimum okunabilir fontta kesilmeden kaymalıdır.
+Sayfanın altındaki gerçek widget ile 10 saniyelik döngü, pasif duyurunun
+atlanması, boş/dolu liste ve aynı kimlikte içerik güncelleme elle sınanabilir.
+Gerçek okul verisi veya localStorage kullanılmaz.
