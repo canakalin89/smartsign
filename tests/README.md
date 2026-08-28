@@ -1,0 +1,40 @@
+# Widget ölçüm regresyonu
+
+`npm run dev -- --host 127.0.0.1 --port 5179 --strictPort` ile geliştirme
+sunucusunu başlatın. `/tests/widget-resize.html` sayfasında **Testleri çalıştır**
+düğmesini kullanın. Sonuç `PASS: 13/13 senaryo` olmalıdır.
+
+Test 10 gerçek widget bileşenini ve ortak ölçüm hook'unu kullanır; gerçek okul
+verisini okumaz, localStorage'a yazmaz. Haberler için yerel örnek RSS yanıtı
+kullanılır; dış API gerekmez. Her ölçüde 30 kare bekledikten sonra
+24 kare boyunca yazı/simge boyutları ve padding değerlerinin sabitliğini denetler.
+Ölçüm probu padding ve border dahil dış kutuyla aynı ölçüyü raporlamalıdır.
+Boş/dolu içerik, yatay/dikey düzen, küçülme/büyüme ve kesirli boyutlar kapsanır.
+Ders saati simgesinin küçük kutuda küçülmesi ve eski ölçüye dönünce tekrar
+büyümesi de ayrıca doğrulanır; ölçek uyumu dondurulmamalıdır.
+Sekmeyi test boyunca görünür bırakın. Bu dosyalar üretim girişine dahil değildir.
+
+## Atatürk Köşesi
+
+`/tests/ataturk-layout.html` sayfasında **Testleri çalıştır** düğmesiyle 12 ölçüde
+5 içerik (kısa söz, iki uzun söz ve iki bayram mesajı) sınanır: toplam 60 senaryo.
+Beklenen sonuç `PASS: 60/60 senaryo`dur. Aynı kartlar üzerindeki metin/görsel
+geçişleri, taşma, sıfır yükseklik, fotoğraf-metin çakışması, baş/yüz kadrajı ve
+24 kare boyunca metin boyutlarının sabitliği denetlenir. Üretimdeki kart bileşeni
+doğrudan kullanılır; tarih ve okul verisi değiştirilmez. Sayfanın sonunda gerçek
+günün widget'ı da gösterilir. İçerik düğmeleri elle görsel inceleme içindir.
+
+## Düzeni koruyarak widget ekleme
+
+`node --test tests/widget-placement.test.mjs`: boşluk bulma, dolu/parçalı alan,
+yerine koyma, iki yönde bölme, küçük alanı reddetme, çakışma/sınır denetimi,
+aynı widget'ı tekrar eklememe, kayıt hatasında geri dönüş ve mevcut yerleşim
+motorunun geçerli sonuçları değiştirmemesi kontrol edilir.
+
+`/tests/widget-placement.html` gerçek ekleme panelini, yerleşim önizlemesini,
+grid'i ve kayıt/geri alma hook'unu bellek depolamasıyla çalıştırır. Okul verisini
+ve localStorage'ı değiştirmez. Dolu panoda **Örnek Modül** veya **Örnek Video**
+ekleyin: önizleme/iptal sırasında yazım sayısı değişmemeli. Onaydan sonra yalnızca
+seçilen kutu değişmeli; geri alma eski geometriyi ve şablonu aynen getirmeli.
+Sağ yarısı boş panoda ekleme doğrudan boşluğa gitmeli. Küçük kutularda bölme
+kapalı olmalı. Depolama hatası açıkken başarısız kayıt düzeni değiştirmemeli.

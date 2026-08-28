@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 import { useFitText } from '@/hooks/useFitText.jsx';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
-import { isCompactLayoutMode } from '@/lib/widgetLayout';
 
 const QUOTES = [
   'Hayatta en hakiki mürşit ilimdir.',
@@ -69,16 +68,12 @@ function getNationalDayForKey(today) {
   return day ? { ...day, isEve: day.eveDate === today } : null;
 }
 
-export default function AtaturkWidget({ gridSize, layoutMode: gridLayoutMode }) {
-  const { ref, px, width, height, isWide, isTall, isCompact } = useContainerScale();
+export default function AtaturkWidget() {
   const isPageVisible = usePageVisibility();
   const [index, setIndex] = useState(0);
-  const [imgError, setImgError] = useState(false);
-  const [useFallbackImage, setUseFallbackImage] = useState(false);
   const [todayKey, setTodayKey] = useState(getTodayKey);
   const nationalDay = getNationalDayForKey(todayKey);
   const imageSrc = nationalDay ? '/atabayrak.jpg' : '/ataturk.jpg';
-  const visibleImageSrc = imgError ? null : (useFallbackImage ? '/ataturk.jpg' : imageSrc);
   const label = nationalDay ? '' : 'Atatürk Köşesi';
   const message = nationalDay
     ? (nationalDay.isEve ? nationalDay.eveMessage : nationalDay.message)
@@ -97,124 +92,186 @@ export default function AtaturkWidget({ gridSize, layoutMode: gridLayoutMode }) 
     return () => clearInterval(timer);
   }, [isPageVisible]);
 
+  return (
+    <AtaturkCard
+      message={message}
+      label={label}
+      imageSrc={imageSrc}
+      imageAlt={nationalDay ? nationalDay.title : 'Atatürk'}
+      isNationalDay={Boolean(nationalDay)}
+      index={index}
+      quoteCount={QUOTES.length}
+    />
+  );
+}
+
+function FittedMessage({ message, max, min, watch, centered, isNationalDay }) {
+  const fit = useFitText({ watch: `${message}|${watch}`, max, min, lineHeight: 1.18 });
+  return (
+    <div className="w-full h-full flex items-center min-h-0">
+      <p
+        ref={fit.ref}
+        data-ataturk-message
+        className="w-full font-semibold text-white"
+        style={{
+          fontSize: fit.fontSize,
+          lineHeight: fit.lineHeight,
+          maxHeight: '100%',
+          margin: 0,
+          overflow: 'hidden',
+          overflowWrap: 'anywhere',
+          textAlign: centered ? 'center' : 'left',
+          fontStyle: isNationalDay ? 'normal' : 'italic',
+        }}
+      >
+        {isNationalDay ? message : `“${message}”`}
+      </p>
+    </div>
+  );
+}
+
+// Tarih/söz döngüsünden bağımsız görünüm; aynı kart kısa/uzun metinlerle test edilir.
+export function AtaturkCard({
+  message,
+  label = 'Atatürk Köşesi',
+  imageSrc = '/ataturk.jpg',
+  imageAlt = 'Atatürk',
+  isNationalDay = false,
+  index = 0,
+  quoteCount = QUOTES.length,
+}) {
+  const { ref, width, height } = useContainerScale();
+  const [imgError, setImgError] = useState(false);
+  const [useFallbackImage, setUseFallbackImage] = useState(false);
+  const visibleImageSrc = imgError ? null : (useFallbackImage ? '/ataturk.jpg' : imageSrc);
+
   useEffect(() => {
     setImgError(false);
     setUseFallbackImage(false);
   }, [imageSrc]);
 
-  /* Küçük kutularda okunabilirliği korumak için minimum boyut sınırı */
-  const fallbackMode = isWide && width > 360 ? 'wide' : isTall && height > 260 ? 'tall' : 'normal';
-  const layoutMode = gridLayoutMode || fallbackMode;
-  const isCompactMode = isCompact || isCompactLayoutMode(layoutMode);
-  const isCompactWide = layoutMode === 'compactWide';
-  const labelSize = Math.max(isCompactWide ? 7 : 9, Math.min(16, parseInt(px(isCompactWide ? 8 : 10), 10)));
-  const maxQuoteSize = Math.max(
-    isCompactMode ? 12 : 15,
-    Math.min(layoutMode === 'wide' ? 30 : layoutMode === 'tall' ? 26 : 24, parseInt(px(nationalDay ? 18 : 16), 10))
-  );
-  const quoteFit = useFitText({
-    watch: `${message}|${layoutMode}|${width}|${height}|${gridSize?.w || 0}x${gridSize?.h || 0}`,
-    max: maxQuoteSize,
-    min: isCompactWide ? 8 : isCompactMode ? 9 : 11,
-    lineHeight: isCompactWide ? 1.08 : layoutMode === 'wide' ? 1.2 : 1.16,
-  });
-  const contentStyle = isCompactWide
-    ? {
-        inset: 0,
-        padding: px(8),
-        justifyContent: 'center',
-      }
-    : layoutMode === 'wide'
-    ? {
-        top: px(14),
-        right: px(14),
-        bottom: px(14),
-        left: '42%',
-        padding: px(14),
-        justifyContent: 'center',
-      }
-    : {
-        left: 0,
-        right: 0,
-        bottom: 0,
-        padding: px(16),
-        maxHeight: layoutMode === 'tall' ? '72%' : '58%',
-        justifyContent: 'flex-end',
-      };
+  // Grid hücreleri kare değildir: yerleşimi gerçek piksel oranı belirler.
+  const horizontal = width / Math.max(1, height) >= 1.45 || height < 160;
+  const photoWidth = horizontal ? Math.round(Math.min(width * 0.34, height * 0.92)) : width;
+  const photoHeight = horizontal ? height : Math.round(height * 0.55);
+  const contentWidth = horizontal ? width - photoWidth : width;
+  const contentHeight = horizontal ? height : height - photoHeight;
+  // Portre kutusu her iki kaynak görselde de başı/yüzü koruyan oranda kalır.
+  // Geniş/dar çevresini bulanık dekoratif kopya doldurur; yüz esnetilmez.
+  const portraitWidth = Math.min(photoWidth, photoHeight * 0.92);
+  const portraitHeight = portraitWidth / 0.92;
+  const padding = Math.max(4, Math.min(18, Math.round(Math.min(contentWidth * 0.06, contentHeight * 0.1))));
+  const gap = Math.max(3, Math.min(8, Math.round(contentHeight * 0.04)));
+  const showLabel = label && contentHeight >= 100 && contentWidth >= 140;
+  const showProgress = !isNationalDay && contentHeight >= 120 && contentWidth >= 180;
+  const labelSize = Math.max(9, Math.min(12, Math.round(contentWidth / 24)));
+  const maxQuoteSize = Math.max(14, Math.min(30, Math.round(Math.min(contentWidth / 10, contentHeight / 3.1))));
+  const minQuoteSize = contentWidth < 140 || contentHeight < 85 ? 8 : 10;
+  const accent = isNationalDay ? '#f8ce9b' : '#c8b28a';
 
   return (
-    <div ref={ref} className="w-full h-full relative overflow-hidden">
-      {/* Arka plan: resim veya yedek degrade */}
-      {visibleImageSrc ? (
+    <div
+      ref={ref}
+      data-ataturk-layout={horizontal ? 'horizontal' : 'stacked'}
+      className="w-full h-full relative overflow-hidden grid"
+      style={{
+        gridTemplateColumns: horizontal ? `${photoWidth}px minmax(0, 1fr)` : 'minmax(0, 1fr)',
+        gridTemplateRows: horizontal ? 'minmax(0, 1fr)' : `${photoHeight}px minmax(0, 1fr)`,
+        background: isNationalDay ? '#240911' : '#0c1520',
+      }}
+    >
+      <div data-ataturk-photo className="relative min-w-0 min-h-0 overflow-hidden">
+        {visibleImageSrc && (
+          <img
+            src={visibleImageSrc}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover"
+            style={{ filter: 'blur(12px) brightness(0.45)', transform: 'scale(1.12)' }}
+          />
+        )}
+        {visibleImageSrc ? (
         <img
           src={visibleImageSrc}
-          alt={nationalDay ? nationalDay.title : 'Atatürk'}
-          className="absolute inset-0 w-full h-full object-cover object-center"
-          style={{ filter: 'brightness(0.55) contrast(1.1)' }}
+          alt={imageAlt}
+          data-ataturk-portrait
+          className="absolute object-cover"
+          style={{
+            width: portraitWidth,
+            height: portraitHeight,
+            maxWidth: 'none',
+            left: '50%',
+            top: '50%',
+            transform: 'translate(-50%, -50%)',
+            objectPosition: '50% 0%',
+          }}
           onError={() => {
-            if (nationalDay && !useFallbackImage) {
+            if (imageSrc !== '/ataturk.jpg' && !useFallbackImage) {
               setUseFallbackImage(true);
               return;
             }
             setImgError(true);
           }}
         />
-      ) : (
+        ) : (
         <div
           className="absolute inset-0"
           style={{
             background: 'linear-gradient(135deg, #1e3a5f 0%, #0f2027 50%, #203a43 100%)',
           }}
         />
-      )}
-
-      {/* Alt taraftan karartma */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: 'linear-gradient(to top, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.15) 55%, transparent 100%)',
-        }}
-      />
+        )}
+      </div>
 
       {/* İçerik: etiket + alıntı + çizgi göstergesi */}
       <div
-        className="absolute z-10 flex flex-col overflow-hidden"
-        style={contentStyle}
+        data-ataturk-content
+        className="relative flex flex-col min-w-0 min-h-0 overflow-hidden"
+        style={{
+          padding,
+          gap,
+          background: isNationalDay
+            ? 'linear-gradient(135deg, #531320, #240911)'
+            : 'linear-gradient(135deg, #1b2939, #0c1520)',
+          borderLeft: horizontal ? `1px solid ${accent}40` : undefined,
+          borderTop: horizontal ? undefined : `1px solid ${accent}40`,
+        }}
       >
-        {label && (
+        {showLabel && (
           <p
-            className="font-bold uppercase tracking-widest text-white/60"
-            style={{ fontSize: `${labelSize}px`, marginBottom: px(6) }}
+            className="font-bold uppercase tracking-widest flex-shrink-0"
+            style={{ fontSize: labelSize, lineHeight: 1.2, margin: 0, color: accent, textAlign: horizontal ? 'left' : 'center' }}
           >
             {label}
           </p>
         )}
 
-        <AnimatePresence mode="wait">
-          <motion.p
-            ref={quoteFit.ref}
-            key={nationalDay ? label : index}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.5 }}
-            className="font-semibold leading-snug italic text-white pano-scrollbar-hide"
-            style={{
-              fontSize: `${quoteFit.fontSize}px`,
-              lineHeight: quoteFit.lineHeight,
-              flex: '1 1 auto',
-              minHeight: 0,
-              overflowY: 'auto',
-              wordBreak: 'break-word',
-            }}
-          >
-            &ldquo;{message}&rdquo;
-          </motion.p>
-        </AnimatePresence>
+        <div className="relative flex-1 min-h-0">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={message}
+              className="absolute inset-0"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              {/* Yeni söz kendi ölçümünü yapar; çıkan metnin ref'i kullanılmaz. */}
+              <FittedMessage
+                message={message}
+                max={maxQuoteSize}
+                min={minQuoteSize}
+                watch={`${width}|${height}`}
+                centered={!horizontal}
+                isNationalDay={isNationalDay}
+              />
+            </motion.div>
+          </AnimatePresence>
+        </div>
 
-        {!nationalDay && (
-          <div className="flex gap-1 mt-2 flex-shrink-0">
-            {QUOTES.map((_, i) => (
+        {showProgress && (
+          <div className="flex gap-1 flex-shrink-0" aria-hidden="true">
+            {Array.from({ length: quoteCount }, (_, i) => (
               <div
                 key={i}
                 className="h-0.5 flex-1 rounded-full transition-all duration-500"

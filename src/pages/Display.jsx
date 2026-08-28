@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import {
   Settings, Maximize, Minimize, LayoutGrid, Lock, LayoutTemplate, PlusCircle, X,
   Palette, Play, Monitor, CalendarDays, Landmark, UserCheck, Megaphone, Cake,
-  Images, Timer, Clock3, Newspaper,
+  Images, Timer, Clock3, Newspaper, Undo2,
 } from 'lucide-react';
 
 import PanoHeader from '../components/pano/PanoHeader';
@@ -17,9 +17,9 @@ import { ScaleProvider } from '../hooks/useScale.jsx';
 import { useNetworkRecovery } from '../hooks/useNetworkRecovery.jsx';
 import { ensureInitialContent } from '@/lib/initialContent';
 import { reportWarning } from '@/lib/logger';
-
-const STORAGE_KEY = 'pano_grid_layout_v8';
-const TEMPLATE_KEY = 'pano_active_template';
+import { usePanoLayout } from '@/hooks/usePanoLayout';
+import WidgetPlacementDialog from '@/components/pano/WidgetPlacementDialog';
+import { Button } from '@/components/ui/button';
 
 const DISTANCE_SCALES = { 2: 1.0, 3: 0.72, 5: 0.48, 8: 0.32 };
 const WIDGET_MENU_ICONS = {
@@ -34,29 +34,9 @@ const WIDGET_MENU_ICONS = {
   news: Newspaper,
 };
 
-function loadLayout() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved) {
-      return saved.map(item => {
-        const { minW, minH, ...rest } = item;
-        return rest;
-      });
-    }
-  } catch (e) {
-    reportWarning('[display] kayıtlı pano düzeni okunamadı', e);
-  }
-  return TEMPLATES[0].layout;
-}
-
-function loadTemplateId() {
-  const saved = localStorage.getItem(TEMPLATE_KEY);
-  return TEMPLATES.some(t => t.id === saved) ? saved : TEMPLATES[0].id;
-}
-
 const ALL_WIDGETS = Object.keys(WIDGET_LABELS);
 
-function AddWidgetPanel({ currentKeys, customModules, videos, onAdd, onClose }) {
+export function AddWidgetPanel({ currentKeys, customModules, videos, onAdd, onClose }) {
   const availableWidgets = ALL_WIDGETS.filter(k => !currentKeys.includes(k));
   const availableModules = (customModules || []).filter(m => !currentKeys.includes(`custom_${m.id}`));
   const availableVideos = (videos || []).filter(v => v.is_active !== false && !currentKeys.includes(`youtube_${v.id}`));
@@ -153,8 +133,11 @@ export default function Display() {
   const [simulation, setSimulation] = useState(null);
   const [showTemplatePanel, setShowTemplatePanel] = useState(false);
   const [showAddWidget, setShowAddWidget] = useState(false);
-  const [activeTemplateId, setActiveTemplateId] = useState(loadTemplateId);
-  const [layout, setLayout] = useState(loadLayout);
+  const {
+    layout, activeTemplateId, pending, notice, canUndo, addWidget, confirmPlacement,
+    undoAddition, handleLayoutChange, applyTemplate, removeWidget: removeLayoutWidget,
+    cancelPlacement, dismissNotice,
+  } = usePanoLayout();
 
   useEffect(() => {
     let cancelled = false;
@@ -164,45 +147,18 @@ export default function Display() {
     return () => { cancelled = true; };
   }, [queryClient]);
 
-  const handleLayoutChange = useCallback((newLayout) => {
-    setLayout(newLayout);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newLayout));
-  }, []);
-
-  const applyTemplate = useCallback((template) => {
-    setLayout(template.layout);
-    setActiveTemplateId(template.id);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(template.layout));
-    localStorage.setItem(TEMPLATE_KEY, template.id);
-  }, []);
-
   const updateModuleMutation = useMutation({
     mutationFn: ({ id, data }) => panoApi.entities.CustomModule.update(id, data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['customModules'] }),
   });
 
   const removeWidget = useCallback((key) => {
-    setLayout(prev => {
-      const next = prev.filter(item => item.i !== key);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      return next;
-    });
+    if (!removeLayoutWidget(key)) return;
     if (key.startsWith('custom_')) {
       const moduleId = key.replace('custom_', '');
       updateModuleMutation.mutate({ id: moduleId, data: { is_widget: false } });
     }
-    setActiveTemplateId('custom');
-  }, [updateModuleMutation]);
-
-  const addWidget = useCallback((key) => {
-    setLayout(prev => {
-      const newItem = { i: key, x: 0, y: 100, w: 4, h: 4 };
-      const next = [...prev, newItem];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      return next;
-    });
-    setActiveTemplateId('custom');
-  }, []);
+  }, [removeLayoutWidget, updateModuleMutation]);
 
   const handleContextMenu = useCallback((e) => {
     e.preventDefault();
@@ -290,6 +246,11 @@ export default function Display() {
 
   const currentKeys = layout.map(l => l.i);
   const activeTemplate = TEMPLATES.find(t => t.id === activeTemplateId);
+  const getWidgetLabel = key => {
+    if (key.startsWith('custom_')) return customModules?.find(item => `custom_${item.id}` === key)?.title || 'Özel Modül';
+    if (key.startsWith('youtube_')) return videos?.find(item => `youtube_${item.id}` === key)?.title || 'YouTube Videosu';
+    return WIDGET_LABELS[key] || key;
+  };
 
   return (
     <ScaleProvider simulatedScale={simulatedScale}>
@@ -375,16 +336,18 @@ export default function Display() {
 
         {editMode && (
           <div
-            className="absolute left-1/2 -translate-x-1/2 z-50 bg-blue-600 text-white text-center text-sm py-1.5 px-4 rounded-full shadow-lg font-medium flex items-center justify-center gap-3"
+            className="absolute left-1/2 -translate-x-1/2 z-50 bg-blue-600 text-white text-center text-sm py-1.5 px-4 rounded-xl shadow-lg font-medium flex flex-wrap items-center justify-center gap-3 max-w-[95vw]"
             style={{ top: simulation ? 44 : 8 }}
           >
             <LayoutGrid className="w-4 h-4" />
-            Düzenleme modu — sürükle, yeniden boyutlandır, widget kaldır (✕) veya ekle
+            Düzenleme modu
             {activeTemplate && (
               <span className="bg-white/20 rounded px-2 py-0.5 text-xs">
                 {activeTemplate.label}
               </span>
             )}
+            <Button size="sm" variant="secondary" onClick={() => setShowAddWidget(true)}><PlusCircle />Widget Ekle</Button>
+            {canUndo && <Button size="sm" variant="secondary" onClick={undoAddition}><Undo2 />Son eklemeyi geri al</Button>}
             <button
               onClick={() => setEditMode(false)}
               className="ml-2 bg-white/20 hover:bg-white/30 rounded-lg px-3 py-0.5 text-xs font-semibold transition-colors"
@@ -422,6 +385,13 @@ export default function Display() {
           paddingY={settings?.marquee_padding_y}
           fontSize={settings?.marquee_font_size}
         />
+        {notice && (
+          <div role="status" className="fixed bottom-4 left-4 z-[60] max-w-lg rounded-xl border bg-background text-foreground shadow-lg p-3 flex items-center gap-3 text-sm">
+            <span>{notice}</span>
+            {canUndo && <Button size="sm" variant="outline" onClick={undoAddition}>Geri al</Button>}
+            <Button size="icon" variant="ghost" aria-label="Bildirimi kapat" onClick={dismissNotice}><X /></Button>
+          </div>
+        )}
       </div>
 
       {showTemplatePanel && (
@@ -440,6 +410,10 @@ export default function Display() {
           onAdd={addWidget}
           onClose={() => setShowAddWidget(false)}
         />
+      )}
+      {pending && (
+        <WidgetPlacementDialog key={pending.key} layout={layout} widgetKey={pending.key}
+          getLabel={getWidgetLabel} onConfirm={confirmPlacement} onCancel={cancelPlacement} error={notice} />
       )}
     </ScaleProvider>
   );

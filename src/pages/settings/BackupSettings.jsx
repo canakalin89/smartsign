@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Download, Upload, AlertTriangle, Database } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportError, reportWarning } from '@/lib/logger';
+import { LAYOUT_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from '@/lib/panoLayoutStorage';
 
 const ENTITY_MAP = {
   SchoolSettings: 'school_settings',
@@ -18,7 +19,7 @@ const ENTITY_MAP = {
   YouTube: 'youtube',
 };
 
-const LOCAL_KEYS = ['pano_grid_layout_v8', 'pano_active_template'];
+const LOCAL_KEYS = [LAYOUT_STORAGE_KEY, TEMPLATE_STORAGE_KEY];
 
 const BACKUP_VERSION = 1;
 

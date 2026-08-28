@@ -20,6 +20,7 @@ import CalendarWidget from './CalendarWidget';
 import LessonTimerWidget from './LessonTimerWidget';
 import NewsWidget from './NewsWidget';
 import { getWidgetLayoutMode } from '@/lib/widgetLayout';
+import { GRID_COLS as COLS, GRID_ROWS as ROWS } from '@/lib/widgetPlacement';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
@@ -59,8 +60,6 @@ const TILE_COLORS = {
   news:          { bg: '#ffffff', border: '#bfdbfe' },
 };
 
-const COLS = 24;
-const ROWS = 20;
 const MARGIN = 6;
 
 function clampLayoutToGrid(items) {
