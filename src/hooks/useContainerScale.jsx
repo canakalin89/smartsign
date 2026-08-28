@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 
-// Reference: a "small" widget cell ~200px wide
-// px(16) at scale=1 => 16px, at 400px container => 32px etc.
+// Referans: 200 px genişliğindeki widget'ta px(16) => 16 px.
+// Ölçü padding ve border dahil dış kutudur; içerik boşluklarından etkilenmez.
 const DEFAULT_BASE_WIDTH = 200;
 
 export function useContainerScale(baseWidth = DEFAULT_BASE_WIDTH) {
@@ -34,15 +34,18 @@ export function useContainerScale(baseWidth = DEFAULT_BASE_WIDTH) {
       setDims({ width, height });
     };
 
-    const ro = new ResizeObserver(entries => {
-      const cr = entries[0].contentRect;
+    // contentRect padding'i dışarıda bırakır. Ölçüye göre padding kullanan
+    // widget'larda bu, ölçüm -> padding -> ölçüm döngüsü ve titreme üretir.
+    // offset ölçüleri dış kutuyu verir; CSS transform/animasyondan etkilenmez.
+    // İlk ölçüm ve observer güncellemeleri aynı kutu modelini kullanmalı.
+    const measure = () => update(el.offsetWidth, el.offsetHeight);
+
+    const ro = new ResizeObserver(() => {
       if (frameRef.current) cancelAnimationFrame(frameRef.current);
-      frameRef.current = requestAnimationFrame(() => {
-        update(cr.width, cr.height);
-      });
+      frameRef.current = requestAnimationFrame(measure);
     });
-    ro.observe(el);
-    update(el.clientWidth, el.clientHeight);
+    ro.observe(el, { box: 'border-box' });
+    measure();
 
     return () => {
       if (frameRef.current) cancelAnimationFrame(frameRef.current);

@@ -35,6 +35,18 @@ PikselPano; okul yoneticileri, ogretmenler ve okulda dijital pano kullanmak iste
 - `/settings/custom-modules` - Ozel modul alanlari
 - `/settings/backup` - Yedekleme ve geri yukleme
 
+## Düzeni koruyarak widget ekleme
+
+Düzenleme modunda **Widget Ekle** düğmesi, uygun boşluğu arar ve diğer kutuları
+yerinden oynatmadan yeni widget'ı ekler. Uygun boşluk yoksa bir kutu seçilerek
+**Yerine koy**, **Yan yana paylaş** veya **Alt alta paylaş** seçenekleri kullanılır.
+Yerleşim önizlemesi onaylanmadan kaydedilmez; **Vazgeç** ve Escape düzeni korur.
+Bölme, iki parçanın da en az 4 sütun × 4 satır olmasını gerektirir.
+Yerine koyma eski widget'ın içeriğini silmez, yalnızca panodaki kutuyu değiştirir.
+**Son eklemeyi geri al**, son eklemeden önceki konumları, ölçüleri ve şablonu geri
+getirir. Bu tek adımlı kayıt oturum boyunca tutulur; sonraki taşıma, boyutlandırma,
+kaldırma veya şablon değişikliği geri alma kaydını kapatır.
+
 ## Veri ve Gizlilik
 
 PikselPano okul icinde kullanilacak sekilde sade tutulmustur.

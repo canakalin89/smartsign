@@ -86,7 +86,9 @@ export default function AnnouncementsWidget({ announcements, gridSize, layoutMod
             transition={{ duration: 0.4 }}
             className="absolute inset-0 flex items-center justify-center pano-scrollbar-hide"
             style={{
-              padding: isCompactWide || isShort ? `${px(8)} ${px(12)}` : `${px(16)} ${px(22)}`,
+              paddingTop: isCompactWide || isShort ? px(8) : px(16),
+              paddingLeft: isCompactWide || isShort ? px(12) : px(22),
+              paddingRight: isCompactWide || isShort ? px(12) : px(22),
               paddingBottom: showDots && !isCompactWide ? px(18) : (isCompactWide || isShort ? px(8) : px(16)),
               overflow: 'hidden',
             }}
