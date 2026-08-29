@@ -32,6 +32,8 @@ function PanoHeader({ settings }) {
 
   const timeStr = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const dateStr = now.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const schoolName = settings?.school_name || 'Dijital Bilgi Panosu';
+  const schoolNameSize = schoolName.length > 54 ? 25 : schoolName.length > 38 ? 28 : 32;
 
   const weatherInfo = weather ? getWeatherInfo(weather.weather_code) : null;
   const themeEnabled = settings?.weather_theme_header !== false;
@@ -42,44 +44,60 @@ function PanoHeader({ settings }) {
 
   return (
     <div
-      className={`relative flex items-center flex-shrink-0 transition-all duration-1000 ${theme?.animClass || ''}`}
+      className="relative flex items-center flex-shrink-0 overflow-hidden"
       style={{
-        background: theme?.bg || '#ffffff',
         borderBottom: `2px solid ${theme?.border || '#d0d5dd'}`,
         padding: `${px(12)} ${px(32)}`,
         gap: px(20),
       }}
     >
+      <div
+        aria-hidden="true"
+        className={`pano-weather-background ${theme?.animClass || ''}`}
+        style={{ background: theme?.bg || '#ffffff' }}
+      />
       {isRainy && (
-        <div className="weather-rain-overlay">
+        <div aria-hidden="true" className="weather-rain-overlay">
           {Array.from({ length: 15 }).map((_, i) => <span key={i} />)}
         </div>
       )}
       {isSnowy && (
-        <div className="weather-snow-overlay">
+        <div aria-hidden="true" className="weather-snow-overlay">
           {Array.from({ length: 15 }).map((_, i) => <span key={i} />)}
         </div>
       )}
       {settings?.logo_url ? (
         <img
           src={settings.logo_url}
-          alt="Logo"
+          alt={`${schoolName} logosu`}
           style={{ height: px(96), width: px(96), borderRadius: px(12) }}
-          className="object-cover border border-white/60 flex-shrink-0 shadow-sm"
+          className="relative z-10 object-cover border border-white/60 flex-shrink-0 shadow-sm"
         />
       ) : (
         <div
-          className="bg-white/50 flex items-center justify-center border border-white/60 flex-shrink-0"
+          className="relative z-10 bg-white/50 flex items-center justify-center border border-white/60 flex-shrink-0"
           style={{ height: px(96), width: px(96), borderRadius: px(12) }}
         >
           <GraduationCap style={{ width: px(52), height: px(52) }} className="text-slate-500" />
         </div>
       )}
 
-      <div className="flex flex-col justify-center flex-1">
-        <h1 className="font-heading font-bold tracking-tight leading-tight"
-          style={{ fontSize: px(32), color: theme?.text || '#1e293b' }}>
-          {settings?.school_name || 'Dijital Bilgi Panosu'}
+      <div className="relative z-10 flex flex-col justify-center flex-1 min-w-0">
+        <h1
+          className="font-heading font-bold tracking-tight"
+          title={schoolName}
+          style={{
+            fontSize: px(schoolNameSize),
+            lineHeight: 1.08,
+            color: theme?.text || '#1e293b',
+            display: '-webkit-box',
+            WebkitBoxOrient: 'vertical',
+            WebkitLineClamp: 2,
+            overflow: 'hidden',
+            overflowWrap: 'anywhere',
+          }}
+        >
+          {schoolName}
         </h1>
         {settings?.header_subtitle && (
           <p className="font-medium leading-tight" style={{ fontSize: px(16), marginTop: px(4), color: theme?.text ? theme.text + 'aa' : '#64748b' }}>
@@ -89,7 +107,7 @@ function PanoHeader({ settings }) {
       </div>
 
       {weather && weatherInfo && (
-        <div className="flex items-center justify-center flex-shrink-0 bg-white/60 rounded-xl shadow-sm border border-white/60"
+        <div className="relative z-10 flex items-center justify-center flex-shrink-0 bg-white/60 rounded-xl shadow-sm border border-white/60"
           style={{ padding: `${px(10)} ${px(16)}`, gap: px(14) }}>
           <WeatherIcon style={{ width: px(42), height: px(42), color: theme?.text || '#1e293b' }} aria-hidden="true" />
 
@@ -98,33 +116,33 @@ function PanoHeader({ settings }) {
               <span className="font-mono font-black leading-none" style={{ fontSize: px(42), color: theme?.text || '#1e293b' }}>
               {Math.round(weather.temperature_2m)}°
               </span>
-              <span className="font-black leading-none whitespace-nowrap" style={{ fontSize: px(13), color: theme?.text ? theme.text + 'dd' : '#64748b' }}>
+              <span className="font-black leading-none whitespace-nowrap" style={{ fontSize: px(14), color: theme?.text ? theme.text + 'dd' : '#64748b' }}>
                 {weatherInfo.label}
               </span>
             </div>
-            <p className="font-bold leading-none truncate" style={{ fontSize: px(13), color: theme?.text || '#64748b' }}>{cityName}</p>
+            <p className="font-bold leading-none truncate" style={{ fontSize: px(14), color: theme?.text || '#64748b' }}>{cityName}</p>
           </div>
 
           <div className="flex flex-col justify-center border-l border-white/60"
             style={{ paddingLeft: px(12), gap: px(5) }}>
-            <span className="flex items-center font-mono font-bold whitespace-nowrap" style={{ gap: px(4), fontSize: px(12), color: theme?.text || '#64748b' }}>
-              <Droplets style={{ width: px(13), height: px(13) }} />
+            <span className="flex items-center font-mono font-bold whitespace-nowrap" style={{ gap: px(4), fontSize: px(14), color: theme?.text || '#64748b' }}>
+              <Droplets style={{ width: px(15), height: px(15) }} />
               {weather.relative_humidity_2m}%
             </span>
-            <span className="flex items-center font-mono font-bold whitespace-nowrap" style={{ gap: px(4), fontSize: px(12), color: theme?.text || '#64748b' }}>
-              <Wind style={{ width: px(13), height: px(13) }} />
+            <span className="flex items-center font-mono font-bold whitespace-nowrap" style={{ gap: px(4), fontSize: px(14), color: theme?.text || '#64748b' }}>
+              <Wind style={{ width: px(15), height: px(15) }} />
               {Math.round(weather.wind_speed_10m)} km/s
             </span>
           </div>
         </div>
       )}
 
-      <div className="flex flex-col items-end justify-center flex-shrink-0 bg-white/55 rounded-xl shadow-sm border border-white/60"
+      <div className="relative z-10 flex flex-col items-end justify-center flex-shrink-0 bg-white/55 rounded-xl shadow-sm border border-white/60"
         style={{ padding: `${px(10)} ${px(18)}` }}>
         <p className="font-mono font-black tabular-nums leading-none"
           style={{ fontSize: px(44), color: theme?.text || '#1e293b' }}>{timeStr}</p>
         <p className="font-bold leading-none capitalize"
-          style={{ fontSize: px(14), marginTop: px(6), color: theme?.text ? theme.text + 'cc' : '#64748b' }}>{dateStr}</p>
+          style={{ fontSize: px(16), marginTop: px(6), color: theme?.text ? theme.text + 'cc' : '#64748b' }}>{dateStr}</p>
       </div>
     </div>
   );

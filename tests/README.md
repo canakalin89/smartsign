@@ -79,6 +79,14 @@ sonrasında ertesi geceye planlandığını doğrular. `request-url.test.mjs`, h
 durumu fonksiyonlarının eski `url.parse()` yoluna girmeden WHATWG `URL` ile
 Türkçe ve bozuk sorgu değerlerini güvenle okuduğunu sınar.
 
+## Header ve kayan yazı
+
+`node --test tests/marquee.test.mjs`, birden fazla kayan yazı satırının tek ve
+kesintisiz akışa dönüştürülmesini, hız ayarının güvenli sınırlarını ve animasyon
+süresinin metnin ekranda katettiği mesafeye göre hesaplanmasını doğrular.
+Header ile footer, 1920×1080 referans ölçüsünden ekran çözünürlüğüne göre aynı
+ölçek sistemiyle büyüyüp küçülür.
+
 ## Hazır pano şablonları
 
 `layout-templates.test.mjs`, altı amaca yönelik hazır düzenin 24×20 grid içinde

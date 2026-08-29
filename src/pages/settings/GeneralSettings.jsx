@@ -102,7 +102,7 @@ export default function GeneralSettings() {
             <Input
               value={form.header_subtitle || ''}
               onChange={e => setForm(prev => ({ ...prev, header_subtitle: e.target.value }))}
-              placeholder="Örn: 2024-2025 Eğitim Öğretim Yılı"
+              placeholder="Örn: Dijital Bilgi Panosu"
             />
           </div>
           <div className="space-y-2">
@@ -176,17 +176,17 @@ export default function GeneralSettings() {
             </div>
           </div>
           <div className="space-y-2">
-            <Label>Kalınlık: {form.marquee_padding_y || 16}px</Label>
+            <Label>Şerit yüksekliği: {form.marquee_padding_y ?? 12}px</Label>
             <Slider
-              value={[form.marquee_padding_y || 16]}
+              value={[form.marquee_padding_y ?? 12]}
               onValueChange={([val]) => setForm(prev => ({ ...prev, marquee_padding_y: val }))}
               min={8} max={64} step={4}
             />
           </div>
           <div className="space-y-2">
-            <Label>Boyut: {form.marquee_font_size || 16}px</Label>
+            <Label>Boyut: {form.marquee_font_size ?? 22}px</Label>
             <Slider
-              value={[form.marquee_font_size || 16]}
+              value={[form.marquee_font_size ?? 22]}
               onValueChange={([val]) => setForm(prev => ({ ...prev, marquee_font_size: val }))}
               min={12} max={48} step={1}
             />

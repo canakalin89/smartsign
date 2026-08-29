@@ -52,7 +52,7 @@ export async function ensureInitialContent() {
   if (await isEmpty('SchoolSettings')) {
     await panoApi.entities.SchoolSettings.create({
       school_name: 'Atatürk Ortaokulu',
-      header_subtitle: '2025-2026 Eğitim Öğretim Yılı',
+      header_subtitle: 'Dijital Bilgi Panosu',
       marquee_text: [
         'Okulumuza hoş geldiniz. Güncel duyurular için panoyu takip ediniz.',
         'Ders giriş ve çıkış saatlerinde koridorlarda düzenli hareket edelim.',
@@ -61,8 +61,8 @@ export async function ensureInitialContent() {
       marquee_speed: 5,
       marquee_bg_color: '#1e3a5f',
       marquee_text_color: '#ffffff',
-      marquee_padding_y: 14,
-      marquee_font_size: 18,
+      marquee_padding_y: 12,
+      marquee_font_size: 22,
       slide_interval: 7,
       weather_city: 'Çanakkale - Gelibolu',
       weather_district: 'Çankaya',

@@ -98,14 +98,39 @@
 
 /* ── Weather header animations ── */
 
+.pano-weather-background {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform: translateZ(0);
+  will-change: background-position, filter, opacity;
+}
+
+.pano-weather-background::after {
+  content: '';
+  position: absolute;
+  inset: -55%;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
 /* Sunny: glowing pulsing rays */
 @keyframes sunny-pulse {
-  0%, 100% { background-position: 0% 50%; opacity: 1; }
-  50% { background-position: 100% 50%; opacity: 0.85; }
+  0%, 100% { background-position: 0% 50%; filter: brightness(1); }
+  50% { background-position: 100% 50%; filter: brightness(1.08); }
+}
+@keyframes sunny-glow {
+  0%, 100% { transform: translate3d(-6%, 2%, 0) scale(0.95); opacity: 0.3; }
+  50% { transform: translate3d(8%, -4%, 0) scale(1.08); opacity: 0.7; }
 }
 .weather-sunny {
   background-size: 200% 200% !important;
-  animation: sunny-pulse 4s ease-in-out infinite;
+  animation: sunny-pulse 7s ease-in-out infinite;
+}
+.weather-sunny::after {
+  background: radial-gradient(circle, rgba(255,255,255,0.78) 0%, rgba(255,236,153,0.35) 28%, transparent 60%);
+  animation: sunny-glow 8s ease-in-out infinite;
 }
 
 /* Partly cloudy: gentle drift */
@@ -113,9 +138,21 @@
   0%, 100% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
 }
+@keyframes cloud-layer-drift {
+  0% { transform: translate3d(-12%, 0, 0) scale(0.9); }
+  50% { transform: translate3d(4%, 2%, 0) scale(1); }
+  100% { transform: translate3d(14%, -1%, 0) scale(0.92); }
+}
 .weather-partlycloudy {
   background-size: 200% 200% !important;
-  animation: partlycloudy-drift 6s ease-in-out infinite;
+  animation: partlycloudy-drift 10s ease-in-out infinite;
+}
+.weather-partlycloudy::after {
+  background:
+    radial-gradient(ellipse at 26% 46%, rgba(255,255,255,0.72) 0 10%, transparent 25%),
+    radial-gradient(ellipse at 62% 55%, rgba(255,255,255,0.48) 0 12%, transparent 29%);
+  opacity: 0.75;
+  animation: cloud-layer-drift 18s linear infinite alternate;
 }
 
 /* Cloudy: slow heave */
@@ -125,16 +162,32 @@
 }
 .weather-cloudy {
   background-size: 200% 200% !important;
-  animation: cloudy-heave 8s ease-in-out infinite;
+  animation: cloudy-heave 12s ease-in-out infinite;
+}
+.weather-cloudy::after {
+  background:
+    radial-gradient(ellipse at 30% 42%, rgba(255,255,255,0.46) 0 12%, transparent 28%),
+    radial-gradient(ellipse at 68% 58%, rgba(255,255,255,0.34) 0 14%, transparent 31%);
+  opacity: 0.72;
+  animation: cloud-layer-drift 22s linear infinite alternate-reverse;
 }
 
 /* Foggy: very slow fade in/out */
 @keyframes foggy-fade {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.75; }
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(0.94); }
+}
+@keyframes fog-layer-drift {
+  0% { transform: translate3d(-16%, 0, 0); opacity: 0.28; }
+  50% { opacity: 0.58; }
+  100% { transform: translate3d(16%, 0, 0); opacity: 0.32; }
 }
 .weather-foggy {
-  animation: foggy-fade 6s ease-in-out infinite;
+  animation: foggy-fade 10s ease-in-out infinite;
+}
+.weather-foggy::after {
+  background: repeating-linear-gradient(0deg, transparent 0 7%, rgba(255,255,255,0.72) 10% 16%, transparent 20% 29%);
+  animation: fog-layer-drift 18s ease-in-out infinite alternate;
 }
 
 /* Rainy: diagonal sweep */
@@ -144,28 +197,35 @@
 }
 .weather-rainy {
   background-size: 300% 300% !important;
-  animation: rainy-sweep 3s linear infinite;
+  animation: rainy-sweep 10s linear infinite;
 }
 
 /* Snowy: gentle shimmer */
 @keyframes snowy-shimmer {
-  0%, 100% { background-position: 0% 50%; opacity: 1; }
-  50% { background-position: 100% 50%; opacity: 0.9; }
+  0%, 100% { background-position: 0% 50%; filter: brightness(1); }
+  50% { background-position: 100% 50%; filter: brightness(1.07); }
 }
 .weather-snowy {
   background-size: 200% 200% !important;
-  animation: snowy-shimmer 5s ease-in-out infinite;
+  animation: snowy-shimmer 9s ease-in-out infinite;
 }
 
 /* Stormy: fast flash */
 @keyframes stormy-flash {
-  0%, 90%, 100% { opacity: 1; }
-  92% { opacity: 0.7; }
-  94% { opacity: 1; }
-  96% { opacity: 0.8; }
+  0%, 88%, 100% { opacity: 0; }
+  90% { opacity: 0.72; }
+  92% { opacity: 0.08; }
+  94% { opacity: 0.52; }
+  96% { opacity: 0; }
 }
 .weather-stormy {
-  animation: stormy-flash 5s ease-in-out infinite;
+  background-size: 220% 220% !important;
+  animation: cloudy-heave 9s ease-in-out infinite;
+}
+.weather-stormy::after {
+  inset: 0;
+  background: linear-gradient(110deg, transparent 0 58%, rgba(255,255,255,0.82) 61%, transparent 65%);
+  animation: stormy-flash 7s ease-in-out infinite;
 }
 
 /* Rain drops overlay */
@@ -173,14 +233,14 @@
   0%   { transform: translateY(-10px); opacity: 0; }
   10%  { opacity: 0.7; }
   90%  { opacity: 0.5; }
-  100% { transform: translateY(90px); opacity: 0; }
+  100% { transform: translate3d(-8px, 145px, 0); opacity: 0; }
 }
 .weather-rain-overlay {
   position: absolute;
   inset: 0;
   pointer-events: none;
   overflow: hidden;
-  z-index: 0;
+  z-index: 1;
 }
 .weather-rain-overlay span {
   position: absolute;
@@ -213,14 +273,14 @@
   10%  { opacity: 0.9; }
   50%  { transform: translateY(45px) translateX(6px); }
   90%  { opacity: 0.6; }
-  100% { transform: translateY(95px) translateX(-4px); opacity: 0; }
+  100% { transform: translate3d(-4px, 145px, 0); opacity: 0; }
 }
 .weather-snow-overlay {
   position: absolute;
   inset: 0;
   pointer-events: none;
   overflow: hidden;
-  z-index: 0;
+  z-index: 1;
 }
 .weather-snow-overlay span {
   position: absolute;
@@ -246,6 +306,47 @@
 .weather-snow-overlay span:nth-child(13) { left: 84%; animation-duration: 2.2s; animation-delay: 0.2s; width: 4px; height: 4px; }
 .weather-snow-overlay span:nth-child(14) { left: 90%; animation-duration: 2.8s; animation-delay: 1.1s; width: 6px; height: 6px; }
 .weather-snow-overlay span:nth-child(15) { left: 96%; animation-duration: 2.0s; animation-delay: 0.5s; width: 3px; height: 3px; }
+
+/* ── Kesintisiz kayan yazı ── */
+
+@keyframes pano-marquee-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+.pano-marquee-track {
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  animation: pano-marquee-scroll var(--marquee-duration) linear infinite;
+  animation-play-state: var(--marquee-play-state);
+  will-change: transform;
+}
+
+.pano-marquee-group {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.pano-marquee-copy {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 1.75em;
+  padding-right: var(--marquee-gap);
+}
+
+.pano-marquee-separator {
+  opacity: 0.55;
+}
+
+.pano-marquee-measure {
+  position: absolute;
+  visibility: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+}
 
 /* ── Announcement widget animations ── */
 
