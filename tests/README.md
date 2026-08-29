@@ -71,3 +71,10 @@ Okul verisi, localStorage veya dış haber servisi kullanılmaz.
 bildirimlerinin kalıcı kayda gitmediğini; bırakma sonrasındaki aynı bildirimin
 ikinci kez yazılmadığını doğrular. Böylece pano düzeni her kullanıcı hareketinde
 yalnızca bir kez kaydedilir.
+
+## PWA güncellemesi ve sunucu URL testi
+
+`pwa-update.test.mjs`, yeni sürümün 04.00 öncesinde aynı geceye; 04.00 ve
+sonrasında ertesi geceye planlandığını doğrular. `request-url.test.mjs`, hava
+durumu fonksiyonlarının eski `url.parse()` yoluna girmeden WHATWG `URL` ile
+Türkçe ve bozuk sorgu değerlerini güvenle okuduğunu sınar.

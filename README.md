@@ -102,6 +102,14 @@ kaydırılır. Uzun içerik tamamlanmadan sıradaki kayıt gösterilmez. Gizli s
 zamanlayıcılar ve kaydırma durur. Biten geri sayımın mesajı etkinlik gününün
 sonuna kadar kalır, ertesi gün otomatik çıkar.
 
+## Kesintisiz ekran güncellemeleri
+
+Kurulu PWA yeni sürümü saatlik kontrol eder. Yeni paket bulunduğunda personel
+ekranı hemen güncelleyebilir; bildirim kapatılırsa pano gece 04.00'te otomatik
+yenilenir. Böylece 7/24 açık ekranlar eski sürümde kalmaz ve okul saatlerinde
+beklenmedik bir yenileme yapılmaz. Vercel SPA yönlendirmesi sayesinde `/display`
+ve ayar sayfaları doğrudan açıldığında veya yenilendiğinde de çalışır.
+
 ## Komutlar
 
 ```bash

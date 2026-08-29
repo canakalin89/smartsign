@@ -8,6 +8,7 @@ import { AuthProvider } from '@/lib/AuthContext';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
+import PwaUpdatePrompt from '@/components/PwaUpdatePrompt';
 
 import Display from './pages/Display';
 import SettingsLayout from './components/settings/SettingsLayout';
@@ -63,6 +64,7 @@ function App() {
             <AuthenticatedApp />
           </Router>
           <Toaster />
+          <PwaUpdatePrompt />
           <Analytics />
           <SpeedInsights />
         </QueryClientProvider>

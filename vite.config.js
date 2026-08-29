@@ -32,7 +32,7 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       manifest: {
         name: 'PikselPano Dijital Pano',
         short_name: 'PikselPano',
