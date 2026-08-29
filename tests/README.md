@@ -78,3 +78,11 @@ yalnızca bir kez kaydedilir.
 sonrasında ertesi geceye planlandığını doğrular. `request-url.test.mjs`, hava
 durumu fonksiyonlarının eski `url.parse()` yoluna girmeden WHATWG `URL` ile
 Türkçe ve bozuk sorgu değerlerini güvenle okuduğunu sınar.
+
+## Hazır pano şablonları
+
+`layout-templates.test.mjs`, altı amaca yönelik hazır düzenin 24×20 grid içinde
+taşmadan ve widget çakışması olmadan kaldığını; haber widget'ının dış servise
+bağlı olduğu için varsayılan şablonlara eklenmediğini doğrular. Şablon geometrisi
+değiştiğinde eski kayıtlı panonun yanlışlıkla yeni şablon adıyla etiketlenmediği
+da kontrol edilir.

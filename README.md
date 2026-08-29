@@ -43,9 +43,15 @@ yerinden oynatmadan yeni widget'ı ekler. Uygun boşluk yoksa bir kutu seçilere
 Yerleşim önizlemesi onaylanmadan kaydedilmez; **Vazgeç** ve Escape düzeni korur.
 Bölme, iki parçanın da en az 4 sütun × 4 satır olmasını gerektirir.
 Yerine koyma eski widget'ın içeriğini silmez, yalnızca panodaki kutuyu değiştirir.
-**Son eklemeyi geri al**, son eklemeden önceki konumları, ölçüleri ve şablonu geri
-getirir. Bu tek adımlı kayıt oturum boyunca tutulur; sonraki taşıma, boyutlandırma,
-kaldırma veya şablon değişikliği geri alma kaydını kapatır.
+**Son değişikliği geri al**, son widget ekleme veya şablon uygulamasından önceki
+konumları, ölçüleri ve şablonu geri getirir. Bu tek adımlı kayıt oturum boyunca
+tutulur; sonraki taşıma, boyutlandırma veya kaldırma geri alma kaydını kapatır.
+
+Hazır şablonlar kullanım amacına göre yeniden düzenlenmiştir: Günlük Akış,
+Duyuru Odaklı, Tören ve Anma, Sınav Dönemi, Sade Koridor ve Görsel Vitrin.
+Şablon seçicide her düzenin minyatür yerleşim önizlemesi bulunur; kartı seçmek
+yalnızca önizlemeyi değiştirir, **Bu Düzeni Uygula** ile onaylandıktan sonra
+yerleşim kaydedilir. Uygulama sonrasında önceki düzen geri alınabilir.
 
 ## Duyuru okunurluğu
 

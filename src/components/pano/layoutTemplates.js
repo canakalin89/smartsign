@@ -1,0 +1,93 @@
+// Hazır düzen şablonları — 24 kolon x 20 satır güvenli pano grid'i.
+// Her şablon belirli bir okul kullanımına odaklanır; dış servise bağlı haberler
+// bilinçli olarak varsayılan düzenlere eklenmez.
+export const TEMPLATES = [
+  {
+    id: 'daily_bulletin',
+    label: 'Günlük Akış',
+    icon: 'daily',
+    description: 'Her gün kullanılan temel okul bilgileri, görseller ve duyurular dengeli görünür.',
+    usage: 'Her gün',
+    layout: [
+      { i: 'announcements', x: 0,  y: 0,  w: 14, h: 6 },
+      { i: 'lessontimer',   x: 14, y: 0,  w: 10, h: 6 },
+      { i: 'slideshow',     x: 0,  y: 6,  w: 14, h: 9 },
+      { i: 'duty',          x: 14, y: 6,  w: 10, h: 5 },
+      { i: 'birthday',      x: 14, y: 11, w: 10, h: 4 },
+      { i: 'ataturk',       x: 0,  y: 15, w: 12, h: 5 },
+      { i: 'calendar',      x: 12, y: 15, w: 12, h: 5 },
+    ],
+  },
+  {
+    id: 'announcement_focus',
+    label: 'Duyuru Odaklı',
+    icon: 'announcement',
+    description: 'Önemli duyuruyu uzaktan okunacak büyüklükte, az sayıda destek alanıyla gösterir.',
+    usage: 'Önemli duyuru',
+    layout: [
+      { i: 'announcements', x: 0,  y: 0,  w: 16, h: 10 },
+      { i: 'lessontimer',   x: 16, y: 0,  w: 8,  h: 5 },
+      { i: 'duty',          x: 16, y: 5,  w: 8,  h: 5 },
+      { i: 'slideshow',     x: 0,  y: 10, w: 14, h: 10 },
+      { i: 'ataturk',       x: 14, y: 10, w: 10, h: 10 },
+    ],
+  },
+  {
+    id: 'assembly_focus',
+    label: 'Tören ve Anma',
+    icon: 'assembly',
+    description: 'Tören görseli ve Atatürk köşesini güçlü tutar; duyuru ile özel günü destekler.',
+    usage: 'Tören günleri',
+    layout: [
+      { i: 'slideshow',     x: 0,  y: 0,  w: 14, h: 12 },
+      { i: 'ataturk',       x: 14, y: 0,  w: 10, h: 12 },
+      { i: 'announcements', x: 0,  y: 12, w: 14, h: 8 },
+      { i: 'calendar',      x: 14, y: 12, w: 10, h: 8 },
+    ],
+  },
+  {
+    id: 'exam_week',
+    label: 'Sınav Dönemi',
+    icon: 'exam',
+    description: 'Geri sayımı ana odak yapar; duyuru, ders saati ve günlük okul bilgilerini korur.',
+    usage: 'Sınav haftası',
+    layout: [
+      { i: 'countdown',     x: 0,  y: 0,  w: 24, h: 8 },
+      { i: 'announcements', x: 0,  y: 8,  w: 14, h: 6 },
+      { i: 'lessontimer',   x: 14, y: 8,  w: 10, h: 6 },
+      { i: 'duty',          x: 0,  y: 14, w: 8,  h: 6 },
+      { i: 'calendar',      x: 8,  y: 14, w: 8,  h: 6 },
+      { i: 'ataturk',       x: 16, y: 14, w: 8,  h: 6 },
+    ],
+  },
+  {
+    id: 'compact_corridor',
+    label: 'Sade Koridor',
+    icon: 'corridor',
+    description: 'Az sayıda büyük kutuyla ders saati, duyuru ve günlük bilgileri uzaktan okunur tutar.',
+    usage: 'Uzak mesafe',
+    layout: [
+      { i: 'lessontimer',   x: 0,  y: 0,  w: 8,  h: 8 },
+      { i: 'announcements', x: 8,  y: 0,  w: 16, h: 8 },
+      { i: 'duty',          x: 0,  y: 8,  w: 12, h: 6 },
+      { i: 'birthday',      x: 12, y: 8,  w: 12, h: 6 },
+      { i: 'ataturk',       x: 0,  y: 14, w: 12, h: 6 },
+      { i: 'calendar',      x: 12, y: 14, w: 12, h: 6 },
+    ],
+  },
+  {
+    id: 'media_wall',
+    label: 'Görsel Vitrin',
+    icon: 'media',
+    description: 'Etkinlik görsellerini ekranın ana unsuru yapar; destek bilgilerini sade tutar.',
+    usage: 'Etkinlik ve sergi',
+    layout: [
+      { i: 'slideshow',     x: 0,  y: 0,  w: 18, h: 14 },
+      { i: 'announcements', x: 18, y: 0,  w: 6,  h: 7 },
+      { i: 'lessontimer',   x: 18, y: 7,  w: 6,  h: 7 },
+      { i: 'duty',          x: 0,  y: 14, w: 8,  h: 6 },
+      { i: 'calendar',      x: 8,  y: 14, w: 8,  h: 6 },
+      { i: 'ataturk',       x: 16, y: 14, w: 8,  h: 6 },
+    ],
+  },
+];

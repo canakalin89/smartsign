@@ -135,7 +135,7 @@ export default function Display() {
   const [showAddWidget, setShowAddWidget] = useState(false);
   const {
     layout, activeTemplateId, pending, notice, canUndo, addWidget, confirmPlacement,
-    undoAddition, handleLayoutChange, applyTemplate, removeWidget: removeLayoutWidget,
+    undoLastChange, handleLayoutChange, applyTemplate, removeWidget: removeLayoutWidget,
     cancelPlacement, dismissNotice,
   } = usePanoLayout();
 
@@ -347,7 +347,7 @@ export default function Display() {
               </span>
             )}
             <Button size="sm" variant="secondary" onClick={() => setShowAddWidget(true)}><PlusCircle />Widget Ekle</Button>
-            {canUndo && <Button size="sm" variant="secondary" onClick={undoAddition}><Undo2 />Son eklemeyi geri al</Button>}
+            {canUndo && <Button size="sm" variant="secondary" onClick={undoLastChange}><Undo2 />Son değişikliği geri al</Button>}
             <button
               onClick={() => setEditMode(false)}
               className="ml-2 bg-white/20 hover:bg-white/30 rounded-lg px-3 py-0.5 text-xs font-semibold transition-colors"
@@ -388,7 +388,7 @@ export default function Display() {
         {notice && (
           <div role="status" className="fixed bottom-4 left-4 z-[60] max-w-lg rounded-xl border bg-background text-foreground shadow-lg p-3 flex items-center gap-3 text-sm">
             <span>{notice}</span>
-            {canUndo && <Button size="sm" variant="outline" onClick={undoAddition}>Geri al</Button>}
+            {canUndo && <Button size="sm" variant="outline" onClick={undoLastChange}>Geri al</Button>}
             <Button size="icon" variant="ghost" aria-label="Bildirimi kapat" onClick={dismissNotice}><X /></Button>
           </div>
         )}

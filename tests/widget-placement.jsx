@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { AddWidgetPanel } from '../src/pages/Display.jsx';
 import DraggableGrid, { WIDGET_LABELS } from '../src/components/pano/DraggableGrid.jsx';
 import WidgetPlacementDialog from '../src/components/pano/WidgetPlacementDialog.jsx';
-import { TEMPLATES } from '../src/components/pano/layoutTemplates.jsx';
+import { TEMPLATES } from '../src/components/pano/layoutTemplates.js';
 import { usePanoLayout } from '../src/hooks/usePanoLayout.jsx';
 import { LAYOUT_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from '../src/lib/panoLayoutStorage.js';
 import { Button } from '../src/components/ui/button.jsx';
@@ -41,7 +41,7 @@ function PlacementTest() {
         <Button onClick={() => setShowAdd(true)}>Widget Ekle</Button>
         <Button variant="outline" onClick={() => pano.applyTemplate(TEMPLATES[0])}>Dolu panoyu yükle</Button>
         <Button variant="outline" onClick={() => pano.applyTemplate({ id: 'custom', layout: [{ i: 'slideshow', x: 0, y: 0, w: 12, h: 20 }] })}>Sağ yarısı boş panoyu yükle</Button>
-        <Button variant="outline" disabled={!pano.canUndo} onClick={pano.undoAddition}>Son eklemeyi geri al</Button>
+        <Button variant="outline" disabled={!pano.canUndo} onClick={pano.undoLastChange}>Son değişikliği geri al</Button>
         <Button variant="outline" onClick={() => { failWrites = !failure; setFailure(!failure); }}>Depolama hatası: {failure ? 'açık' : 'kapalı'}</Button>
       </div>
       {pano.notice && <p role="status">{pano.notice}</p>}

@@ -2,15 +2,22 @@ import { useCallback, useRef, useState } from 'react';
 import { TEMPLATES } from '@/components/pano/layoutTemplates';
 import { copyLayout, layoutSignature, planWidgetPlacement } from '@/lib/widgetPlacement';
 import { LAYOUT_STORAGE_KEY, TEMPLATE_STORAGE_KEY, writeLayoutSnapshot } from '@/lib/panoLayoutStorage';
+import { resolveStoredTemplateId } from '@/lib/templateLayout';
 import { reportWarning } from '@/lib/logger';
 
 function loadSnapshot(storage) {
   try {
     const saved = JSON.parse(storage.getItem(LAYOUT_STORAGE_KEY));
-    const templateId = storage.getItem(TEMPLATE_STORAGE_KEY);
+    const storedTemplateId = storage.getItem(TEMPLATE_STORAGE_KEY);
+    const hasSavedLayout = Array.isArray(saved);
+    const layout = hasSavedLayout
+      ? saved.map(({ minW, minH, ...item }) => item)
+      : copyLayout(TEMPLATES[0].layout);
     return {
-      layout: Array.isArray(saved) ? saved.map(({ minW, minH, ...item }) => item) : copyLayout(TEMPLATES[0].layout),
-      templateId: templateId === 'custom' || TEMPLATES.some(item => item.id === templateId) ? templateId : TEMPLATES[0].id,
+      layout,
+      templateId: hasSavedLayout
+        ? resolveStoredTemplateId(layout, storedTemplateId, TEMPLATES)
+        : TEMPLATES[0].id,
     };
   } catch (error) {
     reportWarning('[display] kayıtlı pano düzeni okunamadı', error);
@@ -47,9 +54,9 @@ export function usePanoLayout(storage = window.localStorage) {
   }, [commit]);
 
   const applyTemplate = useCallback(template => {
-    if (commit({ layout: copyLayout(template.layout), templateId: template.id })) {
+    if (commit({ layout: copyLayout(template.layout), templateId: template.id }, true)) {
       setPending(null);
-      setNotice('');
+      setNotice(`${template.label} şablonu uygulandı. Önceki düzeni geri alabilirsiniz.`);
     }
   }, [commit]);
 
@@ -88,15 +95,15 @@ export function usePanoLayout(storage = window.localStorage) {
     return true;
   }, [commit, pending]);
 
-  const undoAddition = useCallback(() => {
+  const undoLastChange = useCallback(() => {
     if (!undo || !commit(undo)) return;
     setPending(null);
-    setNotice('Son widget ekleme işlemi geri alındı. Önceki düzen geri yüklendi.');
+    setNotice('Önceki pano düzeni geri yüklendi.');
   }, [commit, undo]);
 
   return {
     layout: snapshot.layout, activeTemplateId: snapshot.templateId, pending, notice,
-    canUndo: Boolean(undo), addWidget, confirmPlacement, undoAddition,
+    canUndo: Boolean(undo), addWidget, confirmPlacement, undoLastChange,
     handleLayoutChange, applyTemplate, removeWidget,
     cancelPlacement: () => { setPending(null); setNotice(''); },
     dismissNotice: () => setNotice(''),
