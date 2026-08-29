@@ -72,6 +72,9 @@ bildirimlerinin kalıcı kayda gitmediğini; bırakma sonrasındaki aynı bildir
 ikinci kez yazılmadığını doğrular. Böylece pano düzeni her kullanıcı hareketinde
 yalnızca bir kez kaydedilir.
 
+`grid-sizing.test.mjs`, farklı çözünürlüklerde son grid satırının ayrılan alt
+güvenlik payıyla birlikte footer sınırından önce bittiğini doğrular.
+
 ## PWA güncellemesi ve sunucu URL testi
 
 `pwa-update.test.mjs`, yeni sürümün 04.00 öncesinde aynı geceye; 04.00 ve

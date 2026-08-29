@@ -21,6 +21,7 @@ import LessonTimerWidget from './LessonTimerWidget';
 import NewsWidget from './NewsWidget';
 import { getWidgetLayoutMode } from '@/lib/widgetLayout';
 import { GRID_COLS as COLS, GRID_ROWS as ROWS } from '@/lib/widgetPlacement';
+import { getGridRowHeight, GRID_MARGIN as MARGIN } from '@/lib/gridSizing';
 import {
   beginLayoutGesture,
   createLayoutGestureState,
@@ -66,8 +67,6 @@ const TILE_COLORS = {
   lessontimer:   { bg: '#eff6ff', border: '#93c5fd' },
   news:          { bg: '#ffffff', border: '#bfdbfe' },
 };
-
-const MARGIN = 6;
 
 function clampLayoutToGrid(items) {
   return (items || []).map(item => {
@@ -116,13 +115,12 @@ function DraggableGrid({
 
   const { width: containerWidth, height: containerHeight } = containerSize;
 
-  const widthBasedRowHeight = containerWidth > 0
-    ? (containerWidth - MARGIN * (COLS - 1)) / COLS
-    : 60;
-  const heightBasedRowHeight = containerHeight > 0
-    ? (containerHeight - MARGIN * (ROWS - 1)) / ROWS
-    : widthBasedRowHeight;
-  const rowHeight = Math.max(8, Math.min(widthBasedRowHeight, heightBasedRowHeight));
+  const rowHeight = getGridRowHeight({
+    width: containerWidth,
+    height: containerHeight,
+    cols: COLS,
+    rows: ROWS,
+  });
 
   const cellW = containerWidth > 0
     ? (containerWidth - MARGIN * (COLS - 1)) / COLS
