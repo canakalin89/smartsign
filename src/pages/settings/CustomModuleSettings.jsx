@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useCallback, useState, useRef, useEffect } from 'react';
 import { panoApi } from '@/api/localClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
@@ -6,9 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Trash2, Plus, Grid3x3, Bold, Italic, Underline, Link, List, MonitorPlay, Frame, Heading1, Heading2, Unlink } from 'lucide-react';
+import { Trash2, Plus, Grid3x3, Bold, Italic, Underline, Link, List, MonitorPlay, Frame, Heading1, Heading2, Unlink, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportError } from '@/lib/logger';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges.jsx';
 
 // Güvenli URL doğrulayıcı: javascript:, data:, vbscript: gibi şemalara izin verme.
 // Sadece http(s) ve relative URL'lere izin verir; aksi halde null döner.
@@ -219,6 +220,7 @@ function HtmlEditor({ value, onChange }) {
       type="button"
       onClick={onClick}
       title={label}
+      aria-label={label}
       className={`p-1.5 rounded-md transition-colors ${active ? 'bg-blue-100 text-blue-700' : 'hover:bg-slate-100 text-slate-600'}`}
     >
       {icon}
@@ -332,9 +334,91 @@ function HtmlEditor({ value, onChange }) {
   );
 }
 
+function CustomModuleCard({ module, onSave, onToggle, onDelete, onDirtyChange }) {
+  const [expanded, setExpanded] = useState(false);
+  const [draft, setDraft] = useState({
+    title: module.title || '',
+    html: module.html || '',
+    bg_color: module.bg_color || '#ffffff',
+    text_color: module.text_color || '#1e293b',
+    padding: module.padding ?? 16,
+  });
+
+  useEffect(() => {
+    setDraft({
+      title: module.title || '',
+      html: module.html || '',
+      bg_color: module.bg_color || '#ffffff',
+      text_color: module.text_color || '#1e293b',
+      padding: module.padding ?? 16,
+    });
+  }, [module.id, module.title, module.html, module.bg_color, module.text_color, module.padding]);
+
+  const savedDraft = {
+    title: module.title || '',
+    html: module.html || '',
+    bg_color: module.bg_color || '#ffffff',
+    text_color: module.text_color || '#1e293b',
+    padding: module.padding ?? 16,
+  };
+  const dirty = JSON.stringify(draft) !== JSON.stringify(savedDraft);
+  useEffect(() => {
+    onDirtyChange(module.id, dirty);
+    return () => onDirtyChange(module.id, false);
+  }, [dirty, module.id, onDirtyChange]);
+
+  return (
+    <Card className="overflow-hidden">
+      <CardContent className="space-y-4 p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <Input value={draft.title} onChange={event => setDraft(previous => ({ ...previous, title: event.target.value }))} aria-label="Özel modül başlığı" placeholder="Modül başlığı" className="min-w-[180px] flex-1 text-sm font-semibold" />
+          <div className="flex items-center gap-2">
+            <Switch aria-label="Özel modülü panoda kullan" checked={module.is_widget !== false} onCheckedChange={value => onToggle(module.id, value)} />
+            <span className="flex items-center gap-1 text-xs font-medium text-slate-600"><Grid3x3 className="h-3 w-3" /> Pano</span>
+          </div>
+          <Button variant={dirty ? 'default' : 'outline'} disabled={!dirty} onClick={() => onSave(module.id, draft)}><Save className="mr-2 h-4 w-4" /> Kaydet</Button>
+          <Button variant="destructive" size="icon" aria-label="Özel modülü sil" onClick={() => onDelete(module)}><Trash2 className="h-4 w-4" /></Button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-slate-500" htmlFor={`module-bg-${module.id}`}>Arka Plan</label>
+            <div className="flex items-center gap-2">
+              <input id={`module-bg-${module.id}`} type="color" value={draft.bg_color} onChange={event => setDraft(previous => ({ ...previous, bg_color: event.target.value }))} className="h-8 w-8 cursor-pointer rounded border p-0" />
+              <span className="text-xs text-slate-400">{draft.bg_color}</span>
+            </div>
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-slate-500" htmlFor={`module-text-${module.id}`}>Yazı Rengi</label>
+            <div className="flex items-center gap-2">
+              <input id={`module-text-${module.id}`} type="color" value={draft.text_color} onChange={event => setDraft(previous => ({ ...previous, text_color: event.target.value }))} className="h-8 w-8 cursor-pointer rounded border p-0" />
+              <span className="text-xs text-slate-400">{draft.text_color}</span>
+            </div>
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-slate-500" htmlFor={`module-padding-${module.id}`}>İç Boşluk (px)</label>
+            <Input id={`module-padding-${module.id}`} type="number" min={0} max={64} value={draft.padding} onChange={event => setDraft(previous => ({ ...previous, padding: Math.min(64, Math.max(0, Number(event.target.value) || 0)) }))} className="h-8 text-sm" />
+          </div>
+        </div>
+
+        <Button variant="outline" size="sm" onClick={() => setExpanded(value => !value)} className="w-full">{expanded ? 'Editörü Kapat' : 'İçerik Editörünü Aç'}</Button>
+        {expanded ? <div className="pt-2"><HtmlEditor value={draft.html} onChange={html => setDraft(previous => ({ ...previous, html }))} /></div> : null}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function CustomModuleSettings() {
   const queryClient = useQueryClient();
-  const [expandedId, setExpandedId] = useState(null);
+  const [dirtyIds, setDirtyIds] = useState([]);
+  const handleDirtyChange = useCallback((id, dirty) => {
+    setDirtyIds(previous => {
+      const next = new Set(previous);
+      if (dirty) next.add(id); else next.delete(id);
+      return [...next];
+    });
+  }, []);
+  useUnsavedChanges(dirtyIds.length > 0);
 
   const { data: modules = [] } = useQuery({
     queryKey: ['customModules'],
@@ -362,11 +446,23 @@ export default function CustomModuleSettings() {
     onError: onMutationError,
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: (id) => panoApi.entities.CustomModule.delete(id),
+  const restoreMutation = useMutation({
+    mutationFn: async (module) => {
+      const current = await panoApi.entities.CustomModule.list('order');
+      await panoApi.entities.CustomModule.replaceAll([...current, module].sort((a, b) => (a.order || 0) - (b.order || 0)));
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['customModules'] });
-      toast.success('Modül silindi');
+      toast.success('Modül geri getirildi');
+    },
+    onError: onMutationError,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (module) => panoApi.entities.CustomModule.delete(module.id),
+    onSuccess: (_, module) => {
+      queryClient.invalidateQueries({ queryKey: ['customModules'] });
+      toast.success('Modül silindi', { action: { label: 'Geri Al', onClick: () => restoreMutation.mutate(module) } });
     },
     onError: onMutationError,
   });
@@ -383,6 +479,17 @@ export default function CustomModuleSettings() {
     });
   };
 
+  const handleSave = (id, draft) => {
+    const title = draft.title.trim();
+    if (!title) {
+      toast.error('Modül başlığı boş bırakılamaz');
+      return;
+    }
+    updateMutation.mutate({ id, data: { ...draft, title } }, {
+      onSuccess: () => toast.success('Modül değişiklikleri kaydedildi'),
+    });
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -396,97 +503,14 @@ export default function CustomModuleSettings() {
 
       <div className="grid gap-3">
         {modules.map((module) => (
-          <Card key={module.id} className="overflow-hidden">
-            <CardContent className="p-4 space-y-3">
-              <div className="flex items-center gap-3">
-                <Input
-                  value={module.title}
-                  onChange={(e) => updateMutation.mutate({ id: module.id, data: { title: e.target.value } })}
-                  placeholder="Modül başlığı"
-                  className="text-sm font-semibold flex-1"
-                />
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <Switch
-                    checked={module.is_widget !== false}
-                    onCheckedChange={(val) => updateMutation.mutate({ id: module.id, data: { is_widget: val } })}
-                  />
-                  <label className="text-xs font-medium text-slate-600 flex items-center gap-1">
-                    <Grid3x3 className="w-3 h-3" />
-                    Pano
-                  </label>
-                </div>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => {
-                    if (confirm('Bu modülü silmek istediğinizden emin misiniz?')) {
-                      deleteMutation.mutate(module.id);
-                    }
-                  }}
-                  className="flex-shrink-0"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
-              </div>
-
-              {/* Ayarlar */}
-              <div className="grid grid-cols-3 gap-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-slate-500">Arka Plan</label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="color"
-                      value={module.bg_color || '#ffffff'}
-                      onChange={(e) => updateMutation.mutate({ id: module.id, data: { bg_color: e.target.value } })}
-                      className="w-8 h-8 rounded border p-0 cursor-pointer"
-                    />
-                    <span className="text-xs text-slate-400">{module.bg_color || '#ffffff'}</span>
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-slate-500">Yazı Rengi</label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="color"
-                      value={module.text_color || '#1e293b'}
-                      onChange={(e) => updateMutation.mutate({ id: module.id, data: { text_color: e.target.value } })}
-                      className="w-8 h-8 rounded border p-0 cursor-pointer"
-                    />
-                    <span className="text-xs text-slate-400">{module.text_color || '#1e293b'}</span>
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-slate-500">Padding (px)</label>
-                  <Input
-                    type="number"
-                    min={0}
-                    max={64}
-                    value={module.padding ?? 16}
-                    onChange={(e) => updateMutation.mutate({ id: module.id, data: { padding: parseInt(e.target.value) || 0 } })}
-                    className="h-8 text-sm"
-                  />
-                </div>
-              </div>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setExpandedId(expandedId === module.id ? null : module.id)}
-                className="w-full"
-              >
-                {expandedId === module.id ? 'Editörü Kapat' : 'Editörü Aç'}
-              </Button>
-
-              {expandedId === module.id && (
-                <div className="pt-2">
-                  <HtmlEditor
-                    value={module.html || ''}
-                    onChange={(html) => updateMutation.mutate({ id: module.id, data: { html } })}
-                  />
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <CustomModuleCard
+            key={module.id}
+            module={module}
+            onSave={handleSave}
+            onToggle={(id, value) => updateMutation.mutate({ id, data: { is_widget: value } })}
+            onDelete={moduleToDelete => deleteMutation.mutate(moduleToDelete)}
+            onDirtyChange={handleDirtyChange}
+          />
         ))}
         {modules.length === 0 && (
           <div className="text-center py-8 text-muted-foreground">

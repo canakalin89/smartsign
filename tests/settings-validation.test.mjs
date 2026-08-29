@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  normalizeGeneralSettings,
+  validateAndNormalizeLessonTimes,
+  validateGeneralSettings,
+  validateImageFile,
+} from '../src/lib/settingsValidation.js';
+
+test('genel ayarlarda okul adı ve geri sayım alanları doğrulanır', () => {
+  assert.match(validateGeneralSettings({ school_name: '  ', exams: [] }).join(' '), /Okul adı/u);
+  const errors = validateGeneralSettings({ school_name: 'Okul', exams: [{ name: 'LGS', date: '' }] });
+  assert.match(errors.join(' '), /geçerli tarih/u);
+});
+
+test('genel ayarlar boş satırları temizleyerek normalize edilir', () => {
+  const normalized = normalizeGeneralSettings({
+    school_name: '  Okul  ',
+    marquee_text: ' Birinci \n\n İkinci ',
+    exams: [{ name: '', date: '', finished_message: '' }, { name: ' LGS ', date: '2027-06-01T09:00', finished_message: ' Başladı ' }],
+  });
+  assert.equal(normalized.school_name, 'Okul');
+  assert.equal(normalized.marquee_text, 'Birinci\nİkinci');
+  assert.deepEqual(normalized.exams, [{ name: 'LGS', date: '2027-06-01T09:00', finished_message: 'Başladı' }]);
+});
+
+test('ders saatleri boş satırları atar ve çakışmaları reddeder', () => {
+  const valid = validateAndNormalizeLessonTimes([
+    { start_time: '08:40', end_time: '09:20' },
+    { start_time: '', end_time: '' },
+    { start_time: '09:30', end_time: '10:10' },
+  ]);
+  assert.equal(valid.valid, true);
+  assert.deepEqual(valid.lessonTimes.map(item => item.lesson_number), [1, 2]);
+
+  const overlap = validateAndNormalizeLessonTimes([
+    { start_time: '08:40', end_time: '09:20' },
+    { start_time: '09:00', end_time: '09:40' },
+  ]);
+  assert.equal(overlap.valid, false);
+  assert.match(overlap.errors.join(' '), /çakışıyor/u);
+});
+
+test('görsel türü ve boyutu doğrulanır', () => {
+  assert.equal(validateImageFile({ type: 'image/png', size: 100 }, { maxBytes: 200 }), '');
+  assert.match(validateImageFile({ type: 'image/gif', size: 100 }, { maxBytes: 200 }), /format/u);
+  assert.match(validateImageFile({ type: 'image/png', size: 300 }, { maxBytes: 200 }), /en fazla/u);
+});

@@ -7,10 +7,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Save, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportError } from '@/lib/logger';
+import SettingsSaveBar from '@/components/settings/SettingsSaveBar';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges.jsx';
+import { validateAndNormalizeLessonTimes } from '@/lib/settingsValidation';
 
 export default function LessonTimeSettings() {
   const queryClient = useQueryClient();
   const [lessonTimes, setLessonTimes] = useState([]);
+  const [savedLessonTimes, setSavedLessonTimes] = useState([]);
 
   const { data: settingsArr } = useQuery({
     queryKey: ['settings'],
@@ -22,27 +26,33 @@ export default function LessonTimeSettings() {
   useEffect(() => {
     if (settings?.lesson_times?.length) {
       setLessonTimes(settings.lesson_times);
+      setSavedLessonTimes(settings.lesson_times);
     } else {
       // Default 8 lessons
-      setLessonTimes(
-        Array.from({ length: 8 }, (_, i) => ({
-          lesson_number: i + 1,
-          start_time: '',
-          end_time: '',
-        }))
-      );
+      const defaults = Array.from({ length: 8 }, (_, i) => ({
+        lesson_number: i + 1,
+        start_time: '',
+        end_time: '',
+      }));
+      setLessonTimes(defaults);
+      setSavedLessonTimes(defaults);
     }
   }, [settings]);
 
+  const isDirty = JSON.stringify(lessonTimes) !== JSON.stringify(savedLessonTimes);
+  useUnsavedChanges(isDirty);
+
   const saveMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (nextLessonTimes) => {
       if (settings?.id) {
-        return panoApi.entities.SchoolSettings.update(settings.id, { lesson_times: lessonTimes });
+        return panoApi.entities.SchoolSettings.update(settings.id, { lesson_times: nextLessonTimes });
       }
-      return panoApi.entities.SchoolSettings.create({ school_name: 'Okul', lesson_times: lessonTimes });
+      return panoApi.entities.SchoolSettings.create({ school_name: 'Okul', lesson_times: nextLessonTimes });
     },
-    onSuccess: () => {
+    onSuccess: (_, nextLessonTimes) => {
       queryClient.invalidateQueries({ queryKey: ['settings'] });
+      setLessonTimes(nextLessonTimes);
+      setSavedLessonTimes(nextLessonTimes);
       toast.success('Ders saatleri kaydedildi');
     },
     onError: (err) => {
@@ -63,14 +73,23 @@ export default function LessonTimeSettings() {
     setLessonTimes(prev => prev.filter((_, i) => i !== index).map((lt, i) => ({ ...lt, lesson_number: i + 1 })));
   };
 
+  const handleSave = () => {
+    const result = validateAndNormalizeLessonTimes(lessonTimes);
+    if (!result.valid) {
+      toast.error(result.errors[0]);
+      return;
+    }
+    saveMutation.mutate(result.lessonTimes);
+  };
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-heading font-bold">Ders Saatleri</h2>
           <p className="text-sm text-muted-foreground mt-1">Derslerin başlangıç ve bitiş saatlerini ayarlayın</p>
         </div>
-        <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
+        <Button onClick={handleSave} disabled={saveMutation.isPending || !isDirty}>
           <Save className="w-4 h-4 mr-2" />
           Kaydet
         </Button>
@@ -84,26 +103,28 @@ export default function LessonTimeSettings() {
         <CardContent>
           <div className="space-y-3">
             {lessonTimes.map((lt, index) => (
-              <div key={index} className="flex items-center gap-3 bg-muted/50 rounded-lg p-3">
-                <div className="w-24 text-center">
+              <div key={index} className="flex flex-wrap items-center gap-3 rounded-lg bg-muted/50 p-3 sm:flex-nowrap">
+                <div className="order-1 w-24 text-center">
                   <span className="text-sm font-bold text-primary">{lt.lesson_number}. Ders</span>
                 </div>
-                <div className="flex-1 flex items-center gap-2">
+                <div className="order-3 grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:order-2 sm:flex sm:w-auto sm:flex-1">
                   <Input
+                    aria-label={`${lt.lesson_number}. ders başlangıç saati`}
                     type="time"
                     value={lt.start_time || ''}
                     onChange={e => updateLesson(index, 'start_time', e.target.value)}
-                    className="w-32"
+                    className="w-full min-w-0 sm:w-32"
                   />
                   <span className="text-muted-foreground">—</span>
                   <Input
+                    aria-label={`${lt.lesson_number}. ders bitiş saati`}
                     type="time"
                     value={lt.end_time || ''}
                     onChange={e => updateLesson(index, 'end_time', e.target.value)}
-                    className="w-32"
+                    className="w-full min-w-0 sm:w-32"
                   />
                 </div>
-                <Button variant="ghost" size="icon" onClick={() => removeLesson(index)}>
+                <Button className="order-2 ml-auto sm:order-3 sm:ml-0" variant="ghost" size="icon" aria-label={`${lt.lesson_number}. dersi kaldır`} onClick={() => removeLesson(index)}>
                   <Trash2 className="w-4 h-4 text-destructive" />
                 </Button>
               </div>
@@ -114,6 +135,7 @@ export default function LessonTimeSettings() {
           </Button>
         </CardContent>
       </Card>
+      <SettingsSaveBar dirty={isDirty} saving={saveMutation.isPending} onSave={handleSave} label="Ders Saatlerini Kaydet" />
     </div>
   );
 }

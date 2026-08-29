@@ -1,19 +1,85 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { panoApi } from '@/api/localClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Trash2, Plus, ArrowUp, ArrowDown } from 'lucide-react';
+import { Trash2, Plus, ArrowUp, ArrowDown, Save, MonitorPlay } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportError } from '@/lib/logger';
 import { getYouTubeVideoId } from '@/lib/youtube';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges.jsx';
+
+function YouTubeVideoCard({ video, index, total, onSave, onOptionChange, onMove, onDelete, onDirtyChange }) {
+  const [title, setTitle] = useState(video.title || '');
+  const [url, setUrl] = useState(video.url || '');
+  useEffect(() => {
+    setTitle(video.title || '');
+    setUrl(video.url || '');
+  }, [video.id, video.title, video.url]);
+  const dirty = title !== (video.title || '') || url !== (video.url || '');
+  useEffect(() => {
+    onDirtyChange(video.id, dirty);
+    return () => onDirtyChange(video.id, false);
+  }, [dirty, onDirtyChange, video.id]);
+
+  return (
+    <Card className="overflow-hidden">
+      <CardContent className="space-y-4 p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex gap-1">
+            <Button variant="ghost" size="icon" aria-label="Videoyu yukarı taşı" disabled={index === 0} onClick={() => onMove(index, -1)}><ArrowUp className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" aria-label="Videoyu aşağı taşı" disabled={index === total - 1} onClick={() => onMove(index, 1)}><ArrowDown className="h-4 w-4" /></Button>
+          </div>
+          <Input value={title} onChange={event => setTitle(event.target.value)} aria-label="YouTube widget video başlığı" placeholder="Başlık" className="min-w-[180px] flex-1 font-semibold" />
+          <Button variant={dirty ? 'default' : 'outline'} disabled={!dirty} onClick={() => onSave(video.id, { title, url })}><Save className="mr-2 h-4 w-4" /> Kaydet</Button>
+          <Button variant="destructive" size="icon" aria-label="YouTube widget videosunu sil" onClick={() => onDelete(video)}><Trash2 className="h-4 w-4" /></Button>
+        </div>
+
+        <Input value={url} onChange={event => setUrl(event.target.value)} aria-label="YouTube widget video adresi" placeholder="https://www.youtube.com/watch?v=..." className="h-9 text-sm" />
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="flex items-center gap-2">
+            <Switch aria-label="YouTube widget videosunu panoda göster" checked={video.is_active !== false} onCheckedChange={value => onOptionChange(video.id, { is_active: value })} />
+            <span className="text-xs font-medium text-slate-600">Aktif</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Switch aria-label="YouTube widget videosunu otomatik oynat" checked={video.autoplay !== false} onCheckedChange={value => onOptionChange(video.id, { autoplay: value })} />
+            <span className="text-xs font-medium text-slate-600">Otomatik Oynat</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Switch aria-label="YouTube widget videosunu sessiz oynat" checked={video.muted !== false} onCheckedChange={value => onOptionChange(video.id, { muted: value })} />
+            <span className="text-xs font-medium text-slate-600">Sessiz</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Switch aria-label="YouTube widget videosunu tekrarla" checked={video.loop !== false} onCheckedChange={value => onOptionChange(video.id, { loop: value })} />
+            <span className="text-xs font-medium text-slate-600">Tekrar</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Switch aria-label="YouTube widget video kontrollerini göster" checked={video.controls !== false} onCheckedChange={value => onOptionChange(video.id, { controls: value })} />
+            <span className="text-xs font-medium text-slate-600">Kontroller</span>
+          </div>
+        </div>
+        {video.muted === false ? <p className="text-xs font-medium text-amber-700">Bu video sesli oynatılır. Slayt alanındaki başka bir video da sesliyse iki ses aynı anda duyulabilir.</p> : null}
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function YouTubeSettings() {
   const queryClient = useQueryClient();
+  const [dirtyVideoIds, setDirtyVideoIds] = useState([]);
   const [newUrl, setNewUrl] = useState('');
   const [newTitle, setNewTitle] = useState('');
+  const handleVideoDirtyChange = useCallback((id, dirty) => {
+    setDirtyVideoIds(previous => {
+      const next = new Set(previous);
+      if (dirty) next.add(id); else next.delete(id);
+      return [...next];
+    });
+  }, []);
+  useUnsavedChanges(dirtyVideoIds.length > 0);
 
   const { data: videos = [] } = useQuery({
     queryKey: ['youtube'],
@@ -32,7 +98,7 @@ export default function YouTubeSettings() {
       queryClient.invalidateQueries({ queryKey: ['youtube'] });
       setNewUrl('');
       setNewTitle('');
-      toast.success('Video eklendi');
+      toast.success('YouTube widget videosu eklendi');
     },
     onError: onMutationError,
   });
@@ -43,26 +109,51 @@ export default function YouTubeSettings() {
     onError: onMutationError,
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: (id) => panoApi.entities.YouTube.delete(id),
+  const restoreMutation = useMutation({
+    mutationFn: async (video) => {
+      const current = await panoApi.entities.YouTube.list('order');
+      await panoApi.entities.YouTube.replaceAll([...current, video].sort((a, b) => (a.order || 0) - (b.order || 0)));
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['youtube'] });
-      toast.success('Video silindi');
+      toast.success('Video geri getirildi');
     },
     onError: onMutationError,
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: (video) => panoApi.entities.YouTube.delete(video.id),
+    onSuccess: (_, video) => {
+      queryClient.invalidateQueries({ queryKey: ['youtube'] });
+      toast.success('Video silindi', { action: { label: 'Geri Al', onClick: () => restoreMutation.mutate(video) } });
+    },
+    onError: onMutationError,
+  });
+
+  const reorderMutation = useMutation({
+    mutationFn: async ({ index, direction }) => {
+      const target = index + direction;
+      if (target < 0 || target >= videos.length) return;
+      const reordered = [...videos];
+      [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+      await panoApi.entities.YouTube.replaceAll(reordered.map((video, order) => ({ ...video, order })));
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['youtube'] }),
+    onError: onMutationError,
+  });
+
   const handleAdd = () => {
-    if (!newUrl.trim()) {
+    const url = newUrl.trim();
+    if (!url) {
       toast.error('YouTube URL giriniz');
       return;
     }
-    if (!getYouTubeVideoId(newUrl)) {
+    if (!getYouTubeVideoId(url)) {
       toast.error('Geçersiz YouTube URL');
       return;
     }
     createMutation.mutate({
-      url: newUrl,
+      url,
       title: newTitle.trim() || `Video ${videos.length + 1}`,
       order: videos.length,
       is_active: true,
@@ -73,145 +164,51 @@ export default function YouTubeSettings() {
     });
   };
 
-  const moveUp = (index) => {
-    if (index <= 0) return;
-    const prev = videos[index - 1];
-    const curr = videos[index];
-    updateMutation.mutate({ id: curr.id, data: { order: prev.order } });
-    updateMutation.mutate({ id: prev.id, data: { order: curr.order } });
-  };
-
-  const moveDown = (index) => {
-    if (index >= videos.length - 1) return;
-    const next = videos[index + 1];
-    const curr = videos[index];
-    updateMutation.mutate({ id: curr.id, data: { order: next.order } });
-    updateMutation.mutate({ id: next.id, data: { order: curr.order } });
+  const handleSave = (id, draft) => {
+    const url = draft.url.trim();
+    if (!getYouTubeVideoId(url)) {
+      toast.error('Geçerli bir YouTube URL girin');
+      return;
+    }
+    updateMutation.mutate({ id, data: { title: draft.title.trim() || 'YouTube Videosu', url } }, {
+      onSuccess: () => toast.success('Video bilgileri kaydedildi'),
+    });
   };
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-heading font-bold">YouTube Alanı</h2>
-        <p className="text-sm text-muted-foreground mt-1">Video, canlı yayın ve playlist yönetimi</p>
+        <h2 className="flex items-center gap-2 text-2xl font-heading font-bold"><MonitorPlay className="h-6 w-6 text-red-600" /> Bağımsız YouTube Widgetı</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Bu listedeki videolar panodaki bağımsız YouTube widgetında oynatılır. Slayt alanındaki YouTube videoları bundan ayrıdır.</p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Yeni Video Ekle</CardTitle>
-          <CardDescription>YouTube video, canlı yayın veya playlist linki giriniz</CardDescription>
+          <CardTitle>Widgeta Video Ekle</CardTitle>
+          <CardDescription>Video, canlı yayın veya playlist bağlantısı ekleyin. Birden fazla kayıt widget içinde sırayla oynatılabilir.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          <Input
-            placeholder="Başlık (isteğe bağlı)"
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-          />
-          <Input
-            placeholder="https://www.youtube.com/watch?v=..."
-            value={newUrl}
-            onChange={(e) => setNewUrl(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && handleAdd()}
-          />
-          <Button onClick={handleAdd} className="w-full">
-            <Plus className="w-4 h-4 mr-2" /> Video Ekle
-          </Button>
+          <Input aria-label="Yeni YouTube widget video başlığı" placeholder="Başlık (isteğe bağlı)" value={newTitle} onChange={event => setNewTitle(event.target.value)} />
+          <Input aria-label="Yeni YouTube widget video adresi" placeholder="https://www.youtube.com/watch?v=..." value={newUrl} onChange={event => setNewUrl(event.target.value)} onKeyDown={event => event.key === 'Enter' && handleAdd()} />
+          <Button onClick={handleAdd} disabled={createMutation.isPending} className="w-full"><Plus className="mr-2 h-4 w-4" /> Video Ekle</Button>
         </CardContent>
       </Card>
 
       <div className="grid gap-3">
         {videos.map((video, index) => (
-          <Card key={video.id} className="overflow-hidden">
-            <CardContent className="p-4 space-y-3">
-              <div className="flex items-center gap-2">
-                <div className="flex flex-col gap-0.5">
-                  <button
-                    onClick={() => moveUp(index)}
-                    disabled={index === 0}
-                    className="p-0.5 hover:bg-slate-100 rounded disabled:opacity-30"
-                  >
-                    <ArrowUp className="w-3.5 h-3.5 text-slate-500" />
-                  </button>
-                  <button
-                    onClick={() => moveDown(index)}
-                    disabled={index === videos.length - 1}
-                    className="p-0.5 hover:bg-slate-100 rounded disabled:opacity-30"
-                  >
-                    <ArrowDown className="w-3.5 h-3.5 text-slate-500" />
-                  </button>
-                </div>
-                <Input
-                  value={video.title || ''}
-                  onChange={(e) => updateMutation.mutate({ id: video.id, data: { title: e.target.value } })}
-                  placeholder="Başlık"
-                  className="text-sm font-semibold flex-1"
-                />
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <Switch
-                    checked={video.is_active !== false}
-                    onCheckedChange={(val) => updateMutation.mutate({ id: video.id, data: { is_active: val } })}
-                  />
-                  <label className="text-xs font-medium text-slate-600">Aktif</label>
-                </div>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => {
-                    if (confirm('Bu videoyu silmek istediğinizden emin misiniz?')) {
-                      deleteMutation.mutate(video.id);
-                    }
-                  }}
-                  className="flex-shrink-0"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
-              </div>
-
-              <Input
-                value={video.url}
-                onChange={(e) => updateMutation.mutate({ id: video.id, data: { url: e.target.value } })}
-                placeholder="URL"
-                className="text-sm h-9"
-              />
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="flex items-center gap-2">
-                  <Switch
-                    checked={video.autoplay !== false}
-                    onCheckedChange={(val) => updateMutation.mutate({ id: video.id, data: { autoplay: val } })}
-                  />
-                  <label className="text-xs font-medium text-slate-600">Otomatik Oynat</label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Switch
-                    checked={video.muted !== false}
-                    onCheckedChange={(val) => updateMutation.mutate({ id: video.id, data: { muted: val } })}
-                  />
-                  <label className="text-xs font-medium text-slate-600">Sessiz</label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Switch
-                    checked={video.loop !== false}
-                    onCheckedChange={(val) => updateMutation.mutate({ id: video.id, data: { loop: val } })}
-                  />
-                  <label className="text-xs font-medium text-slate-600">Tekrar</label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Switch
-                    checked={video.controls !== false}
-                    onCheckedChange={(val) => updateMutation.mutate({ id: video.id, data: { controls: val } })}
-                  />
-                  <label className="text-xs font-medium text-slate-600">Kontroller</label>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <YouTubeVideoCard
+            key={video.id}
+            video={video}
+            index={index}
+            total={videos.length}
+            onSave={handleSave}
+            onOptionChange={(id, data) => updateMutation.mutate({ id, data })}
+            onMove={(currentIndex, direction) => reorderMutation.mutate({ index: currentIndex, direction })}
+            onDelete={videoToDelete => deleteMutation.mutate(videoToDelete)}
+            onDirtyChange={handleVideoDirtyChange}
+          />
         ))}
-        {videos.length === 0 && (
-          <div className="text-center py-8 text-muted-foreground">
-            <p className="text-sm">Henüz video eklenmedi</p>
-          </div>
-        )}
+        {videos.length === 0 ? <div className="py-8 text-center text-muted-foreground"><p className="text-sm">Henüz bağımsız YouTube widget videosu eklenmedi</p></div> : null}
       </div>
     </div>
   );

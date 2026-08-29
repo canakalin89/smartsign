@@ -1,72 +1,93 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { Settings, Users, Megaphone, Image, Cake, Clock, Monitor, GraduationCap, Puzzle, Play, DatabaseBackup } from 'lucide-react';
+import { Settings, Users, Megaphone, Image, Cake, Clock, Monitor, GraduationCap, Puzzle, Play, DatabaseBackup, Menu, X } from 'lucide-react';
 
-const navItems = [
-  { path: '/settings', label: 'Genel Ayarlar', icon: Settings, exact: true },
-  { path: '/settings/duty', label: 'Nöbet Programı', icon: Users },
-  { path: '/settings/announcements', label: 'Duyurular', icon: Megaphone },
-  { path: '/settings/slides', label: 'Slayt Alanı', icon: Image },
-  { path: '/settings/youtube', label: 'YouTube', icon: Play },
-  { path: '/settings/custom-modules', label: 'Özel Modüller', icon: Puzzle },
-  { path: '/settings/birthdays', label: 'Doğum Günleri', icon: Cake },
-  { path: '/settings/lesson-times', label: 'Ders Saatleri', icon: Clock },
-  { path: '/settings/backup', label: 'Yedekleme', icon: DatabaseBackup },
+const NAV_GROUPS = [
+  {
+    label: 'Pano Görünümü',
+    items: [{ path: '/settings', label: 'Genel ve Görünüm', icon: Settings, exact: true }],
+  },
+  {
+    label: 'İçerik Yönetimi',
+    items: [
+      { path: '/settings/announcements', label: 'Duyurular', icon: Megaphone },
+      { path: '/settings/slides', label: 'Slayt Alanı', icon: Image },
+      { path: '/settings/youtube', label: 'YouTube Widgetı', icon: Play },
+      { path: '/settings/custom-modules', label: 'Özel Modüller', icon: Puzzle },
+    ],
+  },
+  {
+    label: 'Okul Bilgileri',
+    items: [
+      { path: '/settings/duty', label: 'Nöbet Programı', icon: Users },
+      { path: '/settings/birthdays', label: 'Doğum Günleri', icon: Cake },
+      { path: '/settings/lesson-times', label: 'Ders Saatleri', icon: Clock },
+    ],
+  },
+  {
+    label: 'Sistem',
+    items: [{ path: '/settings/backup', label: 'Yedekleme', icon: DatabaseBackup }],
+  },
 ];
 
-export default function SettingsLayout() {
-  const location = useLocation();
-
+function SettingsNavigation({ pathname, onNavigate }) {
   return (
-    <div className="min-h-screen bg-background">
-      {/* Top Nav */}
-      <div className="border-b bg-card sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <GraduationCap className="w-7 h-7 text-primary" />
-            <h1 className="text-xl font-heading font-bold text-foreground">Dijital Pano Yönetimi</h1>
-          </div>
-          <Link
-            to="/display"
-            className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
-          >
-            <Monitor className="w-4 h-4" />
-            Panoyu Görüntüle
-          </Link>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 py-6 flex gap-6">
-        {/* Sidebar */}
-        <nav className="w-56 flex-shrink-0">
-          <div className="space-y-1 sticky top-20">
-            {navItems.map(item => {
+    <div className="space-y-4">
+      {NAV_GROUPS.map(group => (
+        <section key={group.label}>
+          <p className="mb-1 px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{group.label}</p>
+          <div className="space-y-1">
+            {group.items.map(item => {
               const Icon = item.icon;
-              const isActive = item.exact 
-                ? location.pathname === item.path 
-                : location.pathname.startsWith(item.path);
+              const active = item.exact ? pathname === item.path : pathname.startsWith(item.path);
               return (
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                    isActive
-                      ? 'bg-primary text-primary-foreground shadow-md'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                  }`}
+                  onClick={onNavigate}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all ${active ? 'bg-primary text-primary-foreground shadow-md' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
                 >
-                  <Icon className="w-4 h-4" />
-                  {item.label}
+                  <Icon className="h-4 w-4" /> {item.label}
                 </Link>
               );
             })}
           </div>
-        </nav>
+        </section>
+      ))}
+    </div>
+  );
+}
 
-        {/* Content */}
-        <div className="flex-1 min-w-0">
-          <Outlet />
+export default function SettingsLayout() {
+  const location = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-50 border-b bg-card">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <GraduationCap className="h-7 w-7 flex-shrink-0 text-primary" />
+            <h1 className="truncate text-lg font-heading font-bold text-foreground sm:text-xl">PikselPano Yönetimi</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link to="/display" className="flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 sm:px-4">
+              <Monitor className="h-4 w-4" /><span className="hidden sm:inline">Panoyu Görüntüle</span><span className="sm:hidden">Pano</span>
+            </Link>
+            <button type="button" className="rounded-lg border p-2 text-foreground md:hidden" aria-label={mobileOpen ? 'Ayar menüsünü kapat' : 'Ayar menüsünü aç'} aria-expanded={mobileOpen} onClick={() => setMobileOpen(!mobileOpen)}>
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
+        {mobileOpen ? <nav className="max-h-[70vh] overflow-y-auto border-t px-4 py-4 md:hidden" aria-label="Ayar bölümleri"><SettingsNavigation pathname={location.pathname} onNavigate={() => setMobileOpen(false)} /></nav> : null}
+      </header>
+
+      <div className="mx-auto flex max-w-7xl gap-6 px-4 py-6">
+        <nav className="hidden w-60 flex-shrink-0 md:block" aria-label="Ayar bölümleri">
+          <div className="sticky top-20"><SettingsNavigation pathname={location.pathname} /></div>
+        </nav>
+        <main className="min-w-0 flex-1"><Outlet /></main>
       </div>
     </div>
   );

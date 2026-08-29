@@ -46,11 +46,25 @@ export default function AnnouncementSettings() {
     onError: onMutationError,
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: (id) => panoApi.entities.Announcement.delete(id),
+  const restoreMutation = useMutation({
+    mutationFn: (announcement) => {
+      const { id, created_date, updated_date, created_by, updated_by, ...data } = announcement;
+      return panoApi.entities.Announcement.create(data);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['announcements'] });
-      toast.success('Duyuru silindi');
+      toast.success('Duyuru geri getirildi');
+    },
+    onError: onMutationError,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (announcement) => panoApi.entities.Announcement.delete(announcement.id),
+    onSuccess: (_, announcement) => {
+      queryClient.invalidateQueries({ queryKey: ['announcements'] });
+      toast.success('Duyuru silindi', {
+        action: { label: 'Geri Al', onClick: () => restoreMutation.mutate(announcement) },
+      });
     },
     onError: onMutationError,
   });
@@ -61,11 +75,12 @@ export default function AnnouncementSettings() {
   };
 
   const handleSave = () => {
-    if (!form.content) {
+    const content = form.content.trim();
+    if (!content) {
       toast.error('İçerik zorunludur');
       return;
     }
-    const data = { content: form.content, is_active: form.is_active, title: 'Duyuru' };
+    const data = { content, is_active: form.is_active, title: 'Duyuru' };
     if (editing) {
       updateMutation.mutate({ id: editing, data });
     } else {
@@ -92,6 +107,7 @@ export default function AnnouncementSettings() {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Textarea
+              aria-label="Duyuru metni"
               value={form.content}
               onChange={e => {
                 if (e.target.value.length > 140) {
@@ -111,6 +127,7 @@ export default function AnnouncementSettings() {
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
               <Switch
+                aria-label="Duyuruyu panoda göster"
                 checked={form.is_active}
                 onCheckedChange={val => setForm(prev => ({ ...prev, is_active: val }))}
               />
@@ -139,13 +156,14 @@ export default function AnnouncementSettings() {
                 </div>
               </div>
               <div className="flex gap-1 flex-shrink-0">
-                <Button variant="ghost" size="icon" onClick={() => startEdit(ann)}><Pencil className="w-4 h-4" /></Button>
-                <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(ann.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                <Button variant="ghost" size="icon" aria-label="Duyuruyu düzenle" onClick={() => startEdit(ann)}><Pencil className="w-4 h-4" /></Button>
+                <Button variant="ghost" size="icon" aria-label="Duyuruyu sil" onClick={() => deleteMutation.mutate(ann)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
               </div>
             </CardContent>
           </Card>
         ))}
       </div>
+      {!isLoading && announcements.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">Henüz duyuru eklenmedi</p> : null}
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { panoApi } from '@/api/localClient';
-import { chunkedBulkCreate } from '@/api/entities';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -56,11 +55,25 @@ export default function DutySettings() {
     onError: onMutationError,
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: (id) => panoApi.entities.DutyStaff.delete(id),
+  const restoreMutation = useMutation({
+    mutationFn: (staff) => {
+      const { id, created_date, updated_date, created_by, updated_by, ...data } = staff;
+      return panoApi.entities.DutyStaff.create(data);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dutyStaff'] });
-      toast.success('Nöbet silindi');
+      toast.success('Nöbet kaydı geri getirildi');
+    },
+    onError: onMutationError,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (staff) => panoApi.entities.DutyStaff.delete(staff.id),
+    onSuccess: (_, staff) => {
+      queryClient.invalidateQueries({ queryKey: ['dutyStaff'] });
+      toast.success('Nöbet silindi', {
+        action: { label: 'Geri Al', onClick: () => restoreMutation.mutate(staff) },
+      });
     },
     onError: onMutationError,
   });
@@ -122,17 +135,17 @@ export default function DutySettings() {
           toast.info('Yükleme iptal edildi');
           return;
         }
-        await panoApi.entities.DutyStaff.bulkDelete(replaced.map(d => d.id));
       }
 
-      const { created, failedChunks } = await chunkedBulkCreate(panoApi.entities.DutyStaff, records);
+      const preserved = (dutyStaff || []).filter(d => !importedDates.has(d.date));
+      await panoApi.entities.DutyStaff.replaceAll([...preserved, ...records]);
       queryClient.invalidateQueries({ queryKey: ['dutyStaff'] });
+      const created = records.length;
       let msg = replaced.length > 0
         ? `${created} nöbet yüklendi (${replaced.length} eski kayıt değiştirildi)`
         : `${created} nöbet yüklendi`;
       if (skipped > 0) msg += `, ${skipped} satır atlandı (tarih formatı: gg.aa.yyyy)`;
-      if (failedChunks > 0) msg += `, ${failedChunks} grup sunucu hatası`;
-      if (failedChunks > 0) toast.error(msg); else toast.success(msg);
+      toast.success(msg);
     } catch (error) {
       toast.error('Excel dosyası yüklenemedi');
       reportError('[duty-settings] Excel dosyası yüklenemedi', error);
@@ -177,10 +190,11 @@ export default function DutySettings() {
           </p>
         </CardHeader>
         <CardContent>
-          <div className="flex gap-3 items-end">
+          <div className="flex flex-wrap items-end gap-3">
             <div className="flex-1 space-y-1">
               <label className="text-xs font-medium text-muted-foreground">Nöbet Alanı</label>
               <Input
+                aria-label="Nöbet alanı"
                 value={newEntry.area}
                 onChange={e => setNewEntry(prev => ({ ...prev, area: e.target.value }))}
                 placeholder="Örn: Bahçe, 1. Kat"
@@ -189,6 +203,7 @@ export default function DutySettings() {
             <div className="flex-1 space-y-1">
               <label className="text-xs font-medium text-muted-foreground">Öğretmen Adı</label>
               <Input
+                aria-label="Nöbetçi öğretmen adı"
                 value={newEntry.teacher_name}
                 onChange={e => setNewEntry(prev => ({ ...prev, teacher_name: e.target.value }))}
                 placeholder="Ad Soyad"
@@ -197,6 +212,7 @@ export default function DutySettings() {
             <div className="w-44 space-y-1">
               <label className="text-xs font-medium text-muted-foreground">Tarih</label>
               <Input
+                aria-label="Nöbet tarihi"
                 type="date"
                 value={newEntry.date}
                 onChange={e => setNewEntry(prev => ({ ...prev, date: e.target.value }))}
@@ -211,17 +227,20 @@ export default function DutySettings() {
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle>Nöbet Listesi</CardTitle>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <Input
                 type="date"
                 value={filterDate}
-                onChange={e => setFilterDate(e.target.value)}
+                aria-label="Nöbet listesini tarihe göre filtrele"
+                onChange={e => { setFilterDate(e.target.value); setSelected([]); }}
                 className="w-40"
               />
               {selected.length > 0 && (
-                <Button variant="destructive" size="sm" onClick={() => bulkDeleteMutation.mutate(selected)} disabled={bulkDeleteMutation.isPending}>
+                <Button variant="destructive" size="sm" onClick={() => {
+                  if (confirm(`Seçili ${selected.length} nöbet kaydı silinsin mi?`)) bulkDeleteMutation.mutate(selected);
+                }} disabled={bulkDeleteMutation.isPending}>
                   <Trash2 className="w-4 h-4 mr-2" />
                   {selected.length} Sil
                 </Button>
@@ -235,12 +254,13 @@ export default function DutySettings() {
           ) : filtered.length === 0 ? (
             <p className="text-center text-muted-foreground py-8">Henüz nöbet kaydı yok</p>
           ) : (
-            <Table>
+            <div className="overflow-x-auto"><Table>
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">
                     <input
                       type="checkbox"
+                      aria-label="Görünen nöbetlerin tümünü seç"
                       checked={selected.length === filtered.length && filtered.length > 0}
                       onChange={toggleAll}
                       className="cursor-pointer"
@@ -258,6 +278,7 @@ export default function DutySettings() {
                     <TableCell>
                       <input
                         type="checkbox"
+                        aria-label={`${staff.teacher_name} nöbet kaydını seç`}
                         checked={selected.includes(staff.id)}
                         onChange={() => toggleSelect(staff.id)}
                         className="cursor-pointer"
@@ -269,14 +290,14 @@ export default function DutySettings() {
                     <TableCell>{staff.area}</TableCell>
                     <TableCell>{staff.teacher_name}</TableCell>
                     <TableCell>
-                      <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(staff.id)}>
+                      <Button variant="ghost" size="icon" aria-label={`${staff.teacher_name} nöbet kaydını sil`} onClick={() => deleteMutation.mutate(staff)}>
                         <Trash2 className="w-4 h-4 text-destructive" />
                       </Button>
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+            </Table></div>
           )}
         </CardContent>
       </Card>

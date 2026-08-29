@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { panoApi } from '@/api/localClient';
-import { chunkedBulkCreate } from '@/api/entities';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -11,6 +10,7 @@ import { Plus, Trash2, Upload, FileUp, Pencil, Check, X, CalendarArrowUp, Downlo
 import { toast } from 'sonner';
 import { readFirstSheetRows, readSheetMatrix, normalizeRow, pickColumn, pickRawColumn, parseExcelDate, hasAnyColumn, parseLabelValueBlocks } from '@/lib/excelImport';
 import { reportError } from '@/lib/logger';
+import { MAX_BIRTHDAY_PHOTO_BYTES, validateImageFile } from '@/lib/settingsValidation';
 
 const roleLabels = { student: 'Öğrenci', teacher: 'Öğretmen', staff: 'Personel' };
 
@@ -70,7 +70,7 @@ export default function BirthdaySettings() {
     onError: onMutationError,
   });
 
-  const { data: birthdays, isLoading } = useQuery({
+  const { data: birthdays } = useQuery({
     queryKey: ['birthdays'],
     queryFn: async () => {
       let all = [];
@@ -136,16 +136,19 @@ export default function BirthdaySettings() {
         if (page.length < pageSize) break;
         skip += pageSize;
       }
-      for (const b of all) {
-        if (!b.birth_date) continue;
+      let shiftedCount = 0;
+      const shifted = all.map(b => {
+        if (!b.birth_date) return b;
         const [y, m, d] = b.birth_date.split('-').map(Number);
-        if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) continue;
+        if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return b;
         // Yerel saatte gün kaydır; getFullYear/getMonth/getDate yerel — toISOString kullanma (UTC kayması)
         const next = new Date(y, m - 1, d + direction);
         const newDate = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
-        await panoApi.entities.SchoolBirthday.update(b.id, { birth_date: newDate });
-      }
-      return all.length;
+        shiftedCount += 1;
+        return { ...b, birth_date: newDate };
+      });
+      await panoApi.entities.SchoolBirthday.replaceAll(shifted);
+      return shiftedCount;
     },
     onSuccess: (count, direction) => {
       queryClient.invalidateQueries({ queryKey: ['birthdays'] });
@@ -155,11 +158,25 @@ export default function BirthdaySettings() {
     onError: onMutationError,
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: (id) => panoApi.entities.SchoolBirthday.delete(id),
+  const restoreMutation = useMutation({
+    mutationFn: (birthday) => {
+      const { id, created_date, updated_date, created_by, updated_by, ...data } = birthday;
+      return panoApi.entities.SchoolBirthday.create(data);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['birthdays'] });
-      toast.success('Silindi');
+      toast.success('Doğum günü kaydı geri getirildi');
+    },
+    onError: onMutationError,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (birthday) => panoApi.entities.SchoolBirthday.delete(birthday.id),
+    onSuccess: (_, birthday) => {
+      queryClient.invalidateQueries({ queryKey: ['birthdays'] });
+      toast.success('Doğum günü silindi', {
+        action: { label: 'Geri Al', onClick: () => restoreMutation.mutate(birthday) },
+      });
     },
     onError: onMutationError,
   });
@@ -167,6 +184,12 @@ export default function BirthdaySettings() {
   const handlePhotoUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
+    const validationError = validateImageFile(file, { maxBytes: MAX_BIRTHDAY_PHOTO_BYTES });
+    if (validationError) {
+      toast.error(validationError);
+      e.target.value = '';
+      return;
+    }
     try {
       const { file_url } = await panoApi.integrations.Core.UploadFile({ file });
       setForm(prev => ({ ...prev, photo_url: file_url }));
@@ -179,11 +202,21 @@ export default function BirthdaySettings() {
   };
 
   const handleAdd = () => {
-    if (!form.name || !form.birth_date) {
+    const name = form.name.trim();
+    if (!name || !form.birth_date) {
       toast.error('Ad ve doğum tarihi zorunludur');
       return;
     }
-    createMutation.mutate(form);
+    createMutation.mutate({ ...form, name });
+  };
+
+  const handleUpdate = (id) => {
+    const name = String(editForm.name || '').trim();
+    if (!name || !editForm.birth_date) {
+      toast.error('Ad ve doğum tarihi zorunludur');
+      return;
+    }
+    updateMutation.mutate({ id, data: { ...editForm, name } });
   };
 
   const handleExcelUpload = async (e) => {
@@ -249,17 +282,17 @@ export default function BirthdaySettings() {
           toast.info('Yükleme iptal edildi');
           return;
         }
-        await panoApi.entities.SchoolBirthday.bulkDelete(existingStudents.map(b => b.id));
       }
 
-      const { created, failedChunks } = await chunkedBulkCreate(panoApi.entities.SchoolBirthday, records);
+      const preserved = (birthdays || []).filter(b => b.role && b.role !== 'student');
+      await panoApi.entities.SchoolBirthday.replaceAll([...preserved, ...records]);
       queryClient.invalidateQueries({ queryKey: ['birthdays'] });
+      const created = records.length;
       let msg = existingStudents.length > 0
         ? `${created} doğum günü yüklendi (${existingStudents.length} eski kayıt değiştirildi)`
         : `${created} doğum günü yüklendi`;
       if (skipped > 0) msg += `, ${skipped} satır atlandı (tarih formatı: gg.aa.yyyy)`;
-      if (failedChunks > 0) msg += `, ${failedChunks} grup sunucu hatası`;
-      if (failedChunks > 0) toast.error(msg); else toast.success(msg);
+      toast.success(msg);
     } catch (error) {
       toast.error('Excel dosyası yüklenemedi');
       reportError('[birthday-settings] Excel dosyası yüklenemedi', error);
@@ -308,16 +341,16 @@ export default function BirthdaySettings() {
           <div className="flex gap-3 items-end flex-wrap">
             <div className="flex-1 min-w-[160px] space-y-1">
               <label className="text-xs font-medium text-muted-foreground">Ad Soyad</label>
-              <Input value={form.name} onChange={e => setForm(prev => ({ ...prev, name: e.target.value }))} placeholder="Ad Soyad" />
+              <Input aria-label="Doğum günü adı soyadı" value={form.name} onChange={e => setForm(prev => ({ ...prev, name: e.target.value }))} placeholder="Ad Soyad" />
             </div>
             <div className="w-40 space-y-1">
               <label className="text-xs font-medium text-muted-foreground">Doğum Tarihi</label>
-              <Input type="date" value={form.birth_date} onChange={e => setForm(prev => ({ ...prev, birth_date: e.target.value }))} />
+              <Input aria-label="Doğum tarihi" type="date" value={form.birth_date} onChange={e => setForm(prev => ({ ...prev, birth_date: e.target.value }))} />
             </div>
             <div className="w-32 space-y-1">
               <label className="text-xs font-medium text-muted-foreground">Tür</label>
               <Select value={form.role} onValueChange={val => setForm(prev => ({ ...prev, role: val }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Doğum günü kayıt türü"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="student">Öğrenci</SelectItem>
                   <SelectItem value="teacher">Öğretmen</SelectItem>
@@ -325,11 +358,11 @@ export default function BirthdaySettings() {
                 </SelectContent>
               </Select>
             </div>
-            <label className="cursor-pointer">
+            <label className="cursor-pointer" htmlFor="birthday-photo">
               <div className="flex items-center gap-1 px-3 py-2 border rounded-lg hover:bg-muted transition-colors text-sm h-9">
                 <Upload className="w-3.5 h-3.5" /> Foto
               </div>
-              <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+              <input id="birthday-photo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={handlePhotoUpload} className="hidden" />
             </label>
             <Button onClick={handleAdd} disabled={createMutation.isPending}>
               <Plus className="w-4 h-4 mr-1" /> Ekle
@@ -349,9 +382,11 @@ export default function BirthdaySettings() {
                 </span>
               )}
             </CardTitle>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {selected.length > 0 && (
-                <Button variant="destructive" size="sm" onClick={() => bulkDeleteMutation.mutate(selected)} disabled={bulkDeleteMutation.isPending}>
+                <Button variant="destructive" size="sm" onClick={() => {
+                  if (confirm(`Seçili ${selected.length} doğum günü kaydı silinsin mi?`)) bulkDeleteMutation.mutate(selected);
+                }} disabled={bulkDeleteMutation.isPending}>
                   <Trash2 className="w-4 h-4 mr-2" />
                   {selected.length} Kaydı Sil
                 </Button>
@@ -402,7 +437,7 @@ export default function BirthdaySettings() {
           {birthdays.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 mb-4">
               <Select value={filterYear} onValueChange={changeFilterYear}>
-                <SelectTrigger className="w-44">
+                <SelectTrigger className="w-44" aria-label="Doğum yılı filtresi">
                   <SelectValue placeholder="Doğum yılı" />
                 </SelectTrigger>
                 <SelectContent>
@@ -416,6 +451,7 @@ export default function BirthdaySettings() {
                 placeholder="Ada göre ara"
                 value={filterName}
                 onChange={e => changeFilterName(e.target.value)}
+                aria-label="Doğum günlerinde ada göre ara"
                 className="w-56"
               />
               {(filterYear !== 'all' || filterName) && (
@@ -447,12 +483,13 @@ export default function BirthdaySettings() {
           ) : visibleBirthdays.length === 0 ? (
             <p className="text-center text-muted-foreground py-8">Filtreye uyan kayıt yok</p>
           ) : (
-            <Table>
+            <div className="overflow-x-auto"><Table>
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">
                     <input
                       type="checkbox"
+                      aria-label="Görünen doğum günlerinin tümünü seç"
                       checked={selected.length === visibleBirthdays.length && visibleBirthdays.length > 0}
                       onChange={toggleAll}
                       className="cursor-pointer"
@@ -470,6 +507,7 @@ export default function BirthdaySettings() {
                     <TableCell>
                       <input
                         type="checkbox"
+                        aria-label={`${b.name} doğum günü kaydını seç`}
                         checked={selected.includes(b.id)}
                         onChange={() => toggleSelect(b.id)}
                         className="cursor-pointer"
@@ -477,7 +515,8 @@ export default function BirthdaySettings() {
                     </TableCell>
                     <TableCell className="font-medium">
                       {editingId === b.id ? (
-                        <Input
+                          <Input
+                            aria-label={`${b.name} adı soyadı`}
                           value={editForm.name || ''}
                           onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))}
                           className="h-7 text-sm"
@@ -492,7 +531,8 @@ export default function BirthdaySettings() {
                     </TableCell>
                     <TableCell>
                       {editingId === b.id ? (
-                        <Input
+                          <Input
+                            aria-label={`${b.name} doğum tarihi`}
                           type="date"
                           value={editForm.birth_date || ''}
                           onChange={e => setEditForm(f => ({ ...f, birth_date: e.target.value }))}
@@ -507,19 +547,19 @@ export default function BirthdaySettings() {
                       <div className="flex gap-1">
                         {editingId === b.id ? (
                           <>
-                            <Button variant="ghost" size="icon" onClick={() => updateMutation.mutate({ id: b.id, data: editForm })}>
+                            <Button variant="ghost" size="icon" aria-label={`${b.name} değişikliklerini kaydet`} onClick={() => handleUpdate(b.id)}>
                               <Check className="w-4 h-4 text-green-600" />
                             </Button>
-                            <Button variant="ghost" size="icon" onClick={() => setEditingId(null)}>
+                            <Button variant="ghost" size="icon" aria-label={`${b.name} düzenlemesini iptal et`} onClick={() => setEditingId(null)}>
                               <X className="w-4 h-4 text-slate-400" />
                             </Button>
                           </>
                         ) : (
                           <>
-                            <Button variant="ghost" size="icon" onClick={() => { setEditingId(b.id); setEditForm({ name: b.name, birth_date: b.birth_date }); }}>
+                            <Button variant="ghost" size="icon" aria-label={`${b.name} kaydını düzenle`} onClick={() => { setEditingId(b.id); setEditForm({ name: b.name, birth_date: b.birth_date }); }}>
                               <Pencil className="w-4 h-4 text-slate-500" />
                             </Button>
-                            <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(b.id)}>
+                            <Button variant="ghost" size="icon" aria-label={`${b.name} kaydını sil`} onClick={() => deleteMutation.mutate(b)}>
                               <Trash2 className="w-4 h-4 text-destructive" />
                             </Button>
                           </>
@@ -529,7 +569,7 @@ export default function BirthdaySettings() {
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+            </Table></div>
           )}
         </CardContent>
       </Card>

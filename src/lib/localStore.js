@@ -1,4 +1,4 @@
-import { reportError, reportWarning } from '@/lib/logger';
+import { reportError, reportWarning } from './logger.js';
 
 const DB_NAME = 'pano_db';
 const DB_VERSION = 1;
@@ -64,6 +64,13 @@ function writeLocal(entityName, records) {
     return true;
   } catch (err) {
     // Büyük slayt/görsel verileri localStorage kotasını aşabilir; IndexedDB yedek olarak devam eder.
+    // Eski bir localStorage kopyasını bırakmak sonraki açılışta güncel IndexedDB
+    // verisinin önüne geçer. Kaldırarak yeniden açılışta IndexedDB'ye düşmesini sağla.
+    try {
+      localStorage.removeItem(getStorageKey(entityName));
+    } catch {
+      // Depolama tamamen kullanılamıyorsa bellek + IndexedDB akışı devam eder.
+    }
     reportWarning('[localStore] localStorage yazımı atlandı', { entityName, error: err });
     return false;
   }
@@ -226,6 +233,31 @@ export function createLocalEntity(entityName) {
       }));
       await save(entityName, [...existing, ...newRecords]);
       return { created: newRecords.length };
+    },
+
+    // Yedek geri yükleme gibi tam veri değişimlerinde önce silip sonra eklemek
+    // veri kaybı riski oluşturur. Tüm kayıtları tek yazımda değiştir ve yedekteki
+    // kimlikleri koru; özel modül widget anahtarları bu kimliklere bağlıdır.
+    replaceAll: async (recordsToReplace) => {
+      if (!Array.isArray(recordsToReplace)) {
+        throw new TypeError('Records must be an array');
+      }
+      const now = new Date().toISOString();
+      const seenIds = new Set();
+      const normalizedRecords = recordsToReplace.map(record => {
+        const source = record && typeof record === 'object' ? record : {};
+        let id = typeof source.id === 'string' && source.id.trim() ? source.id : generateId();
+        while (seenIds.has(id)) id = generateId();
+        seenIds.add(id);
+        return {
+          ...source,
+          id,
+          created_date: source.created_date || now,
+          updated_date: source.updated_date || now,
+        };
+      });
+      await save(entityName, normalizedRecords);
+      return { replaced: normalizedRecords.length };
     },
   };
 }
