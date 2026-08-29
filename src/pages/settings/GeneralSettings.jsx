@@ -254,7 +254,7 @@ export default function GeneralSettings() {
       <Card>
         <CardHeader>
           <CardTitle>Geri Sayımlar</CardTitle>
-          <CardDescription>Sınav, tören, toplantı veya etkinlik için birden fazla geri sayım ekleyebilirsiniz</CardDescription>
+          <CardDescription>Sınav, tören, toplantı veya etkinlik için birden fazla geri sayım ekleyebilirsiniz. Bitiş mesajı etkinlik gününün sonuna kadar gösterilir; ertesi gün listeden otomatik çıkar.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {(form.exams || []).map((exam, i) => (

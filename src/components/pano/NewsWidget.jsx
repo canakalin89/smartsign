@@ -1,204 +1,66 @@
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { Newspaper } from 'lucide-react';
-import { useContainerScale } from '@/hooks/useContainerScale.jsx';
+import WidgetFrame from './WidgetFrame';
+import WidgetText from './WidgetText';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
+import { useWidgetPlayback } from '@/hooks/useWidgetPlayback';
 import { fetchTrtEducationNews } from '@/lib/trtNewsFeed';
 
-function clampNumber(value, min, max) {
-  return Math.min(max, Math.max(min, value));
+function NewsBackdrop({ src }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return null;
+  return <div className="absolute inset-0 pointer-events-none">
+    <img src={src} alt="" className="w-full h-full object-cover" onError={() => setFailed(true)} />
+    <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(15,23,42,.60), rgba(15,23,42,.94))' }} />
+  </div>;
 }
 
-export default function NewsWidget({ layoutMode }) {
-  const { ref, width, height } = useContainerScale();
-  const isPageVisible = usePageVisibility();
-  const [items, setItems] = useState([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [error, setError] = useState('');
-  const [imageOk, setImageOk] = useState(true);
-
+function NewsContent({ item, frame, visible, readingKey, onReady }) {
+  const showSummary = !!item?.summary && frame.bodyHeight >= 230 && frame.bodyWidth >= 280;
   useEffect(() => {
-    if (!isPageVisible) return;
+    if (!showSummary) onReady?.(readingKey, 10000, 'summary');
+  }, [showSummary, readingKey, onReady]);
+  return <div className="w-full h-full min-h-0 min-w-0" style={{ display: 'grid', gap: showSummary ? 8 : 0,
+    gridTemplateRows: showSummary ? 'minmax(0, 2.3fr) minmax(0, 1fr)' : 'minmax(0, 1fr)' }}>
+    <WidgetText text={item?.title || 'Şu anda haber yok'} max={96} align="left" visible={visible}
+      readingKey={readingKey} onReady={onReady} baseDuration={10000} />
+    {showSummary && <WidgetText text={item.summary} max={32} min={14} align="left" color="#e2e8f0"
+      weight={550} readingKey={readingKey} onReady={onReady} channel="summary" visible={visible} baseDuration={10000} />}
+  </div>;
+}
+
+export function NewsCard({ item, position = 1, total = 1, readingKey = item?.title, visible = true, onReady, offline = false }) {
+  return <WidgetFrame kind="news" label={offline ? 'HABERLER · ÇEVRİMDIŞI' : 'HABERLER'} icon={Newspaper}
+    accent="#fca5a5" background="#0f172a" color="#ffffff" position={position} total={total}
+    backdrop={<NewsBackdrop key={item?.image || 'none'} src={item?.image} />}>
+    {frame => <NewsContent item={item} frame={frame} visible={visible} readingKey={readingKey} onReady={onReady} />}
+  </WidgetFrame>;
+}
+
+export default function NewsWidget() {
+  const visible = usePageVisibility();
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    if (!visible) return undefined;
     let cancelled = false;
     const load = async () => {
       try {
         const news = await fetchTrtEducationNews();
-        if (!cancelled) {
-          setItems(news);
-          setError('');
-        }
-      } catch (err) {
-        if (!cancelled) setError(err?.message || 'Haberler alınamadı');
+        if (!cancelled) { setItems(news); setError(false); }
+      } catch {
+        // Geçici bağlantı hatasında son başarılı haberler yayında kalır.
+        if (!cancelled) setError(true);
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     };
     load();
     const timer = setInterval(load, 10 * 60 * 1000);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, [isPageVisible]);
-
-  useEffect(() => {
-    if (!isPageVisible || items.length <= 1) return;
-    const timer = setInterval(() => {
-      setCurrentIndex(prev => (prev + 1) % items.length);
-    }, 10000);
-    return () => clearInterval(timer);
-  }, [items.length, isPageVisible]);
-
-  const current = items[currentIndex % Math.max(items.length, 1)];
-  const title = current?.title || '';
-  const summary = current?.summary || '';
-  const hasImage = !!(current?.image && imageOk);
-  const safeWidth = width || 280;
-  const safeHeight = height || 180;
-  const isCompactWide = layoutMode === 'compactWide' || safeHeight < 140;
-  const isSmall = safeWidth < 300 || safeHeight < 175;
-  const paddingX = clampNumber(Math.round(safeWidth / 18), 12, 24);
-  const paddingY = clampNumber(Math.round(safeHeight / 12), 10, 22);
-  const badgeFont = clampNumber(Math.round(safeWidth / 58), 7, 10);
-  const titleFont = clampNumber(
-    Math.round(Math.min(safeWidth / (isCompactWide ? 13 : 11), safeHeight / (isSmall ? 4.1 : 3.7))),
-    isSmall ? 16 : 20,
-    isCompactWide ? 28 : 38
-  );
-  const summaryFont = clampNumber(Math.round(Math.min(safeWidth / 32, safeHeight / 14)), 10, 14);
-  const showSummary = !!summary && !isCompactWide && safeHeight >= 210;
-  const showDots = !isCompactWide && safeHeight > 120 && items.length > 1;
-
-  useEffect(() => {
-    setImageOk(true);
-  }, [current?.id]);
-
-  if (!items.length && !error) {
-    return (
-      <div ref={ref} className="w-full h-full flex items-center justify-center bg-slate-900">
-        <p className="text-slate-400 uppercase tracking-widest" style={{ fontSize: 11 }}>
-          Haberler yükleniyor...
-        </p>
-      </div>
-    );
-  }
-
-  if (error && !items.length) {
-    return (
-      <div ref={ref} className="w-full h-full flex flex-col items-center justify-center bg-slate-900" style={{ padding: 16 }}>
-        <p className="text-slate-400 text-center" style={{ fontSize: 12 }}>{error}</p>
-      </div>
-    );
-  }
-
-  return (
-    <div ref={ref} className="w-full h-full relative overflow-hidden" style={{ background: '#0f172a' }}>
-      <AnimatePresence mode="wait">
-        {hasImage && (
-          <motion.div
-            key={`bg-${current?.id || currentIndex}`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, scale: 1.02 }}
-            exit={{ opacity: 0 }}
-            transition={{ opacity: { duration: 0.5 }, scale: { duration: 10, ease: 'linear' } }}
-            className="absolute inset-0"
-          >
-            <img
-              src={current.image}
-              alt=""
-              className="w-full h-full object-cover"
-              onError={() => setImageOk(false)}
-              loading="eager"
-            />
-            <div
-              className="absolute inset-0"
-              style={{
-                background: 'linear-gradient(180deg, rgba(15,23,42,0.5) 0%, rgba(15,23,42,0.72) 48%, rgba(15,23,42,0.94) 100%)',
-              }}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {!hasImage && (
-        <div className="absolute top-0 bottom-0 left-0" style={{ width: 4, background: '#dc2626' }} aria-hidden="true" />
-      )}
-
-      <div
-        className="absolute z-10 font-black uppercase rounded-full inline-flex items-center"
-        style={{
-          top: paddingY * 0.65,
-          left: paddingX,
-          background: '#dc2626',
-          color: '#ffffff',
-          fontSize: badgeFont,
-          letterSpacing: '0.16em',
-          padding: `${Math.max(3, Math.round(badgeFont * 0.35))}px ${Math.max(8, badgeFont)}px`,
-          gap: 4,
-        }}
-      >
-        <Newspaper style={{ width: badgeFont + 3, height: badgeFont + 3 }} aria-hidden="true" />
-        Haber
-      </div>
-
-      <div
-        className="absolute inset-0 flex flex-col justify-end z-10"
-        style={{
-          padding: `${paddingY}px ${paddingX}px`,
-          paddingBottom: showDots ? paddingY + 14 : paddingY,
-        }}
-      >
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={current?.id || currentIndex}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.4 }}
-          >
-            <p
-              className="font-black text-white"
-              style={{
-                fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-                fontSize: titleFont,
-                lineHeight: isCompactWide ? 1.04 : 1.1,
-                wordBreak: 'break-word',
-                textShadow: hasImage ? '0 2px 12px rgba(0,0,0,0.72)' : 'none',
-              }}
-            >
-              {title}
-            </p>
-
-            {showSummary && (
-              <p
-                className="text-slate-200/95"
-                style={{
-                  fontSize: summaryFont,
-                  lineHeight: 1.28,
-                  marginTop: 8,
-                  textShadow: hasImage ? '0 1px 8px rgba(0,0,0,0.72)' : 'none',
-                }}
-              >
-                {summary}
-              </p>
-            )}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-
-      {showDots && (
-        <div className="absolute z-20 flex items-center overflow-hidden max-w-full" style={{ bottom: 9, right: 12, gap: 5 }}>
-          {items.map((_, i) => (
-            <span
-              key={i}
-              className="rounded-full transition-all flex-shrink-0"
-              style={{
-                width: 5,
-                height: 5,
-                background: i === currentIndex ? '#ffffff' : 'rgba(255,255,255,0.35)',
-              }}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [visible]);
+  const playback = useWidgetPlayback(items, item => `${item.id}:${item.title}:${item.summary}`, 10000);
+  const fallback = loading ? 'Haberler yükleniyor…' : error ? 'Haberler alınamadı. Bağlantı yeniden denenecek.' : 'Şu anda haber yok';
+  return <NewsCard {...playback} item={playback.current || { title: fallback }} offline={error && items.length > 0} />;
 }

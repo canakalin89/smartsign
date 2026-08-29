@@ -93,6 +93,15 @@ Varsayilan Vite gelistirme adresi:
 http://localhost:5173
 ```
 
+## Boyuta uyumlu bilgi widgetları
+
+Doğum günü, nöbetçi öğretmen, geri sayım, ders saati ve haber widgetları; dar,
+yatay, dikey ve büyük kutularda içerik alanını yeniden ölçer. Kısa metinler alanı
+dolduracak kadar büyür; uzun metinler okunabilir en küçük boyutta kesilmeden
+kaydırılır. Uzun içerik tamamlanmadan sıradaki kayıt gösterilmez. Gizli sekmede
+zamanlayıcılar ve kaydırma durur. Biten geri sayımın mesajı etkinlik gününün
+sonuna kadar kalır, ertesi gün otomatik çıkar.
+
 ## Komutlar
 
 ```bash

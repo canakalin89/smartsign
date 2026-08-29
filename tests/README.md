@@ -51,3 +51,16 @@ sabit kalmalı; uzun kayıtlar minimum okunabilir fontta kesilmeden kaymalıdır
 Sayfanın altındaki gerçek widget ile 10 saniyelik döngü, pasif duyurunun
 atlanması, boş/dolu liste ve aynı kimlikte içerik güncelleme elle sınanabilir.
 Gerçek okul verisi veya localStorage kullanılmaz.
+
+## Doğum günü, nöbetçi, geri sayım, ders saati ve haber
+
+`node --test tests/widget-content.test.mjs` tarih sınırlarını, biten geri sayımın
+gün sonuna kadar kalmasını, ders/teneffüs/gün sonu hesaplarını, bozuk saatleri,
+liste küçülmesini ve güvenli nöbet gruplamasını sınar (19 kontrol).
+
+`/tests/widget-readability.html` sayfasında **Testleri çalıştır** ile beş gerçek
+widget; 12 ölçüde kısa, uzun ve çok uzun içerikle sınanır. Küçültüp yeniden
+büyütme, sabit kutuda font kararlılığı, Türkçe harflerin kesilmemesi, yatay taşma,
+uzun metnin son satırı, boş ve küçülen listeler, altı ders durumu, RSS boş/hata
+durumu ve geri sayımın yenileme sonrası bitiş mesajı dahil **388 kontrol** yapılır.
+Okul verisi, localStorage veya dış haber servisi kullanılmaz.

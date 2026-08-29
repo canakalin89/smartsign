@@ -1,132 +1,41 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useMemo } from 'react';
 import { Cake } from 'lucide-react';
-import { useContainerScale } from '@/hooks/useContainerScale.jsx';
-import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
+import WidgetFrame from './WidgetFrame';
+import WidgetText from './WidgetText';
+import { useWidgetClock, useWidgetPlayback } from '@/hooks/useWidgetPlayback';
+import { birthdaysForDay, clamp, localDayKey } from '@/lib/widgetContent';
+
+export function BirthdayCard({ name, logo, position = 1, total = 1, readingKey = name, visible = true, onReady }) {
+  const backdrop = logo && <div className="absolute inset-0 pointer-events-none" style={{
+    background: `url(${logo}) center / 55% no-repeat`, opacity: 0.08 }} />;
+  return <WidgetFrame kind="birthday" label="DOĞUM GÜNÜ" icon={Cake} accent="#b45309" background="#fffbeb"
+    position={position} total={total} backdrop={backdrop}>
+    {({ horizontal, bodyWidth, bodyHeight }) => {
+      const showIcon = bodyHeight >= 100 && bodyWidth >= 180;
+      const iconSize = clamp(Math.min(bodyWidth * 0.2, bodyHeight * 0.17), 24, 80);
+      const greetingHeight = bodyHeight >= 100 ? clamp(bodyHeight * 0.12, 16, 36) : 0;
+      return <div className="w-full h-full min-h-0 min-w-0 flex" style={{ flexDirection: horizontal ? 'row' : 'column', gap: showIcon ? 8 : 2 }}>
+        {showIcon && <div className="flex items-center justify-center flex-shrink-0" style={{ alignSelf: 'center',
+          width: iconSize, height: iconSize, borderRadius: 14, background: '#fef3c7', color: '#b45309' }}>
+          <Cake style={{ width: iconSize * 0.6, height: iconSize * 0.6 }} aria-hidden="true" />
+        </div>}
+        <div className="flex-1 min-h-0 min-w-0 flex flex-col" style={{ gap: greetingHeight ? 4 : 0 }}>
+          <div className="flex-1 min-h-0 min-w-0">
+            <WidgetText text={name || 'Bugün doğan öğrenci yok'} readingKey={readingKey} visible={visible} onReady={onReady} />
+          </div>
+          {!!name && !!greetingHeight && <div style={{ height: greetingHeight, flexShrink: 0 }}>
+            <WidgetText text="İyi ki doğdun!" color="#b45309" max={32} min={10} visible={visible} channel="greeting" />
+          </div>}
+        </div>
+      </div>;
+    }}
+  </WidgetFrame>;
+}
 
 export default function BirthdayWidget({ birthdays, settings }) {
-  const { ref, px, width, height } = useContainerScale();
-  const isPageVisible = usePageVisibility();
-  const [currentIdx, setCurrentIdx] = useState(0);
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  const today = `${month}-${day}`;
-
-  const todayBirthdays = birthdays?.filter(b => {
-    if (!b.birth_date) return false;
-    const parts = b.birth_date.split('-');
-    return `${parts[1]}-${parts[2]}` === today;
-  }) || [];
-
-  useEffect(() => {
-    if (!isPageVisible || todayBirthdays.length <= 1) return;
-    const timer = setInterval(() => {
-      setCurrentIdx(prev => (prev + 1) % todayBirthdays.length);
-    }, 7000);
-    return () => clearInterval(timer);
-  }, [todayBirthdays.length, isPageVisible]);
-
-  if (todayBirthdays.length === 0) {
-    return (
-      <div ref={ref} className="w-full h-full relative overflow-hidden">
-        {settings?.logo_url && (
-          <div
-            className="absolute inset-0 bg-center bg-no-repeat pointer-events-none"
-            style={{
-              backgroundImage: `url(${settings.logo_url})`,
-              backgroundSize: '60%',
-              opacity: 0.18,
-            }}
-          />
-        )}
-        <div className="absolute inset-0 flex flex-col items-center justify-center" style={{ padding: px(16) }}>
-          <Cake style={{ width: px(52), height: px(52), color: '#f59e0b', marginBottom: px(8) }} aria-hidden="true" />
-          <p className="font-medium text-slate-400 text-center" style={{ fontSize: px(14) }}>
-            Bugün doğan öğrenci yok
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  const current = todayBirthdays[currentIdx];
-  const safeWidth = width || 240;
-  const safeHeight = height || 180;
-  const isCompact = safeWidth < 210 || safeHeight < 145;
-  const badgeSize = Math.max(42, Math.min(86, Math.round(Math.min(safeWidth * 0.22, safeHeight * 0.32))));
-  const iconSize = Math.max(24, Math.round(badgeSize * 0.54));
-  const nameFont = Math.max(18, Math.min(42, Math.round(Math.min(safeWidth * 0.105, safeHeight * 0.22))));
-  const titleFont = Math.max(9, Math.min(14, Math.round(Math.min(safeWidth * 0.035, safeHeight * 0.08))));
-  const messageFont = Math.max(11, Math.min(18, Math.round(Math.min(safeWidth * 0.045, safeHeight * 0.11))));
-
-  return (
-    <div ref={ref} className="w-full h-full flex flex-col overflow-hidden relative">
-      {settings?.logo_url && (
-        <div
-          className="absolute inset-0 bg-center bg-no-repeat pointer-events-none z-0"
-          style={{
-            backgroundImage: `url(${settings.logo_url})`,
-            backgroundSize: '55%',
-            opacity: 0.18,
-          }}
-        />
-      )}
-
-      <div className="flex-shrink-0 flex justify-center relative z-10" style={{ padding: `${px(8)} ${px(12)} ${px(2)}` }}>
-        <p className="font-black uppercase text-amber-700 flex items-center gap-1.5 text-center" style={{ fontSize: titleFont, lineHeight: 1.05 }}>
-          <Cake style={{ width: titleFont + 3, height: titleFont + 3 }} aria-hidden="true" />
-          Doğum Günü
-        </p>
-      </div>
-
-      <div className="flex-1 overflow-hidden flex flex-col justify-center relative z-10" style={{ padding: `${px(4)} ${px(12)} ${px(8)}` }}>
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={current.id || currentIdx}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.3 }}
-            className="flex flex-col items-center"
-            style={{ gap: isCompact ? px(5) : px(8) }}
-          >
-            <div
-              className="bg-amber-100 flex items-center justify-center rounded-xl shadow-sm border border-amber-200"
-              style={{ width: badgeSize, height: badgeSize }}
-            >
-              <Cake style={{ width: iconSize, height: iconSize, color: '#d97706' }} aria-hidden="true" />
-            </div>
-
-            <div className="text-center">
-              <p
-                className="font-black text-slate-900 leading-none"
-                style={{ fontSize: nameFont, overflowWrap: 'anywhere' }}
-              >
-                {current.name}
-              </p>
-              {!isCompact && (
-                <p className="mt-2 font-black text-amber-700" style={{ fontSize: messageFont, lineHeight: 1.05 }}>
-                  İyi ki doğdun!
-                </p>
-              )}
-            </div>
-          </motion.div>
-        </AnimatePresence>
-
-        {todayBirthdays.length > 1 && (
-          <div className="flex gap-1 justify-center mt-3" style={{ gap: px(4) }}>
-            {todayBirthdays.map((_, i) => (
-              <motion.div
-                key={i}
-                className="rounded-full border border-slate-400"
-                animate={{ backgroundColor: i === currentIdx ? '#1e293b' : 'transparent' }}
-                style={{ width: px(6), height: px(6) }}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
+  const now = useWidgetClock(30000);
+  const day = localDayKey(new Date(now));
+  const items = useMemo(() => birthdaysForDay(birthdays, day), [birthdays, day]);
+  const playback = useWidgetPlayback(items, item => `${item.id || ''}:${item.name}:${item.birth_date}`);
+  return <BirthdayCard {...playback} name={playback.current?.name} logo={settings?.logo_url} />;
 }
