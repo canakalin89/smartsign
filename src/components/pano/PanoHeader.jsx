@@ -6,6 +6,7 @@ import {
 import { useScale } from '@/hooks/useScale.jsx';
 import { useWeather, getWeatherInfo, WEATHER_THEMES } from '@/hooks/useWeather.jsx';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
+import { formatHeaderTime, millisecondsUntilNextMinute } from '@/lib/headerClock';
 
 const WEATHER_ICONS = {
   sun: Sun,
@@ -25,12 +26,17 @@ function PanoHeader({ settings }) {
 
   useEffect(() => {
     if (!isPageVisible) return;
-    setNow(new Date());
-    const t = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(t);
+    let timer;
+    const updateAtMinuteBoundary = () => {
+      const current = new Date();
+      setNow(current);
+      timer = setTimeout(updateAtMinuteBoundary, millisecondsUntilNextMinute(current.getTime()));
+    };
+    updateAtMinuteBoundary();
+    return () => clearTimeout(timer);
   }, [isPageVisible]);
 
-  const timeStr = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const timeStr = formatHeaderTime(now);
   const dateStr = now.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const schoolName = settings?.school_name || 'Dijital Bilgi Panosu';
   const schoolNameSize = schoolName.length > 54 ? 25 : schoolName.length > 38 ? 28 : 32;
