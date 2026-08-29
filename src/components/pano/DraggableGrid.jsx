@@ -21,6 +21,13 @@ import LessonTimerWidget from './LessonTimerWidget';
 import NewsWidget from './NewsWidget';
 import { getWidgetLayoutMode } from '@/lib/widgetLayout';
 import { GRID_COLS as COLS, GRID_ROWS as ROWS } from '@/lib/widgetPlacement';
+import {
+  beginLayoutGesture,
+  createLayoutGestureState,
+  finishLayoutGesture,
+  resetLayoutGesture,
+  shouldCommitLayoutChange,
+} from '@/lib/layoutGesture';
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
@@ -77,6 +84,7 @@ function DraggableGrid({
   const containerRef = useRef(null);
   const frameRef = useRef(null);
   const layoutModeCacheRef = useRef(new Map());
+  const layoutGestureRef = useRef(createLayoutGestureState());
   const [resizingKey, setResizingKey] = useState(null);
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
 
@@ -121,6 +129,16 @@ function DraggableGrid({
     : 0;
   const cellH = rowHeight + MARGIN;
   const boundedLayout = useMemo(() => clampLayoutToGrid(layout), [layout]);
+
+  useEffect(() => {
+    if (!editMode) resetLayoutGesture(layoutGestureRef.current);
+  }, [editMode]);
+
+  const commitGestureLayout = (nextLayout) => {
+    const normalized = clampLayoutToGrid(nextLayout);
+    finishLayoutGesture(layoutGestureRef.current, normalized);
+    onLayoutChange(normalized);
+  };
 
   const getWidgetComponent = (key, widgetLayout) => {
     const commonProps = {
@@ -179,14 +197,25 @@ function DraggableGrid({
         isDraggable={editMode}
         isResizable={editMode}
         onLayoutChange={(newLayout) => {
-          onLayoutChange(clampLayoutToGrid(newLayout));
+          const normalized = clampLayoutToGrid(newLayout);
+          if (shouldCommitLayoutChange(layoutGestureRef.current, normalized)) {
+            onLayoutChange(normalized);
+          }
         }}
         onResizeStart={(_, __, item) => {
+          beginLayoutGesture(layoutGestureRef.current, 'resize');
           setResizingKey(item?.i || null);
         }}
-        onResizeStop={(_, __, item) => {
+        onResizeStop={(nextLayout, __, item) => {
+          commitGestureLayout(nextLayout);
           if (item?.i) layoutModeCacheRef.current.delete(item.i);
           setResizingKey(null);
+        }}
+        onDragStart={() => {
+          beginLayoutGesture(layoutGestureRef.current, 'drag');
+        }}
+        onDragStop={(nextLayout) => {
+          commitGestureLayout(nextLayout);
         }}
         draggableHandle=".drag-handle"
         resizeHandles={['se', 'sw', 'ne', 'nw', 's', 'e']}

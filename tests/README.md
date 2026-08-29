@@ -64,3 +64,10 @@ büyütme, sabit kutuda font kararlılığı, Türkçe harflerin kesilmemesi, ya
 uzun metnin son satırı, boş ve küçülen listeler, altı ders durumu, RSS boş/hata
 durumu ve geri sayımın yenileme sonrası bitiş mesajı dahil **388 kontrol** yapılır.
 Okul verisi, localStorage veya dış haber servisi kullanılmaz.
+
+## Grid hareketi kayıt testi
+
+`layout-gesture.test.mjs`, resize ve sürükleme devam ederken ara grid
+bildirimlerinin kalıcı kayda gitmediğini; bırakma sonrasındaki aynı bildirimin
+ikinci kez yazılmadığını doğrular. Böylece pano düzeni her kullanıcı hareketinde
+yalnızca bir kez kaydedilir.
