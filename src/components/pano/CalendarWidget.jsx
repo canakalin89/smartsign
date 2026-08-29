@@ -1,94 +1,16 @@
 import React, { useMemo } from 'react';
-import {
-  addDays,
-  differenceInCalendarDays,
-  endOfMonth,
-  format,
-  isBefore,
-  isWithinInterval,
-  startOfDay,
-} from 'date-fns';
-import { tr } from 'date-fns/locale';
 import { CalendarDays } from 'lucide-react';
+import WidgetText from './WidgetText';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
-
-const EVENTS = [
-  { title: 'Veremle Savaş Eğitimi Haftası', month: 1, week: 1, kind: 'Sağlık', tone: 'sky' },
-  { title: 'Enerji Tasarrufu Haftası', month: 1, week: 2, kind: 'Bilinç', tone: 'amber' },
-  { title: 'Sivil Savunma Günü', month: 2, day: 28, kind: 'Güvenlik', tone: 'slate' },
-  { title: 'Yeşilay Haftası', month: 3, startDay: 1, endDay: 7, kind: 'Sağlık', tone: 'emerald' },
-  { title: 'Girişimcilik Haftası', month: 3, week: 1, kind: 'Üretim', tone: 'violet' },
-  { title: 'Bilim ve Teknoloji Haftası', month: 3, startDay: 8, endDay: 14, kind: 'Bilim', tone: 'blue' },
-  { title: 'Tüketiciyi Koruma Haftası', month: 3, startDay: 15, endDay: 21, kind: 'Bilinç', tone: 'amber' },
-  { title: 'Yaşlılara Saygı Haftası', month: 3, startDay: 18, endDay: 24, kind: 'Değerler', tone: 'rose' },
-  { title: 'Orman Haftası', month: 3, startDay: 21, endDay: 26, kind: 'Çevre', tone: 'emerald' },
-  { title: 'Dünya Su Günü', month: 3, day: 22, kind: 'Çevre', tone: 'sky' },
-  { title: 'Kütüphaneler Haftası', month: 3, lastWeekday: 1, duration: 7, kind: 'Kültür', tone: 'violet' },
-  { title: 'Kanser Haftası', month: 4, startDay: 1, endDay: 7, kind: 'Sağlık', tone: 'rose' },
-  { title: 'Dünya Otizm Farkındalık Günü', month: 4, day: 2, kind: 'Farkındalık', tone: 'blue' },
-  { title: 'Dünya Sağlık Haftası', month: 4, startDay: 7, endDay: 13, kind: 'Sağlık', tone: 'emerald' },
-  { title: 'Turizm Haftası', month: 4, startDay: 15, endDay: 22, kind: 'Kültür', tone: 'amber' },
-  { title: 'Dünya Kitap Günü', month: 4, day: 23, kind: 'Kültür', tone: 'violet' },
-  { title: 'Trafik ve İlk Yardım Haftası', month: 5, week: 1, kind: 'Güvenlik', tone: 'red' },
-  { title: 'Bilişim Haftası', month: 5, week: 1, kind: 'Teknoloji', tone: 'blue' },
-  { title: 'Engelliler Haftası', month: 5, startDay: 10, endDay: 16, kind: 'Farkındalık', tone: 'violet' },
-  { title: 'Müzeler Haftası', month: 5, startDay: 18, endDay: 24, kind: 'Kültür', tone: 'amber' },
-  { title: 'Etik Günü', month: 5, day: 25, kind: 'Değerler', tone: 'slate' },
-  { title: 'Hayat Boyu Öğrenme Haftası', month: 6, startDay: 1, endDay: 7, kind: 'Eğitim', tone: 'blue' },
-  { title: 'Çevre ve İklim Değişikliği Haftası', month: 6, week: 2, kind: 'Çevre', tone: 'emerald' },
-  { title: 'Uluslararası Temiz Hava Günü', month: 9, day: 7, kind: 'Çevre', tone: 'sky' },
-  { title: 'İlköğretim Haftası', month: 9, week: 3, kind: 'Eğitim', tone: 'blue' },
-  { title: 'Hayvanları Koruma Günü', month: 10, day: 4, kind: 'Farkındalık', tone: 'amber' },
-  { title: 'Dünya Afet Azaltma Günü', month: 10, day: 13, kind: 'Güvenlik', tone: 'red' },
-  { title: 'Birleşmiş Milletler Günü', month: 10, day: 24, kind: 'Dünya', tone: 'sky' },
-  { title: 'Kızılay Haftası', month: 10, startDay: 29, endMonth: 11, endDay: 4, kind: 'Yardımlaşma', tone: 'red' },
-  { title: 'Lösemili Çocuklar Haftası', month: 11, startDay: 2, endDay: 8, kind: 'Sağlık', tone: 'rose' },
-  { title: 'Organ Bağışı ve Nakli Haftası', month: 11, startDay: 3, endDay: 9, kind: 'Sağlık', tone: 'emerald' },
-  { title: 'Dünya Çocuk Hakları Günü', month: 11, day: 20, kind: 'Haklar', tone: 'violet' },
-  { title: 'Ağız ve Diş Sağlığı Haftası', month: 11, startDay: 21, endDay: 27, kind: 'Sağlık', tone: 'sky' },
-  { title: 'Dünya Madenciler Günü', month: 12, day: 4, kind: 'Emek', tone: 'slate' },
-  { title: 'İnsan Hakları ve Demokrasi Haftası', month: 12, startDay: 10, endDay: 16, kind: 'Haklar', tone: 'blue' },
-  { title: 'Tutum, Yatırım ve Türk Malları Haftası', month: 12, startDay: 12, endDay: 18, kind: 'Bilinç', tone: 'amber' },
-];
-
-const EVENT_DESCRIPTIONS = {
-  'Veremle Savaş Eğitimi Haftası': 'Veremden korunma, erken tanı ve sağlıklı yaşam alışkanlıkları hatırlatılır.',
-  'Enerji Tasarrufu Haftası': 'Enerjiyi bilinçli kullanma ve kaynakları koruma bilinci öne çıkarılır.',
-  'Sivil Savunma Günü': 'Afet ve acil durumlarda hazırlıklı olmanın önemi vurgulanır.',
-  'Yeşilay Haftası': 'Bağımlılıklardan uzak, sağlıklı ve dengeli yaşam bilinci desteklenir.',
-  'Girişimcilik Haftası': 'Üretme, fikir geliştirme ve sorumluluk alma kültürü teşvik edilir.',
-  'Bilim ve Teknoloji Haftası': 'Merak, araştırma ve teknolojiyi doğru kullanma kültürü öne çıkarılır.',
-  'Tüketiciyi Koruma Haftası': 'Bilinçli alışveriş, hak arama ve güvenli tüketim davranışları hatırlatılır.',
-  'Yaşlılara Saygı Haftası': 'Büyüklerimize saygı, vefa ve kuşaklar arası dayanışma vurgulanır.',
-  'Orman Haftası': 'Ormanları koruma, fidan dikme ve doğaya sahip çıkma bilinci güçlendirilir.',
-  'Dünya Su Günü': 'Suyun hayat için değeri ve su tasarrufunun önemi hatırlatılır.',
-  'Kütüphaneler Haftası': 'Kitap okuma, araştırma ve kütüphane kullanma alışkanlığı desteklenir.',
-  'Kanser Haftası': 'Erken tanı, sağlıklı yaşam ve farkındalık mesajları öne çıkarılır.',
-  'Dünya Otizm Farkındalık Günü': 'Farklılıklara saygı, anlayış ve kapsayıcı okul kültürü vurgulanır.',
-  'Dünya Sağlık Haftası': 'Sağlıklı beslenme, hareket ve hijyen alışkanlıkları hatırlatılır.',
-  'Turizm Haftası': 'Ülkemizin doğal ve kültürel değerlerini tanıma bilinci geliştirilir.',
-  'Dünya Kitap Günü': 'Kitap sevgisi, okuma alışkanlığı ve paylaşma kültürü öne çıkarılır.',
-  'Trafik ve İlk Yardım Haftası': 'Trafik kurallarına uyma ve ilk yardım bilincinin önemi hatırlatılır.',
-  'Bilişim Haftası': 'Dijital dünyayı güvenli, bilinçli ve üretken kullanma mesajı verilir.',
-  'Engelliler Haftası': 'Erişilebilirlik, empati ve birlikte yaşam kültürü güçlendirilir.',
-  'Müzeler Haftası': 'Tarih, kültür ve sanat mirasını tanıma bilinci desteklenir.',
-  'Etik Günü': 'Doğruluk, sorumluluk ve adil davranma değerleri hatırlatılır.',
-  'Hayat Boyu Öğrenme Haftası': 'Öğrenmenin okul dışında da hayat boyunca sürdüğü vurgulanır.',
-  'Çevre ve İklim Değişikliği Haftası': 'Doğayı koruma, geri dönüşüm ve iklim farkındalığı öne çıkarılır.',
-  'Uluslararası Temiz Hava Günü': 'Temiz havanın sağlık ve çevre için önemi hatırlatılır.',
-  'İlköğretim Haftası': 'Yeni eğitim yılına başlama heyecanı ve okul kültürü vurgulanır.',
-  'Hayvanları Koruma Günü': 'Canlılara saygı ve hayvanların yaşam hakkı hatırlatılır.',
-  'Dünya Afet Azaltma Günü': 'Afet risklerini azaltma ve hazırlıklı olma bilinci geliştirilir.',
-  'Birleşmiş Milletler Günü': 'Barış, iş birliği ve ortak dünya sorumluluğu öne çıkarılır.',
-  'Kızılay Haftası': 'Yardımlaşma, dayanışma ve gönüllülük kültürü desteklenir.',
-  'Lösemili Çocuklar Haftası': 'Lösemiyle mücadele eden çocuklara destek ve farkındalık mesajı verilir.',
-  'Organ Bağışı ve Nakli Haftası': 'Organ bağışının hayat kurtaran yönü ve toplumsal önemi anlatılır.',
-  'Dünya Çocuk Hakları Günü': 'Çocukların güvenli, sağlıklı ve eşit yaşama hakkı vurgulanır.',
-  'Ağız ve Diş Sağlığı Haftası': 'Düzenli bakım, doğru fırçalama ve sağlıklı beslenme hatırlatılır.',
-  'Dünya Madenciler Günü': 'Emek, güvenlik ve yer altı çalışanlarının katkısı saygıyla anılır.',
-  'İnsan Hakları ve Demokrasi Haftası': 'Hak, özgürlük, eşitlik ve katılım bilinci öne çıkarılır.',
-  'Tutum, Yatırım ve Türk Malları Haftası': 'Tasarruf, yerli üretim ve bilinçli tüketim alışkanlıkları desteklenir.',
-};
+import { useWidgetClock, useWidgetPlayback } from '@/hooks/useWidgetPlayback';
+import { localDayKey } from '@/lib/widgetContent';
+import {
+  getCalendarDateText,
+  getCalendarEventKey,
+  getCalendarMessage,
+  getCalendarStatusText,
+  getRelevantCalendarEvents,
+} from '@/lib/calendarEvents';
 
 const TONE_STYLES = {
   amber: { bg: '#fffbeb', fg: '#92400e', accent: '#f59e0b', soft: '#fef3c7' },
@@ -105,169 +27,141 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
-function getDate(year, month, day) {
-  return new Date(year, month - 1, day);
+function PositionDots({ position, total, color }) {
+  if (total < 2) return null;
+  return <span className="flex items-center" style={{ gap: 5 }} aria-hidden="true">
+    {Array.from({ length: total }, (_, index) => <span key={index} style={{
+      width: index + 1 === position ? 9 : 7,
+      height: index + 1 === position ? 9 : 7,
+      borderRadius: 999,
+      background: index + 1 === position ? color : '#cbd5e1',
+    }} />)}
+  </span>;
 }
 
-function getWeekStart(year, month, week) {
-  return getDate(year, month, 1 + (week - 1) * 7);
+function EventHeader({ compact, labelFont, iconSize, tone, position, total }) {
+  return <div className="flex min-w-0 flex-shrink-0 items-center justify-between" style={{ gap: 8, minHeight: iconSize }}>
+    <div className="flex min-w-0 items-center" style={{ color: tone.fg, gap: compact ? 4 : 7 }}>
+      <CalendarDays size={iconSize} style={{ flexShrink: 0 }} aria-hidden="true" />
+      <p className="truncate font-black uppercase" style={{ fontSize: labelFont, lineHeight: 1.05, letterSpacing: '0.015em' }}>
+        {compact ? 'Belirli Günler' : 'Belirli Günler ve Haftalar'}
+      </p>
+    </div>
+    {total > 1 && <span className="flex-shrink-0 font-black" style={{ color: tone.fg, fontSize: labelFont, lineHeight: 1 }}>
+      {position} / {total}
+    </span>}
+  </div>;
 }
 
-function getLastWeekdayOfMonth(year, month, weekday) {
-  const date = endOfMonth(getDate(year, month, 1));
-
-  while (date.getDay() !== weekday) {
-    date.setDate(date.getDate() - 1);
-  }
-
-  return date;
+function EventMeta({ event, compact, labelFont, metaFont, tone }) {
+  return <div className="flex flex-shrink-0 flex-wrap items-center" style={{ gap: compact ? 4 : 7 }}>
+    <span className="rounded-md font-black uppercase" style={{
+      padding: compact ? '3px 5px' : '5px 8px',
+      backgroundColor: tone.soft,
+      color: tone.fg,
+      fontSize: labelFont,
+      lineHeight: 1,
+    }}>
+      {getCalendarStatusText(event)}
+    </span>
+    <span className="font-black text-slate-500" style={{ fontSize: metaFont, lineHeight: 1.05 }}>
+      {getCalendarDateText(event)}
+    </span>
+  </div>;
 }
 
-function getEventInterval(event, year) {
-  let start;
-  let end;
-
-  if (event.week) {
-    start = getWeekStart(year, event.month, event.week);
-    end = addDays(start, 6);
-  } else if (event.lastWeekday !== undefined) {
-    start = getLastWeekdayOfMonth(year, event.month, event.lastWeekday);
-    end = addDays(start, (event.duration || 1) - 1);
-  } else {
-    start = getDate(year, event.month, event.startDay || event.day);
-    end = getDate(year, event.endMonth || event.month, event.endDay || event.day);
-  }
-
-  return { start: startOfDay(start), end: startOfDay(end) };
+function EventFooter({ position, total, nextEvent, tone, fontSize }) {
+  if (!nextEvent || total < 2) return null;
+  return <div className="flex min-w-0 flex-shrink-0 items-center justify-between" style={{ gap: 8, height: Math.max(17, fontSize * 1.3) }}>
+    <PositionDots position={position} total={total} color={tone.accent} />
+    <p className="min-w-0 truncate text-right font-bold text-slate-500" style={{ fontSize, lineHeight: 1.1 }}>
+      <span style={{ color: tone.fg }}>Sıradaki:</span> {nextEvent.title}
+    </p>
+  </div>;
 }
 
-function getTimeline(today) {
-  const years = [today.getFullYear() - 1, today.getFullYear(), today.getFullYear() + 1];
-
-  return years
-    .flatMap(year =>
-      EVENTS.map(event => {
-        const interval = getEventInterval(event, year);
-        const isActive = isWithinInterval(today, interval);
-        const startsIn = differenceInCalendarDays(interval.start, today);
-        const endsIn = differenceInCalendarDays(interval.end, today);
-
-        return {
-          ...event,
-          year,
-          ...interval,
-          isActive,
-          startsIn,
-          endsIn,
-        };
-      })
-    )
-    .filter(event => event.isActive || !isBefore(event.start, today))
-    .sort((a, b) => {
-      if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
-      return a.start - b.start;
-    });
-}
-
-function getStatusText(event) {
-  if (event.isActive) {
-    if (event.endsIn <= 0) return 'Bugün';
-    return 'Bu hafta';
-  }
-
-  if (event.startsIn === 0) return 'Bugün';
-  if (event.startsIn === 1) return 'Yarın';
-  return `${event.startsIn} gün kaldı`;
-}
-
-function getDateText(event) {
-  const start = format(event.start, 'd MMMM', { locale: tr });
-  const end = format(event.end, 'd MMMM', { locale: tr });
-  return event.start.getTime() === event.end.getTime() ? start : `${start} - ${end}`;
-}
-
-function getDescription(event) {
-  return EVENT_DESCRIPTIONS[event.title] || 'Bu gün ve haftaya dair farkındalık çalışmaları öne çıkarılır.';
-}
-
-export default function CalendarWidget({ layoutMode = 'normal' }) {
+export function CalendarCard({ event, nextEvent, position = 1, total = 1, readingKey = event?.title,
+  visible = true, onReady, layoutMode = 'normal' }) {
   const { ref, width, height } = useContainerScale();
-  const today = useMemo(() => startOfDay(new Date()), []);
-  const timeline = useMemo(() => getTimeline(today), [today]);
-  const mainEvent = timeline[0];
-
   const safeWidth = width || 260;
   const safeHeight = height || 180;
   const ratio = safeWidth / safeHeight;
-  const isMicro = layoutMode === 'micro' || safeWidth < 180 || safeHeight < 120;
-  const isWide = layoutMode === 'compactWide' || ratio >= 1.85;
-  const tone = TONE_STYLES[mainEvent?.tone] || TONE_STYLES.blue;
-  const padding = clamp(Math.min(safeWidth, safeHeight) * 0.08, 8, 18);
-  const labelFont = clamp(Math.min(safeWidth * 0.035, safeHeight * 0.085), 10, 15);
-  const titleFont = clamp(Math.min(safeWidth * (isWide ? 0.052 : 0.07), safeHeight * 0.2), 18, 38);
-  const metaFont = clamp(Math.min(safeWidth * 0.04, safeHeight * 0.12), 11, 17);
-  const descriptionFont = clamp(Math.min(safeWidth * 0.042, safeHeight * 0.105), 12, 19);
+  const ultraMicro = safeWidth < 120 || safeHeight < 76;
+  const compact = layoutMode === 'micro' || safeWidth < 200 || safeHeight < 135;
+  const wide = !ultraMicro && (layoutMode === 'compactWide' || layoutMode === 'wide' || ratio >= 2.35);
+  const showDescription = !compact && safeWidth >= 240 && (safeHeight >= 185 || (wide && safeHeight >= 118));
+  const showNext = total > 1 && !compact && ((safeHeight >= 225 && safeWidth >= 300) || (wide && safeWidth >= 520));
+  const tone = TONE_STYLES[event?.tone] || TONE_STYLES.blue;
+  const padding = clamp(Math.min(safeWidth, safeHeight) * 0.075, 5, 18);
+  const labelFont = clamp(Math.min(safeWidth * 0.032, safeHeight * 0.082), 9, 14);
+  const metaFont = clamp(Math.min(safeWidth * 0.038, safeHeight * 0.105), 10, 16);
+  const iconSize = clamp(labelFont + 4, 12, 19);
+  const footerFont = clamp(Math.min(safeWidth * 0.028, safeHeight * 0.075), 9, 13);
+  const eventKey = readingKey || event?.title || 'empty';
 
-  if (!mainEvent) {
-    return (
-      <div ref={ref} className="flex h-full w-full items-center justify-center bg-white p-4 text-center">
-        <p className="font-bold text-slate-500">Belirli gün bulunamadı</p>
-      </div>
-    );
+  if (!event) {
+    return <div ref={ref} className="flex h-full w-full items-center justify-center bg-white p-4 text-center">
+      <p className="font-bold text-slate-500">Belirli gün bulunamadı</p>
+    </div>;
   }
 
-  const mainContent = (
-    <div className="min-w-0">
-      <div className="flex items-center gap-2" style={{ color: tone.fg }}>
-        <CalendarDays size={labelFont + 4} aria-hidden="true" />
-        <p className="font-black uppercase" style={{ fontSize: labelFont, lineHeight: 1.05 }}>
-          Belirli Günler ve Haftalar
-        </p>
+  const background = `linear-gradient(135deg, ${tone.bg} 0%, #ffffff 72%)`;
+  if (ultraMicro) {
+    return <div ref={ref} data-widget-card="calendar" className="h-full w-full overflow-hidden" style={{
+      padding, background, borderLeft: `${Math.max(3, Math.round(padding * 0.45))}px solid ${tone.accent}` }}>
+      <div key={eventKey} className="pano-calendar-enter h-full min-h-0 min-w-0">
+        <WidgetText text={event.title} max={28} min={7} align="left" color="#0f172a" readingKey={eventKey}
+          visible={visible} onReady={onReady} baseDuration={12000} />
       </div>
+    </div>;
+  }
 
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <span
-          className="rounded-md px-2 py-1 font-black uppercase"
-          style={{ backgroundColor: tone.soft, color: tone.fg, fontSize: labelFont, lineHeight: 1 }}
-        >
-          {getStatusText(mainEvent)}
-        </span>
-        <span className="font-black text-slate-500" style={{ fontSize: metaFont, lineHeight: 1 }}>
-          {getDateText(mainEvent)}
-        </span>
-      </div>
+  const header = <EventHeader compact={compact} labelFont={labelFont} iconSize={iconSize} tone={tone}
+    position={position} total={total} />;
+  const meta = <EventMeta event={event} compact={compact} labelFont={labelFont} metaFont={metaFont} tone={tone} />;
+  const title = <WidgetText text={event.title} max={wide ? 48 : 56} min={compact ? 9 : 14} align="left"
+    color="#0f172a" readingKey={eventKey} visible={visible} onReady={onReady} baseDuration={12000} />;
+  const description = showDescription && <WidgetText text={getCalendarMessage(event)} max={25} min={11} align="left"
+    weight={650} color="#475569" readingKey={eventKey} visible={visible} onReady={onReady}
+    channel="description" baseDuration={12000} />;
+  const footer = showNext && <EventFooter position={position} total={total} nextEvent={nextEvent}
+    tone={tone} fontSize={footerFont} />;
 
-      <h3
-        className="mt-2 font-black text-slate-950"
-        style={{ fontSize: titleFont, lineHeight: 1.02, overflowWrap: 'anywhere' }}
-      >
-        {mainEvent.title}
-      </h3>
-
-      {!isMicro && safeHeight >= 190 && (
-        <p
-          className="mt-3 font-black text-slate-600"
-          style={{ fontSize: descriptionFont, lineHeight: 1.16, overflowWrap: 'anywhere' }}
-        >
-          {getDescription(mainEvent)}
-        </p>
-      )}
+  return <div ref={ref} data-widget-card="calendar" className="h-full w-full overflow-hidden" style={{
+    padding, background, borderLeft: `${Math.max(4, Math.round(padding * 0.45))}px solid ${tone.accent}` }}>
+    <div key={eventKey} className="pano-calendar-enter flex h-full min-h-0 min-w-0 flex-col" aria-live="polite"
+      style={{ gap: compact ? 4 : 7 }}>
+      {header}
+      {wide ? <div className="grid min-h-0 min-w-0 flex-1" style={{
+        gridTemplateColumns: 'minmax(130px, .72fr) minmax(0, 1.65fr)', gap: clamp(safeWidth * 0.025, 10, 22) }}>
+        <div className="flex min-h-0 min-w-0 flex-col" style={{ gap: 7 }}>
+          {meta}
+          {footer && <div className="mt-auto">{footer}</div>}
+        </div>
+        <div className="grid min-h-0 min-w-0" style={{
+          gridTemplateRows: description ? 'minmax(0, 1.2fr) minmax(0, .85fr)' : 'minmax(0, 1fr)', gap: description ? 6 : 0 }}>
+          <div className="min-h-0 min-w-0">{title}</div>
+          {description && <div className="min-h-0 min-w-0">{description}</div>}
+        </div>
+      </div> : <>
+        {meta}
+        <div className="grid min-h-0 min-w-0 flex-1" style={{
+          gridTemplateRows: description ? 'minmax(0, 1.15fr) minmax(0, .9fr)' : 'minmax(0, 1fr)', gap: description ? 7 : 0 }}>
+          <div className="min-h-0 min-w-0">{title}</div>
+          {description && <div className="min-h-0 min-w-0">{description}</div>}
+        </div>
+        {footer}
+      </>}
     </div>
-  );
+  </div>;
+}
 
-  return (
-    <div
-      ref={ref}
-      className="h-full w-full overflow-hidden"
-      style={{
-        padding,
-        background: `linear-gradient(135deg, ${tone.bg} 0%, #ffffff 72%)`,
-        borderLeft: `${Math.max(4, Math.round(padding * 0.45))}px solid ${tone.accent}`,
-      }}
-    >
-      <div className="flex h-full min-h-0 min-w-0 flex-col justify-center">
-        {mainContent}
-      </div>
-    </div>
-  );
+export default function CalendarWidget({ layoutMode = 'normal' }) {
+  const now = useWidgetClock(30000);
+  const dayKey = localDayKey(new Date(now));
+  const today = useMemo(() => new Date(`${dayKey}T12:00:00`), [dayKey]);
+  const items = useMemo(() => getRelevantCalendarEvents(today), [today]);
+  const playback = useWidgetPlayback(items, getCalendarEventKey, 12000);
+  const nextEvent = items.length > 1 ? items[playback.position % items.length] : null;
+  return <CalendarCard {...playback} event={playback.current} nextEvent={nextEvent} layoutMode={layoutMode} />;
 }

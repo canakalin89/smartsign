@@ -378,6 +378,21 @@
   animation-fill-mode: forwards;
 }
 
+/* Belirli günler arasında sakin, dikkat dağıtmayan geçiş */
+@keyframes pano-calendar-enter {
+  from { opacity: 0; transform: translate3d(0, 4px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.pano-calendar-enter {
+  animation: pano-calendar-enter 420ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pano-calendar-enter {
+    animation: none;
+  }
+}
+
 /* Scrollbar gizleme (haber widget vb.) */
 .pano-scrollbar-hide {
   overflow-y: auto;

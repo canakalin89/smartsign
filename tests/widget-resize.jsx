@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useContainerScale } from '../src/hooks/useContainerScale.jsx';
 import LessonTimerWidget from '../src/components/pano/LessonTimerWidget.jsx';
-import CalendarWidget from '../src/components/pano/CalendarWidget.jsx';
+import { CalendarCard } from '../src/components/pano/CalendarWidget.jsx';
 import CountdownWidget from '../src/components/pano/CountdownWidget.jsx';
 import AnnouncementsWidget from '../src/components/pano/AnnouncementsWidget.jsx';
 import AtaturkWidget from '../src/components/pano/AtaturkWidget.jsx';
@@ -11,6 +11,7 @@ import DutyStaffWidget from '../src/components/pano/DutyStaffWidget.jsx';
 import CustomWidget from '../src/components/pano/CustomWidget.jsx';
 import SlideShow from '../src/components/pano/SlideShow.jsx';
 import NewsWidget from '../src/components/pano/NewsWidget.jsx';
+import { getCalendarEventKey, getRelevantCalendarEvents } from '../src/lib/calendarEvents.js';
 import '../src/index.css';
 
 // Gerçek okul verisi, localStorage veya dış API kullanmayan tarayıcı regresyonu.
@@ -20,6 +21,7 @@ const settings = {
   lesson_times: [{ lesson_number: 1, start_time: '09:00', end_time: '09:40' }],
   exams: [{ name: 'Örnek etkinlik', date: '2099-01-01T09:00:00' }],
 };
+const calendarItems = getRelevantCalendarEvents(new Date(2026, 2, 22, 12));
 
 // Haber widget'ı da gerçek bileşenle test edilir; yalnızca RSS yanıtı yereldir.
 let emptyNews = false;
@@ -126,7 +128,8 @@ function ResizeTest() {
   const fixtures = [
     ['Ölçüm', <MeasurementProbe key="probe" />],
     ['Ders Saati', <LessonTimerWidget key="lesson" settings={empty ? {} : settings} layoutMode={mode} />],
-    ['Belirli Günler', <CalendarWidget key="calendar" layoutMode={mode} />],
+    ['Belirli Günler', <CalendarCard key="calendar" event={calendarItems[0]} nextEvent={calendarItems[1]}
+      position={1} total={calendarItems.length} readingKey={getCalendarEventKey(calendarItems[0])} layoutMode={mode} />],
     ['Geri Sayım', <CountdownWidget key="countdown" settings={empty ? {} : settings} layoutMode={mode} />],
     ['Duyuru', <AnnouncementsWidget key="announcements" layoutMode={mode} announcements={empty ? [] : [{ id: 'test', content: 'Örnek okul duyurusu. Uzun metinler de kutuya sığmalı.', is_active: true }]} />],
     ['Atatürk', <AtaturkWidget key="ataturk" layoutMode={mode} />],
