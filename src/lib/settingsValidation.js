@@ -1,3 +1,5 @@
+import { LESSON_DAY_OPTIONS } from './lessonSchedule.js';
+
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/u;
 
 export const MAX_LOGO_BYTES = 5 * 1024 * 1024;
@@ -90,4 +92,35 @@ export function validateAndNormalizeLessonTimes(lessonTimes) {
   }
 
   return { valid: errors.length === 0, errors, lessonTimes: normalized };
+}
+
+export function validateAndNormalizeLessonSchedule({ sameEveryDay, sharedLessonTimes, lessonTimesByDay }) {
+  if (sameEveryDay) {
+    const result = validateAndNormalizeLessonTimes(sharedLessonTimes);
+    const normalizedByDay = Object.fromEntries(
+      LESSON_DAY_OPTIONS.map(day => [day.key, result.lessonTimes.map(lesson => ({ ...lesson }))]),
+    );
+    return {
+      valid: result.valid,
+      errors: result.errors,
+      sameEveryDay: true,
+      lessonTimes: result.lessonTimes,
+      lessonTimesByDay: normalizedByDay,
+    };
+  }
+
+  const errors = [];
+  const normalizedByDay = {};
+  for (const day of LESSON_DAY_OPTIONS) {
+    const result = validateAndNormalizeLessonTimes(lessonTimesByDay?.[day.key]);
+    normalizedByDay[day.key] = result.lessonTimes;
+    errors.push(...result.errors.map(error => `${day.label}: ${error}`));
+  }
+  return {
+    valid: errors.length === 0,
+    errors,
+    sameEveryDay: false,
+    lessonTimes: normalizedByDay.monday || [],
+    lessonTimesByDay: normalizedByDay,
+  };
 }

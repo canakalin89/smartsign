@@ -4,17 +4,29 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Switch } from '@/components/ui/switch';
 import { Save, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportError } from '@/lib/logger';
 import SettingsSaveBar from '@/components/settings/SettingsSaveBar';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges.jsx';
-import { validateAndNormalizeLessonTimes } from '@/lib/settingsValidation';
+import { validateAndNormalizeLessonSchedule } from '@/lib/settingsValidation';
+import {
+  LESSON_DAY_OPTIONS,
+  hasConfiguredLessonTimes,
+  lessonTimesForEditor,
+  readLessonSchedule,
+} from '@/lib/lessonSchedule';
+
+function configuredLessonCount(times) {
+  return (times || []).filter(lesson => lesson?.start_time && lesson?.end_time).length;
+}
 
 export default function LessonTimeSettings() {
   const queryClient = useQueryClient();
-  const [lessonTimes, setLessonTimes] = useState([]);
-  const [savedLessonTimes, setSavedLessonTimes] = useState([]);
+  const [schedule, setSchedule] = useState(() => readLessonSchedule());
+  const [savedSchedule, setSavedSchedule] = useState(() => readLessonSchedule());
+  const [selectedDay, setSelectedDay] = useState('monday');
 
   const { data: settingsArr } = useQuery({
     queryKey: ['settings'],
@@ -24,35 +36,35 @@ export default function LessonTimeSettings() {
   const settings = settingsArr?.[0];
 
   useEffect(() => {
-    if (settings?.lesson_times?.length) {
-      setLessonTimes(settings.lesson_times);
-      setSavedLessonTimes(settings.lesson_times);
-    } else {
-      // Default 8 lessons
-      const defaults = Array.from({ length: 8 }, (_, i) => ({
-        lesson_number: i + 1,
-        start_time: '',
-        end_time: '',
-      }));
-      setLessonTimes(defaults);
-      setSavedLessonTimes(defaults);
-    }
+    const nextSchedule = readLessonSchedule(settings);
+    setSchedule(nextSchedule);
+    setSavedSchedule(nextSchedule);
   }, [settings]);
 
-  const isDirty = JSON.stringify(lessonTimes) !== JSON.stringify(savedLessonTimes);
+  const isDirty = JSON.stringify(schedule) !== JSON.stringify(savedSchedule);
   useUnsavedChanges(isDirty);
 
   const saveMutation = useMutation({
-    mutationFn: async (nextLessonTimes) => {
+    mutationFn: async (nextSchedule) => {
+      const payload = {
+        lesson_schedule_same_every_day: nextSchedule.sameEveryDay,
+        lesson_times: nextSchedule.lessonTimes,
+        lesson_times_by_day: nextSchedule.lessonTimesByDay,
+      };
       if (settings?.id) {
-        return panoApi.entities.SchoolSettings.update(settings.id, { lesson_times: nextLessonTimes });
+        return panoApi.entities.SchoolSettings.update(settings.id, payload);
       }
-      return panoApi.entities.SchoolSettings.create({ school_name: 'Okul', lesson_times: nextLessonTimes });
+      return panoApi.entities.SchoolSettings.create({ school_name: 'Okul', ...payload });
     },
-    onSuccess: (_, nextLessonTimes) => {
+    onSuccess: (_, nextSchedule) => {
       queryClient.invalidateQueries({ queryKey: ['settings'] });
-      setLessonTimes(nextLessonTimes);
-      setSavedLessonTimes(nextLessonTimes);
+      const nextForm = readLessonSchedule({
+        lesson_schedule_same_every_day: nextSchedule.sameEveryDay,
+        lesson_times: nextSchedule.lessonTimes,
+        lesson_times_by_day: nextSchedule.lessonTimesByDay,
+      });
+      setSchedule(nextForm);
+      setSavedSchedule(nextForm);
       toast.success('Ders saatleri kaydedildi');
     },
     onError: (err) => {
@@ -61,25 +73,70 @@ export default function LessonTimeSettings() {
     },
   });
 
+  const activeLessonTimes = schedule.sameEveryDay
+    ? schedule.sharedLessonTimes
+    : schedule.lessonTimesByDay[selectedDay];
+  const selectedDayOption = LESSON_DAY_OPTIONS.find(day => day.key === selectedDay) || LESSON_DAY_OPTIONS[0];
+
+  const updateActiveLessonTimes = (updater) => {
+    setSchedule(previous => {
+      if (previous.sameEveryDay) {
+        return { ...previous, sharedLessonTimes: updater(previous.sharedLessonTimes) };
+      }
+      return {
+        ...previous,
+        lessonTimesByDay: {
+          ...previous.lessonTimesByDay,
+          [selectedDay]: updater(previous.lessonTimesByDay[selectedDay]),
+        },
+      };
+    });
+  };
+
   const updateLesson = (index, field, value) => {
-    setLessonTimes(prev => prev.map((lt, i) => i === index ? { ...lt, [field]: value } : lt));
+    updateActiveLessonTimes(previous => previous.map((lesson, lessonIndex) => (
+      lessonIndex === index ? { ...lesson, [field]: value } : lesson
+    )));
   };
 
   const addLesson = () => {
-    setLessonTimes(prev => [...prev, { lesson_number: prev.length + 1, start_time: '', end_time: '' }]);
+    updateActiveLessonTimes(previous => [
+      ...previous,
+      { lesson_number: previous.length + 1, start_time: '', end_time: '' },
+    ]);
   };
 
   const removeLesson = (index) => {
-    setLessonTimes(prev => prev.filter((_, i) => i !== index).map((lt, i) => ({ ...lt, lesson_number: i + 1 })));
+    updateActiveLessonTimes(previous => previous
+      .filter((_, lessonIndex) => lessonIndex !== index)
+      .map((lesson, lessonIndex) => ({ ...lesson, lesson_number: lessonIndex + 1 })));
+  };
+
+  const handleSameEveryDayChange = (checked) => {
+    setSchedule(previous => {
+      if (!checked || hasConfiguredLessonTimes(previous.sharedLessonTimes)) {
+        return { ...previous, sameEveryDay: checked };
+      }
+      const firstConfiguredDay = LESSON_DAY_OPTIONS.find(day => (
+        hasConfiguredLessonTimes(previous.lessonTimesByDay[day.key])
+      ));
+      return {
+        ...previous,
+        sameEveryDay: true,
+        sharedLessonTimes: firstConfiguredDay
+          ? lessonTimesForEditor(previous.lessonTimesByDay[firstConfiguredDay.key])
+          : previous.sharedLessonTimes,
+      };
+    });
   };
 
   const handleSave = () => {
-    const result = validateAndNormalizeLessonTimes(lessonTimes);
+    const result = validateAndNormalizeLessonSchedule(schedule);
     if (!result.valid) {
       toast.error(result.errors[0]);
       return;
     }
-    saveMutation.mutate(result.lessonTimes);
+    saveMutation.mutate(result);
   };
 
   return (
@@ -87,7 +144,7 @@ export default function LessonTimeSettings() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-heading font-bold">Ders Saatleri</h2>
-          <p className="text-sm text-muted-foreground mt-1">Derslerin başlangıç ve bitiş saatlerini ayarlayın</p>
+          <p className="text-sm text-muted-foreground mt-1">Hafta içi, DYK ve hafta sonu ders saatlerini ayarlayın</p>
         </div>
         <Button onClick={handleSave} disabled={saveMutation.isPending || !isDirty}>
           <Save className="w-4 h-4 mr-2" />
@@ -96,13 +153,69 @@ export default function LessonTimeSettings() {
       </div>
 
       <Card>
+        <CardContent className="pt-6">
+          <div className="flex items-start gap-3">
+            <Switch
+              id="same-lesson-schedule-every-day"
+              aria-label="Her gün için aynı programı uygula"
+              checked={schedule.sameEveryDay}
+              onCheckedChange={handleSameEveryDayChange}
+            />
+            <label htmlFor="same-lesson-schedule-every-day" className="min-w-0 cursor-pointer">
+              <span className="block text-sm font-semibold">Her gün için aynı programı uygula</span>
+              <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+                Açıkken aşağıdaki tek çizelge Pazartesi’den Pazar’a uygulanır; hafta sonu dersleri de buna dahildir.
+              </span>
+            </label>
+          </div>
+        </CardContent>
+      </Card>
+
+      {!schedule.sameEveryDay && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Günlere Özel Program</CardTitle>
+            <CardDescription>DYK veya özel okul programı için Cumartesi ve Pazar saatlerini ayrı girebilirsiniz.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7" role="tablist" aria-label="Ders programı günü">
+              {LESSON_DAY_OPTIONS.map(day => {
+                const count = configuredLessonCount(schedule.lessonTimesByDay[day.key]);
+                const selected = selectedDay === day.key;
+                return (
+                  <Button
+                    key={day.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    variant={selected ? 'default' : 'outline'}
+                    className="h-auto min-h-14 flex-col gap-0.5 px-2 py-2"
+                    onClick={() => setSelectedDay(day.key)}
+                  >
+                    <span>{day.label}</span>
+                    <span className={selected ? 'text-primary-foreground/75 text-[11px]' : 'text-muted-foreground text-[11px]'}>
+                      {count ? `${count} ders` : 'Program yok'}
+                    </span>
+                  </Button>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
         <CardHeader>
-          <CardTitle>Ders Zaman Çizelgesi</CardTitle>
-          <CardDescription>Her ders için başlangıç ve bitiş saatlerini girin</CardDescription>
+          <CardTitle>{schedule.sameEveryDay ? 'Tüm Günler' : selectedDayOption.label} Ders Zaman Çizelgesi</CardTitle>
+          <CardDescription>
+            {schedule.sameEveryDay
+              ? 'Her gün kullanılacak başlangıç ve bitiş saatlerini girin.'
+              : 'Bu gün ders yapılmıyorsa saatleri boş bırakın.'}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {lessonTimes.map((lt, index) => (
+            {activeLessonTimes.map((lt, index) => (
               <div key={index} className="flex flex-wrap items-center gap-3 rounded-lg bg-muted/50 p-3 sm:flex-nowrap">
                 <div className="order-1 w-24 text-center">
                   <span className="text-sm font-bold text-primary">{lt.lesson_number}. Ders</span>

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalizeGeneralSettings,
+  validateAndNormalizeLessonSchedule,
   validateAndNormalizeLessonTimes,
   validateGeneralSettings,
   validateImageFile,
@@ -39,6 +40,33 @@ test('ders saatleri boş satırları atar ve çakışmaları reddeder', () => {
   ]);
   assert.equal(overlap.valid, false);
   assert.match(overlap.errors.join(' '), /çakışıyor/u);
+});
+
+test('aynı ders programı yedi güne kopyalanır', () => {
+  const result = validateAndNormalizeLessonSchedule({
+    sameEveryDay: true,
+    sharedLessonTimes: [{ start_time: '09:00', end_time: '09:40' }],
+    lessonTimesByDay: {},
+  });
+  assert.equal(result.valid, true);
+  assert.equal(result.lessonTimesByDay.saturday[0].start_time, '09:00');
+  assert.equal(result.lessonTimesByDay.sunday[0].end_time, '09:40');
+});
+
+test('günlere özel programda hafta sonu ayrı doğrulanır', () => {
+  const result = validateAndNormalizeLessonSchedule({
+    sameEveryDay: false,
+    sharedLessonTimes: [],
+    lessonTimesByDay: {
+      monday: [{ start_time: '08:40', end_time: '09:20' }],
+      saturday: [{ start_time: '10:00', end_time: '10:40' }],
+      sunday: [],
+    },
+  });
+  assert.equal(result.valid, true);
+  assert.equal(result.lessonTimesByDay.monday.length, 1);
+  assert.equal(result.lessonTimesByDay.saturday[0].lesson_number, 1);
+  assert.deepEqual(result.lessonTimesByDay.sunday, []);
 });
 
 test('görsel türü ve boyutu doğrulanır', () => {

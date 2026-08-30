@@ -70,6 +70,30 @@ test('cuma sonrası pazartesiye sayar', () => {
   assert.equal(status.remaining, 70 * 3600);
   assert.equal(status.sublabel, 'Pazartesi 1. derse kalan');
 });
+test('aynı program seçildiğinde hafta sonu da ders gösterir', () => {
+  const schedule = { lesson_schedule_same_every_day: true, lesson_times: times };
+  assert.equal(getLessonStatus(schedule, new Date(2026, 7, 29, 9)).type, 'lesson');
+  const fridayAfterClass = getLessonStatus(schedule, new Date(2026, 7, 28, 11));
+  assert.equal(fridayAfterClass.sublabel, 'Yarın 1. derse kalan');
+});
+test('günlere özel program Cumartesi DYK saatini kullanır', () => {
+  const schedule = {
+    lesson_schedule_same_every_day: false,
+    lesson_times: times,
+    lesson_times_by_day: {
+      monday: times,
+      tuesday: times,
+      wednesday: times,
+      thursday: times,
+      friday: times,
+      saturday: [{ lesson_number: 1, start_time: '10:00', end_time: '10:40' }],
+      sunday: [],
+    },
+  };
+  assert.equal(getLessonStatus(schedule, new Date(2026, 7, 29, 10, 10)).type, 'lesson');
+  assert.equal(getLessonStatus(schedule, new Date(2026, 7, 30, 10)).type, 'noclass');
+  assert.equal(getLessonStatus(schedule, new Date(2026, 7, 28, 11)).sublabel, 'Yarın 1. derse kalan');
+});
 test('geçersiz saatler ve ters aralıklar boş duruma düşer', () => {
   assert.equal(getLessonStatus([{ start_time:'25:99', end_time:'09:00' }], noon).type, 'empty');
   assert.equal(getLessonStatus([{ start_time:'10:00', end_time:'09:00' }], noon).type, 'empty');

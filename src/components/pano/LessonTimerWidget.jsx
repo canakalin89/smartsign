@@ -31,6 +31,6 @@ export function LessonTimerCard({ status, visible = true }) {
 export default function LessonTimerWidget({ settings }) {
   const now = useWidgetClock();
   const visible = usePageVisibility();
-  const status = getLessonStatus(settings?.lesson_times, new Date(now));
+  const status = getLessonStatus(settings, new Date(now));
   return <LessonTimerCard status={status} visible={visible} />;
 }
