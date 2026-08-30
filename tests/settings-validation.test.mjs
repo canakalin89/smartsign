@@ -42,9 +42,23 @@ test('ders saatleri boş satırları atar ve çakışmaları reddeder', () => {
   assert.match(overlap.errors.join(' '), /çakışıyor/u);
 });
 
-test('aynı ders programı yedi güne kopyalanır', () => {
+test('aynı ders programı varsayılan olarak yalnızca hafta içine kopyalanır', () => {
   const result = validateAndNormalizeLessonSchedule({
     sameEveryDay: true,
+    includeWeekend: false,
+    sharedLessonTimes: [{ start_time: '09:00', end_time: '09:40' }],
+    lessonTimesByDay: {},
+  });
+  assert.equal(result.valid, true);
+  assert.equal(result.lessonTimesByDay.friday[0].start_time, '09:00');
+  assert.deepEqual(result.lessonTimesByDay.saturday, []);
+  assert.deepEqual(result.lessonTimesByDay.sunday, []);
+});
+
+test('ayrı hafta sonu seçeneği aynı programı yedi güne kopyalar', () => {
+  const result = validateAndNormalizeLessonSchedule({
+    sameEveryDay: true,
+    includeWeekend: true,
     sharedLessonTimes: [{ start_time: '09:00', end_time: '09:40' }],
     lessonTimesByDay: {},
   });

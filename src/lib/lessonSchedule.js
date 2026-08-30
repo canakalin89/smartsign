@@ -37,6 +37,14 @@ export function hasConfiguredLessonTimes(times) {
   return (Array.isArray(times) ? times : []).some(lesson => lesson?.start_time || lesson?.end_time);
 }
 
+function storedScheduleIncludesWeekend(settings, hasStoredByDay) {
+  if (typeof settings?.lesson_schedule_include_weekend === 'boolean') {
+    return settings.lesson_schedule_include_weekend;
+  }
+  if (settings?.lesson_schedule_same_every_day !== true || !hasStoredByDay) return false;
+  return ['saturday', 'sunday'].some(day => hasConfiguredLessonTimes(settings.lesson_times_by_day?.[day]));
+}
+
 export function readLessonSchedule(settings = {}) {
   const legacyTimes = copyLessonTimes(settings?.lesson_times);
   const storedByDay = settings?.lesson_times_by_day;
@@ -56,6 +64,7 @@ export function readLessonSchedule(settings = {}) {
 
   return {
     sameEveryDay: settings?.lesson_schedule_same_every_day === true,
+    includeWeekend: storedScheduleIncludesWeekend(settings, hasStoredByDay),
     sharedLessonTimes,
     lessonTimesByDay,
   };
@@ -76,7 +85,12 @@ export function resolveLessonTimesForDate(scheduleOrTimes, date) {
   }
 
   const settings = scheduleOrTimes || {};
-  if (settings.lesson_schedule_same_every_day === true) return settings.lesson_times || [];
+  if (settings.lesson_schedule_same_every_day === true) {
+    const weekend = [0, 6].includes(date.getDay());
+    const hasStoredByDay = settings.lesson_times_by_day && typeof settings.lesson_times_by_day === 'object';
+    const includeWeekend = storedScheduleIncludesWeekend(settings, hasStoredByDay);
+    return weekend && !includeWeekend ? [] : (settings.lesson_times || []);
+  }
   if (settings.lesson_times_by_day && typeof settings.lesson_times_by_day === 'object') {
     return settings.lesson_times_by_day[dayKeyForDate(date)] || [];
   }

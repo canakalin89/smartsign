@@ -70,11 +70,32 @@ test('cuma sonrası pazartesiye sayar', () => {
   assert.equal(status.remaining, 70 * 3600);
   assert.equal(status.sublabel, 'Pazartesi 1. derse kalan');
 });
-test('aynı program seçildiğinde hafta sonu da ders gösterir', () => {
-  const schedule = { lesson_schedule_same_every_day: true, lesson_times: times };
-  assert.equal(getLessonStatus(schedule, new Date(2026, 7, 29, 9)).type, 'lesson');
+test('aynı hafta içi programı hafta sonunu dışarıda bırakır', () => {
+  const schedule = {
+    lesson_schedule_same_every_day: true,
+    lesson_schedule_include_weekend: false,
+    lesson_times: times,
+  };
+  assert.equal(getLessonStatus(schedule, new Date(2026, 7, 29, 9)).type, 'noclass');
   const fridayAfterClass = getLessonStatus(schedule, new Date(2026, 7, 28, 11));
-  assert.equal(fridayAfterClass.sublabel, 'Yarın 1. derse kalan');
+  assert.equal(fridayAfterClass.sublabel, 'Pazartesi 1. derse kalan');
+});
+test('ayrı hafta sonu seçeneği aynı programı Cumartesi ve Pazar da çalıştırır', () => {
+  const schedule = {
+    lesson_schedule_same_every_day: true,
+    lesson_schedule_include_weekend: true,
+    lesson_times: times,
+  };
+  assert.equal(getLessonStatus(schedule, new Date(2026, 7, 29, 9)).type, 'lesson');
+  assert.equal(getLessonStatus(schedule, new Date(2026, 7, 28, 11)).sublabel, 'Yarın 1. derse kalan');
+});
+test('önceki sürümde yedi güne kaydedilmiş ortak program korunur', () => {
+  const schedule = {
+    lesson_schedule_same_every_day: true,
+    lesson_times: times,
+    lesson_times_by_day: { saturday: times, sunday: times },
+  };
+  assert.equal(getLessonStatus(schedule, new Date(2026, 7, 29, 9)).type, 'lesson');
 });
 test('günlere özel program Cumartesi DYK saatini kullanır', () => {
   const schedule = {

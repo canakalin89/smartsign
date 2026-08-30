@@ -94,16 +94,21 @@ export function validateAndNormalizeLessonTimes(lessonTimes) {
   return { valid: errors.length === 0, errors, lessonTimes: normalized };
 }
 
-export function validateAndNormalizeLessonSchedule({ sameEveryDay, sharedLessonTimes, lessonTimesByDay }) {
+export function validateAndNormalizeLessonSchedule({ sameEveryDay, includeWeekend, sharedLessonTimes, lessonTimesByDay }) {
   if (sameEveryDay) {
     const result = validateAndNormalizeLessonTimes(sharedLessonTimes);
     const normalizedByDay = Object.fromEntries(
-      LESSON_DAY_OPTIONS.map(day => [day.key, result.lessonTimes.map(lesson => ({ ...lesson }))]),
+      LESSON_DAY_OPTIONS.map(day => {
+        const isWeekend = [0, 6].includes(day.dayIndex);
+        const lessons = isWeekend && !includeWeekend ? [] : result.lessonTimes.map(lesson => ({ ...lesson }));
+        return [day.key, lessons];
+      }),
     );
     return {
       valid: result.valid,
       errors: result.errors,
       sameEveryDay: true,
+      includeWeekend: includeWeekend === true,
       lessonTimes: result.lessonTimes,
       lessonTimesByDay: normalizedByDay,
     };
@@ -120,6 +125,7 @@ export function validateAndNormalizeLessonSchedule({ sameEveryDay, sharedLessonT
     valid: errors.length === 0,
     errors,
     sameEveryDay: false,
+    includeWeekend: false,
     lessonTimes: normalizedByDay.monday || [],
     lessonTimesByDay: normalizedByDay,
   };

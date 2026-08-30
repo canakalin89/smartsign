@@ -48,6 +48,7 @@ export default function LessonTimeSettings() {
     mutationFn: async (nextSchedule) => {
       const payload = {
         lesson_schedule_same_every_day: nextSchedule.sameEveryDay,
+        lesson_schedule_include_weekend: nextSchedule.includeWeekend,
         lesson_times: nextSchedule.lessonTimes,
         lesson_times_by_day: nextSchedule.lessonTimesByDay,
       };
@@ -60,6 +61,7 @@ export default function LessonTimeSettings() {
       queryClient.invalidateQueries({ queryKey: ['settings'] });
       const nextForm = readLessonSchedule({
         lesson_schedule_same_every_day: nextSchedule.sameEveryDay,
+        lesson_schedule_include_weekend: nextSchedule.includeWeekend,
         lesson_times: nextSchedule.lessonTimes,
         lesson_times_by_day: nextSchedule.lessonTimesByDay,
       });
@@ -157,17 +159,33 @@ export default function LessonTimeSettings() {
           <div className="flex items-start gap-3">
             <Switch
               id="same-lesson-schedule-every-day"
-              aria-label="Her gün için aynı programı uygula"
+              aria-label="Hafta içi her gün aynı programı uygula"
               checked={schedule.sameEveryDay}
               onCheckedChange={handleSameEveryDayChange}
             />
             <label htmlFor="same-lesson-schedule-every-day" className="min-w-0 cursor-pointer">
-              <span className="block text-sm font-semibold">Her gün için aynı programı uygula</span>
+              <span className="block text-sm font-semibold">Hafta içi her gün aynı programı uygula</span>
               <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
-                Açıkken aşağıdaki tek çizelge Pazartesi’den Pazar’a uygulanır; hafta sonu dersleri de buna dahildir.
+                Açıkken aşağıdaki tek çizelge Pazartesi’den Cuma’ya uygulanır.
               </span>
             </label>
           </div>
+          {schedule.sameEveryDay && (
+            <div className="mt-5 flex items-start gap-3 border-t pt-5">
+              <Switch
+                id="include-weekend-in-lesson-schedule"
+                aria-label="Aynı programı hafta sonuna da uygula"
+                checked={schedule.includeWeekend}
+                onCheckedChange={checked => setSchedule(previous => ({ ...previous, includeWeekend: checked }))}
+              />
+              <label htmlFor="include-weekend-in-lesson-schedule" className="min-w-0 cursor-pointer">
+                <span className="block text-sm font-semibold">Aynı programı hafta sonuna da uygula</span>
+                <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+                  Açıkken aynı ders saatleri Cumartesi ve Pazar günlerinde de kullanılır.
+                </span>
+              </label>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -206,10 +224,14 @@ export default function LessonTimeSettings() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{schedule.sameEveryDay ? 'Tüm Günler' : selectedDayOption.label} Ders Zaman Çizelgesi</CardTitle>
+          <CardTitle>
+            {schedule.sameEveryDay
+              ? (schedule.includeWeekend ? 'Tüm Hafta' : 'Hafta İçi')
+              : selectedDayOption.label} Ders Zaman Çizelgesi
+          </CardTitle>
           <CardDescription>
             {schedule.sameEveryDay
-              ? 'Her gün kullanılacak başlangıç ve bitiş saatlerini girin.'
+              ? `${schedule.includeWeekend ? 'Haftanın her günü' : 'Pazartesi-Cuma günleri'} kullanılacak başlangıç ve bitiş saatlerini girin.`
               : 'Bu gün ders yapılmıyorsa saatleri boş bırakın.'}
           </CardDescription>
         </CardHeader>
