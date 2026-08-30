@@ -75,6 +75,14 @@ yalnızca bir kez kaydedilir.
 `grid-sizing.test.mjs`, farklı çözünürlüklerde son grid satırının ayrılan alt
 güvenlik payıyla birlikte footer sınırından önce bittiğini doğrular.
 
+## Pano sağlığı ve YouTube
+
+`health-status.test.mjs`, hava/haber başarı zamanı, son yedek zamanı ve depolama
+kullanım yüzdesini sınar. `youtube.test.mjs`; video, canlı yayın, kısa bağlantı ve
+yalnızca oynatma listesi URL'lerinin tanınmasını, geçersiz adreslerin reddini ve
+oynatma hata mesajlarını doğrular. Gerçek oynatılabilirlik kontrolü yönetim
+panelindeki **Bağlantıyı Test Et** ve **Tümünü Test Et** düğmeleriyle yapılır.
+
 ## PWA güncellemesi ve sunucu URL testi
 
 `pwa-update.test.mjs`, yeni sürümün 04.00 öncesinde aynı geceye; 04.00 ve

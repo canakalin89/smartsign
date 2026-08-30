@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState, useId } from 'react';
+import { MonitorOff } from 'lucide-react';
 import { reportError } from '@/lib/logger';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
-import { getYouTubePlaylistId, getYouTubeVideoId, loadYouTubeAPI } from '@/lib/youtube';
+import { getYouTubeErrorMessage, getYouTubePlaylistId, getYouTubeVideoId, loadYouTubeAPI } from '@/lib/youtube';
 
 export default function YouTubeWidget({ video, editMode }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, ''); // YT API DOM ID için güvenli
@@ -11,6 +12,8 @@ export default function YouTubeWidget({ video, editMode }) {
   const playerRef = useRef(null);
   const visibleRef = useRef(isPageVisible);
   const [status, setStatus] = useState('loading'); // loading | ready | error | empty
+  const [errorMessage, setErrorMessage] = useState('Video şu anda kullanılamıyor');
+  const [retryKey, setRetryKey] = useState(0);
 
   const videoId = video ? getYouTubeVideoId(video.url) : null;
   const playlistId = video ? getYouTubePlaylistId(video.url) : null;
@@ -25,6 +28,8 @@ export default function YouTubeWidget({ video, editMode }) {
     if (!videoId && !playlistId) { setStatus('error'); return; }
 
     let cancelled = false;
+    setStatus('loading');
+    setErrorMessage('Video şu anda kullanılamıyor');
 
     loadYouTubeAPI().then((YT) => {
       if (cancelled) return;
@@ -46,10 +51,11 @@ export default function YouTubeWidget({ video, editMode }) {
         controls: video.controls !== false ? 1 : 0,
         fs: 1,
         playsinline: 1,
+        ...(playlistId ? { listType: 'playlist', list: playlistId } : {}),
       };
 
-      // Oynatma listesi playerVars (listType/list) ile güvenilir yüklenmiyor;
-      // aşağıda oynatıcı hazır olduğunda loadPlaylist/cuePlaylist ile yükleniyor.
+      // Playlist-only bağlantıda constructor'ın boş video hatası vermemesi için
+      // list parametreleri baştan verilir; hazır olduğunda liste ayrıca yüklenir.
       if (!playlistId && video.loop !== false && videoId) {
         playerVars.loop = 1;
         playerVars.playlist = videoId; // tek video loop için bu gerekli
@@ -57,7 +63,7 @@ export default function YouTubeWidget({ video, editMode }) {
 
       try {
         playerRef.current = new YT.Player(playerId, {
-          videoId: videoId || undefined,
+          ...(videoId ? { videoId } : {}),
           playerVars,
           events: {
             onReady: (e) => {
@@ -84,13 +90,22 @@ export default function YouTubeWidget({ video, editMode }) {
                 try { e.target.pauseVideo(); } catch { /* ignore */ }
               }
             },
-            onError: () => setStatus('error'),
+            onError: event => {
+              setErrorMessage(getYouTubeErrorMessage(event.data));
+              setStatus('error');
+            },
           },
         });
       } catch (err) {
         reportError('[youtube-widget] oynatıcı başlatılamadı', err);
+        setErrorMessage(err?.message || 'Video şu anda kullanılamıyor');
         setStatus('error');
       }
+    }).catch(err => {
+      if (cancelled) return;
+      reportError('[youtube-widget] YouTube servisine ulaşılamadı', err);
+      setErrorMessage(err?.message || 'YouTube servisine ulaşılamıyor');
+      setStatus('error');
     });
 
     return () => {
@@ -100,7 +115,13 @@ export default function YouTubeWidget({ video, editMode }) {
         playerRef.current = null;
       }
     };
-  }, [video?.id, video?.url, video?.autoplay, video?.muted, video?.controls, video?.loop, videoId, playlistId, playerId, editMode]);
+  }, [video?.id, video?.url, video?.autoplay, video?.muted, video?.controls, video?.loop, videoId, playlistId, playerId, editMode, retryKey]);
+
+  useEffect(() => {
+    if (status !== 'error' || editMode) return undefined;
+    const timer = window.setTimeout(() => setRetryKey(value => value + 1), 60000);
+    return () => window.clearTimeout(timer);
+  }, [editMode, status]);
 
   useEffect(() => {
     if (!playerRef.current) return;
@@ -136,9 +157,9 @@ export default function YouTubeWidget({ video, editMode }) {
   }
 
   return (
-    <div ref={containerRef} className="w-full h-full relative bg-black">
+    <div ref={containerRef} className="w-full h-full relative overflow-hidden bg-slate-950">
       {/* Mount noktası: YT.Player burayı iframe ile değiştirir */}
-      <div id={playerId} className="w-full h-full" style={{ pointerEvents: editMode ? 'none' : 'auto' }} />
+      <div id={playerId} className={`w-full h-full transition-opacity ${status === 'error' ? 'opacity-0' : 'opacity-100'}`} style={{ pointerEvents: editMode ? 'none' : 'auto' }} />
 
       {status === 'loading' && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/40 pointer-events-none">
@@ -147,13 +168,18 @@ export default function YouTubeWidget({ video, editMode }) {
       )}
 
       {status === 'error' && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/70 pointer-events-none">
-          <p className="text-red-300 text-xs px-4 text-center">Video oynatılamadı</p>
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 p-5 text-center pointer-events-none">
+          <div className="rounded-full border border-white/10 bg-white/5 p-3"><MonitorOff className="h-7 w-7 text-slate-300" /></div>
+          <div>
+            <p className="text-sm font-bold text-slate-100">{video?.title || 'YouTube içeriği'}</p>
+            <p className="mt-1 text-xs text-slate-400">{errorMessage}</p>
+            <p className="mt-2 text-[10px] font-medium uppercase tracking-wider text-slate-500">Bağlantı otomatik yeniden denenecek</p>
+          </div>
         </div>
       )}
 
       {/* Başlık overlay */}
-      {video?.title && status !== 'loading' && (
+      {video?.title && status === 'ready' && (
         <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-black/70 to-transparent z-10 px-3 py-2 pointer-events-none">
           <p className="text-white text-xs font-bold leading-tight" style={{ overflowWrap: 'anywhere' }}>
             {video.title}

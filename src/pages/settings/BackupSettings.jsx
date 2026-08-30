@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Download, Upload, AlertTriangle, Database, CheckCircle2, X, Monitor } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportError, reportWarning } from '@/lib/logger';
+import { recordBackupCreated } from '@/lib/healthStatus';
 import {
   BACKUP_ENTITY_MAP,
   BACKUP_LOCAL_KEYS,
@@ -109,6 +110,7 @@ export default function BackupSettings() {
     try {
       const payload = await buildBackupPayload();
       downloadPayload(payload);
+      recordBackupCreated();
       const totalRows = Object.values(payload.entities).reduce((sum, rows) => sum + rows.length, 0);
       toast.success(`Yedek indirildi (${totalRows} kayıt)`);
     } catch (err) {

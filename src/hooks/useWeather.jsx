@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { reportWarning } from '@/lib/logger';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
+import { recordHealthSuccess } from '@/lib/healthStatus';
 
 // Tarayıcı open-meteo.com'a doğrudan bağlanamayabiliyor (CSP kuralı ya da okul
 // ağı filtresi). İstekler önce kendi alan adımızdaki vekil üzerinden denenir,
@@ -146,6 +147,7 @@ export function useWeather(settings) {
         if (cancelled) return;
         setCityName(name);
         setWeather(current);
+        recordHealthSuccess('weather');
         failures = 0;
         schedule(REFRESH_MS);
       } catch (err) {

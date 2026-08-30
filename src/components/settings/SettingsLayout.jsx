@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { Settings, Users, Megaphone, Image, Cake, Clock, Monitor, GraduationCap, Puzzle, Play, DatabaseBackup, Menu, X } from 'lucide-react';
+import { Settings, Users, Megaphone, Image, Cake, Clock, Monitor, GraduationCap, Puzzle, Play, DatabaseBackup, Activity, Menu, X } from 'lucide-react';
 
 const NAV_GROUPS = [
   {
@@ -26,7 +26,10 @@ const NAV_GROUPS = [
   },
   {
     label: 'Sistem',
-    items: [{ path: '/settings/backup', label: 'Yedekleme', icon: DatabaseBackup }],
+    items: [
+      { path: '/settings/health', label: 'Pano Sağlığı', icon: Activity },
+      { path: '/settings/backup', label: 'Yedekleme', icon: DatabaseBackup },
+    ],
   },
 ];
 

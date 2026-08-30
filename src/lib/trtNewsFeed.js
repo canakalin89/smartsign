@@ -1,3 +1,5 @@
+import { recordHealthSuccess } from './healthStatus.js';
+
 export const TRT_EGITIM_RSS = 'https://www.trthaber.com/egitim_articles.rss';
 
 const NEWS_ENDPOINTS = [
@@ -90,7 +92,9 @@ export async function fetchTrtEducationNews() {
         cache: 'no-store',
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return parseRss(await response.text());
+      const news = parseRss(await response.text());
+      if (news.length > 0) recordHealthSuccess('news');
+      return news;
     } catch (err) {
       lastError = err;
     }

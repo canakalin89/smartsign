@@ -5,15 +5,16 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Trash2, Plus, ArrowUp, ArrowDown, Save, MonitorPlay } from 'lucide-react';
+import { Trash2, Plus, ArrowUp, ArrowDown, Save, MonitorPlay, PlayCircle, LoaderCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportError } from '@/lib/logger';
-import { getYouTubeVideoId } from '@/lib/youtube';
+import { isSupportedYouTubeUrl, testYouTubeSource } from '@/lib/youtube';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges.jsx';
 
 function YouTubeVideoCard({ video, index, total, onSave, onOptionChange, onMove, onDelete, onDirtyChange }) {
   const [title, setTitle] = useState(video.title || '');
   const [url, setUrl] = useState(video.url || '');
+  const [testing, setTesting] = useState(false);
   useEffect(() => {
     setTitle(video.title || '');
     setUrl(video.url || '');
@@ -23,6 +24,22 @@ function YouTubeVideoCard({ video, index, total, onSave, onOptionChange, onMove,
     onDirtyChange(video.id, dirty);
     return () => onDirtyChange(video.id, false);
   }, [dirty, onDirtyChange, video.id]);
+
+  const handleTest = async () => {
+    if (!isSupportedYouTubeUrl(url.trim())) {
+      toast.error('Geçerli bir video veya oynatma listesi bağlantısı girin');
+      return;
+    }
+    setTesting(true);
+    try {
+      const result = await testYouTubeSource(url.trim());
+      toast.success(result.kind === 'playlist' ? 'Oynatma listesi kullanılabilir' : 'Video oynatılabilir');
+    } catch (error) {
+      toast.error(error?.message || 'YouTube içeriği oynatılamıyor');
+    } finally {
+      setTesting(false);
+    }
+  };
 
   return (
     <Card className="overflow-hidden">
@@ -37,7 +54,12 @@ function YouTubeVideoCard({ video, index, total, onSave, onOptionChange, onMove,
           <Button variant="destructive" size="icon" aria-label="YouTube widget videosunu sil" onClick={() => onDelete(video)}><Trash2 className="h-4 w-4" /></Button>
         </div>
 
-        <Input value={url} onChange={event => setUrl(event.target.value)} aria-label="YouTube widget video adresi" placeholder="https://www.youtube.com/watch?v=..." className="h-9 text-sm" />
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Input value={url} onChange={event => setUrl(event.target.value)} aria-label="YouTube widget video adresi" placeholder="https://www.youtube.com/watch?v=..." className="h-9 flex-1 text-sm" />
+          <Button type="button" variant="outline" size="sm" onClick={handleTest} disabled={testing}>
+            {testing ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <PlayCircle className="mr-2 h-4 w-4" />} Bağlantıyı Test Et
+          </Button>
+        </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <div className="flex items-center gap-2">
@@ -72,6 +94,7 @@ export default function YouTubeSettings() {
   const [dirtyVideoIds, setDirtyVideoIds] = useState([]);
   const [newUrl, setNewUrl] = useState('');
   const [newTitle, setNewTitle] = useState('');
+  const [testingNew, setTestingNew] = useState(false);
   const handleVideoDirtyChange = useCallback((id, dirty) => {
     setDirtyVideoIds(previous => {
       const next = new Set(previous);
@@ -148,8 +171,8 @@ export default function YouTubeSettings() {
       toast.error('YouTube URL giriniz');
       return;
     }
-    if (!getYouTubeVideoId(url)) {
-      toast.error('Geçersiz YouTube URL');
+    if (!isSupportedYouTubeUrl(url)) {
+      toast.error('Geçerli bir video veya oynatma listesi bağlantısı girin');
       return;
     }
     createMutation.mutate({
@@ -166,13 +189,30 @@ export default function YouTubeSettings() {
 
   const handleSave = (id, draft) => {
     const url = draft.url.trim();
-    if (!getYouTubeVideoId(url)) {
-      toast.error('Geçerli bir YouTube URL girin');
+    if (!isSupportedYouTubeUrl(url)) {
+      toast.error('Geçerli bir video veya oynatma listesi bağlantısı girin');
       return;
     }
     updateMutation.mutate({ id, data: { title: draft.title.trim() || 'YouTube Videosu', url } }, {
       onSuccess: () => toast.success('Video bilgileri kaydedildi'),
     });
+  };
+
+  const handleTestNew = async () => {
+    const url = newUrl.trim();
+    if (!isSupportedYouTubeUrl(url)) {
+      toast.error('Geçerli bir video veya oynatma listesi bağlantısı girin');
+      return;
+    }
+    setTestingNew(true);
+    try {
+      const result = await testYouTubeSource(url);
+      toast.success(result.kind === 'playlist' ? 'Oynatma listesi kullanılabilir' : 'Video oynatılabilir');
+    } catch (error) {
+      toast.error(error?.message || 'YouTube içeriği oynatılamıyor');
+    } finally {
+      setTestingNew(false);
+    }
   };
 
   return (
@@ -185,12 +225,17 @@ export default function YouTubeSettings() {
       <Card>
         <CardHeader>
           <CardTitle>Widgeta Video Ekle</CardTitle>
-          <CardDescription>Video, canlı yayın veya playlist bağlantısı ekleyin. Birden fazla kayıt widget içinde sırayla oynatılabilir.</CardDescription>
+          <CardDescription>Video, canlı yayın veya oynatma listesi bağlantısı ekleyin. Her kayıt panoya ayrı bir widget olarak yerleştirilir; oynatma listesi kendi içinde sırayla oynar.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <Input aria-label="Yeni YouTube widget video başlığı" placeholder="Başlık (isteğe bağlı)" value={newTitle} onChange={event => setNewTitle(event.target.value)} />
-          <Input aria-label="Yeni YouTube widget video adresi" placeholder="https://www.youtube.com/watch?v=..." value={newUrl} onChange={event => setNewUrl(event.target.value)} onKeyDown={event => event.key === 'Enter' && handleAdd()} />
-          <Button onClick={handleAdd} disabled={createMutation.isPending} className="w-full"><Plus className="mr-2 h-4 w-4" /> Video Ekle</Button>
+          <Input aria-label="Yeni YouTube widget video adresi" placeholder="Video veya oynatma listesi bağlantısı" value={newUrl} onChange={event => setNewUrl(event.target.value)} onKeyDown={event => event.key === 'Enter' && handleAdd()} />
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button type="button" variant="outline" onClick={handleTestNew} disabled={testingNew}>
+              {testingNew ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <PlayCircle className="mr-2 h-4 w-4" />} Bağlantıyı Test Et
+            </Button>
+            <Button onClick={handleAdd} disabled={createMutation.isPending}><Plus className="mr-2 h-4 w-4" /> Video Ekle</Button>
+          </div>
         </CardContent>
       </Card>
 

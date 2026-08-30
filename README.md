@@ -34,6 +34,7 @@ PikselPano; okul yoneticileri, ogretmenler ve okulda dijital pano kullanmak iste
 - `/settings/youtube` - YouTube listesi
 - `/settings/custom-modules` - Ozel modul alanlari
 - `/settings/backup` - Yedekleme ve geri yukleme
+- `/settings/health` - Pano sagligi ve YouTube kaynak kontrolu
 
 ## Düzeni koruyarak widget ekleme
 
@@ -115,6 +116,15 @@ ekranı hemen güncelleyebilir; bildirim kapatılırsa pano gece 04.00'te otomat
 yenilenir. Böylece 7/24 açık ekranlar eski sürümde kalmaz ve okul saatlerinde
 beklenmedik bir yenileme yapılmaz. Vercel SPA yönlendirmesi sayesinde `/display`
 ve ayar sayfaları doğrudan açıldığında veya yenilendiğinde de çalışır.
+
+## Pano sagligi ve YouTube dayanikliligi
+
+`/settings/health` sayfasi; internet, PWA, ekran, yerel depolama, son hava/haber
+verisi ve son yedek zamanini tek yerde gosterir. Aktif YouTube widget ve slayt
+kaynaklari gercek oynaticiyla topluca test edilebilir. Video, canli yayin ve
+yalnizca oynatma listesi iceren YouTube baglantilari desteklenir. Oynatilamayan
+bagimsiz video siyah ekran birakmak yerine notr bir bilgi kartina duser ve belirli
+araliklarla yeniden denenir; slayt alaninda baska icerik varsa siradakine gecilir.
 
 ## Komutlar
 

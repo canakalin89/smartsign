@@ -1,16 +1,19 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef, useId } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Image as ImageIcon } from 'lucide-react';
+import { Image as ImageIcon, MonitorOff } from 'lucide-react';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 import { reportError } from '@/lib/logger';
-import { getYouTubePlaylistId, getYouTubeVideoId, loadYouTubeAPI } from '@/lib/youtube';
+import { getYouTubeErrorMessage, getYouTubePlaylistId, getYouTubeVideoId, loadYouTubeAPI } from '@/lib/youtube';
 
 function YouTubeSlide({ slide, shouldLoop, onEnded, isPageVisible }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const playerId = `slideshow-yt-${uid}`;
   const playerRef = useRef(null);
   const visibleRef = useRef(isPageVisible);
+  const [status, setStatus] = useState('loading');
+  const [errorMessage, setErrorMessage] = useState('İçerik şu anda kullanılamıyor');
+  const [retryKey, setRetryKey] = useState(0);
   const videoId = getYouTubeVideoId(slide?.image_url);
   const playlistId = getYouTubePlaylistId(slide?.image_url);
 
@@ -22,6 +25,15 @@ function YouTubeSlide({ slide, shouldLoop, onEnded, isPageVisible }) {
     if (!slide || (!videoId && !playlistId)) return;
 
     let cancelled = false;
+    let advanceTimer = null;
+    setStatus('loading');
+    setErrorMessage('İçerik şu anda kullanılamıyor');
+    const fail = (message) => {
+      if (cancelled) return;
+      setErrorMessage(message || 'İçerik şu anda kullanılamıyor');
+      setStatus('error');
+      if (!shouldLoop) advanceTimer = window.setTimeout(onEnded, 2500);
+    };
     loadYouTubeAPI().then((YT) => {
       if (cancelled) return;
 
@@ -41,10 +53,11 @@ function YouTubeSlide({ slide, shouldLoop, onEnded, isPageVisible }) {
         controls: 1,
         fs: 1,
         playsinline: 1,
+        ...(playlistId ? { listType: 'playlist', list: playlistId } : {}),
       };
 
-      // Oynatma listesi playerVars (listType/list) ile güvenilir yüklenmiyor;
-      // aşağıda oynatıcı hazır olduğunda loadPlaylist/cuePlaylist ile yükleniyor.
+      // Playlist-only bağlantıda constructor'ın boş video hatası vermemesi için
+      // list parametreleri baştan verilir; hazır olduğunda liste ayrıca yüklenir.
       if (!playlistId && shouldLoop && slide.youtube_loop !== false && videoId) {
         playerVars.loop = 1;
         playerVars.playlist = videoId;
@@ -54,10 +67,11 @@ function YouTubeSlide({ slide, shouldLoop, onEnded, isPageVisible }) {
         playerRef.current = new YT.Player(playerId, {
           width: '100%',
           height: '100%',
-          videoId: videoId || undefined,
+          ...(videoId ? { videoId } : {}),
           playerVars,
           events: {
             onReady: (e) => {
+              setStatus('ready');
               if (slide.youtube_mute !== false) {
                 try { e.target.mute(); } catch { /* ignore */ }
               }
@@ -70,7 +84,7 @@ function YouTubeSlide({ slide, shouldLoop, onEnded, isPageVisible }) {
                   if (shouldLoop && slide.youtube_loop !== false) e.target.setLoop(true);
                 } catch (err) {
                   reportError('[slideshow] oynatma listesi yüklenemedi', err);
-                  onEnded();
+                  fail(err?.message);
                 }
                 return;
               }
@@ -87,24 +101,34 @@ function YouTubeSlide({ slide, shouldLoop, onEnded, isPageVisible }) {
             },
             onError: (e) => {
               reportError('[slideshow] YouTube slayt oynatılamadı', e);
-              onEnded();
+              fail(getYouTubeErrorMessage(e.data));
             },
           },
         });
       } catch (err) {
         reportError('[slideshow] YouTube oynatıcı başlatılamadı', err);
-        onEnded();
+        fail(err?.message);
       }
+    }).catch(err => {
+      reportError('[slideshow] YouTube servisine ulaşılamadı', err);
+      fail(err?.message || 'YouTube servisine ulaşılamıyor');
     });
 
     return () => {
       cancelled = true;
+      if (advanceTimer) window.clearTimeout(advanceTimer);
       if (playerRef.current) {
         try { playerRef.current.destroy(); } catch { /* ignore */ }
         playerRef.current = null;
       }
     };
-  }, [slide?.id, slide?.image_url, slide?.youtube_autoplay, slide?.youtube_mute, slide?.youtube_loop, videoId, playlistId, playerId, shouldLoop, onEnded]);
+  }, [slide?.id, slide?.image_url, slide?.youtube_autoplay, slide?.youtube_mute, slide?.youtube_loop, videoId, playlistId, playerId, shouldLoop, onEnded, retryKey]);
+
+  useEffect(() => {
+    if (status !== 'error' || !shouldLoop) return undefined;
+    const timer = window.setTimeout(() => setRetryKey(value => value + 1), 60000);
+    return () => window.clearTimeout(timer);
+  }, [shouldLoop, status]);
 
   useEffect(() => {
     if (!playerRef.current) return;
@@ -125,7 +149,18 @@ function YouTubeSlide({ slide, shouldLoop, onEnded, isPageVisible }) {
     );
   }
 
-  return <div id={playerId} className="absolute inset-0 w-full h-full" />;
+  return (
+    <div className="absolute inset-0 overflow-hidden bg-slate-950">
+      <div id={playerId} className={`absolute inset-0 h-full w-full transition-opacity ${status === 'error' ? 'opacity-0' : 'opacity-100'}`} />
+      {status === 'loading' ? <div className="absolute inset-0 flex items-center justify-center bg-slate-950/50"><div className="h-7 w-7 animate-spin rounded-full border-2 border-white/30 border-t-white" /></div> : null}
+      {status === 'error' ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 p-5 text-center">
+          <div className="rounded-full border border-white/10 bg-white/5 p-3"><MonitorOff className="h-7 w-7 text-slate-300" /></div>
+          <div><p className="text-sm font-bold text-slate-100">{slide?.title || 'YouTube içeriği'}</p><p className="mt-1 text-xs text-slate-400">{errorMessage}</p></div>
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 /* ─── Component ─── */

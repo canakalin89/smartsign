@@ -8,11 +8,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { Label } from '@/components/ui/label';
-import { Upload, Trash2, Image as ImageIcon, FolderOpen, MonitorPlay, Save, Timer, ArrowUp, ArrowDown } from 'lucide-react';
+import { Upload, Trash2, Image as ImageIcon, FolderOpen, MonitorPlay, Save, Timer, ArrowUp, ArrowDown, PlayCircle, LoaderCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { localUploadFile } from '@/lib/localUpload';
 import { reportError } from '@/lib/logger';
-import { getYouTubeThumbnail, getYouTubeVideoId } from '@/lib/youtube';
+import { getYouTubeThumbnail, isSupportedYouTubeUrl, testYouTubeSource } from '@/lib/youtube';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges.jsx';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
@@ -98,6 +98,7 @@ export default function SlideSettings() {
   const [ytAutoplay, setYtAutoplay] = useState(true);
   const [ytMute, setYtMute] = useState(true);
   const [ytLoop, setYtLoop] = useState(false);
+  const [ytTesting, setYtTesting] = useState(false);
   const [slideIntervalDraft, setSlideIntervalDraft] = useState(5);
   const handleSlideDirtyChange = useCallback((id, dirty) => {
     setDirtySlideIds(previous => {
@@ -289,8 +290,8 @@ export default function SlideSettings() {
       toast.error('YouTube URL giriniz');
       return;
     }
-    if (!getYouTubeVideoId(youtubeUrl)) {
-      toast.error('Geçersiz YouTube URL');
+    if (!isSupportedYouTubeUrl(youtubeUrl)) {
+      toast.error('Geçerli bir video veya oynatma listesi bağlantısı girin');
       return;
     }
     createMutation.mutate({
@@ -304,6 +305,23 @@ export default function SlideSettings() {
       order: slides?.length || 0,
       is_active: true,
     }, { onSuccess: () => setYoutubeUrl('') });
+  };
+
+  const handleTestYouTube = async () => {
+    const url = youtubeUrl.trim();
+    if (!isSupportedYouTubeUrl(url)) {
+      toast.error('Geçerli bir video veya oynatma listesi bağlantısı girin');
+      return;
+    }
+    setYtTesting(true);
+    try {
+      const result = await testYouTubeSource(url);
+      toast.success(result.kind === 'playlist' ? 'Oynatma listesi kullanılabilir' : 'Video oynatılabilir');
+    } catch (error) {
+      toast.error(error?.message || 'YouTube içeriği oynatılamıyor');
+    } finally {
+      setYtTesting(false);
+    }
   };
 
   return (
@@ -394,7 +412,7 @@ export default function SlideSettings() {
         <CardContent className="space-y-3">
           <Input
             aria-label="Slayt içine eklenecek YouTube adresi"
-            placeholder="https://www.youtube.com/watch?v=..."
+            placeholder="Video veya oynatma listesi bağlantısı"
             value={youtubeUrl}
             onChange={(e) => setYoutubeUrl(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleAddYouTube()}
@@ -413,9 +431,14 @@ export default function SlideSettings() {
               <label className="text-xs font-medium text-slate-600">Tekrar</label>
             </div>
           </div>
-          <Button onClick={handleAddYouTube} variant="outline" className="w-full">
-            <MonitorPlay className="w-4 h-4 mr-2" /> YouTube Slayt Ekle
-          </Button>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button type="button" onClick={handleTestYouTube} variant="outline" disabled={ytTesting}>
+              {ytTesting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <PlayCircle className="mr-2 h-4 w-4" />} Bağlantıyı Test Et
+            </Button>
+            <Button onClick={handleAddYouTube} variant="outline">
+              <MonitorPlay className="w-4 h-4 mr-2" /> YouTube Slayt Ekle
+            </Button>
+          </div>
         </CardContent>
       </Card>
 
