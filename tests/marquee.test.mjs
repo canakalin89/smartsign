@@ -3,14 +3,21 @@ import assert from 'node:assert/strict';
 import {
   marqueeDuration,
   marqueePixelsPerSecond,
-  normalizeMarqueeText,
+  nextMarqueeIndex,
+  normalizeMarqueeLines,
 } from '../src/lib/marquee.js';
 
-test('kayan yazı satırları boşluklar temizlenerek tek akışta birleşir', () => {
-  assert.equal(
-    normalizeMarqueeText(' Birinci duyuru \n\n İkinci duyuru  '),
-    'Birinci duyuru • İkinci duyuru',
+test('kayan yazı satırları ayrı mesajlar olarak korunur', () => {
+  assert.deepEqual(
+    normalizeMarqueeLines(' Birinci duyuru \n\n İkinci duyuru  '),
+    ['Birinci duyuru', 'İkinci duyuru'],
   );
+});
+
+test('mesaj sırası son satırdan sonra başa döner', () => {
+  assert.equal(nextMarqueeIndex(0, 3), 1);
+  assert.equal(nextMarqueeIndex(2, 3), 0);
+  assert.equal(nextMarqueeIndex(10, 0), 0);
 });
 
 test('kayma hızı güvenli aralıkta tutulur', () => {

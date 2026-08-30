@@ -1,9 +1,13 @@
-export function normalizeMarqueeText(text) {
+export function normalizeMarqueeLines(text) {
   return (text || '')
     .split('\n')
     .map(line => line.trim())
-    .filter(Boolean)
-    .join(' • ');
+    .filter(Boolean);
+}
+
+export function nextMarqueeIndex(currentIndex, messageCount) {
+  if (!Number.isInteger(messageCount) || messageCount <= 0) return 0;
+  return (Math.max(0, Number(currentIndex) || 0) + 1) % messageCount;
 }
 
 export function marqueePixelsPerSecond(speed = 5) {
