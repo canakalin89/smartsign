@@ -332,9 +332,9 @@ export default function LandingPage() {
               <a className="font-medium text-sky-300 hover:text-sky-200" href="https://instagram.com/can_akalin" target="_blank" rel="noreferrer">
                 Instagram: can_akalin
               </a>
-              <a className="inline-flex items-center gap-1 font-medium text-sky-300 hover:text-sky-200" href="mailto:canakalin59@gmail.com">
+              <a className="inline-flex items-center gap-1 font-medium text-sky-300 hover:text-sky-200" href="mailto:pikselpano.destek@gmail.com">
                 <Mail className="h-4 w-4" />
-                canakalin59@gmail.com
+                pikselpano.destek@gmail.com
               </a>
               <button
                 onClick={() => navigate('/gizlilik')}

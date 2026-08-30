@@ -184,7 +184,7 @@ Can Akalin
 Ingilizce Ogretmeni ve EdTech Gelistirici
 
 - Instagram: `can_akalin`
-- E-posta: `canakalin59@gmail.com`
+- E-posta: `pikselpano.destek@gmail.com`
 
 ## Not
 

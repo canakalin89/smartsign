@@ -68,9 +68,9 @@ export default function PrivacyPolicy() {
               Gizlilikle ilgili sorularınız için{' '}
               <a
                 className="font-medium text-sky-300 hover:text-sky-200"
-                href="mailto:canakalin59@gmail.com"
+                href="mailto:pikselpano.destek@gmail.com"
               >
-                canakalin59@gmail.com
+                pikselpano.destek@gmail.com
               </a>{' '}
               adresine yazabilirsiniz.
             </p>
