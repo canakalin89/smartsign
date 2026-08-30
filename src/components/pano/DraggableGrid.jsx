@@ -78,7 +78,7 @@ function clampLayoutToGrid(items) {
 
 function DraggableGrid({
   settings, dutyStaff, announcements, slides, birthdays, customModules, videos,
-  editMode, layout, onLayoutChange, onRemoveWidget,
+  editMode, previewMode = false, layout, onLayoutChange, onRemoveWidget,
 }) {
   const containerRef = useRef(null);
   const frameRef = useRef(null);
@@ -148,19 +148,28 @@ function DraggableGrid({
     if (key === 'duty') return <DutyStaffWidget dutyStaff={dutyStaff} {...commonProps} />;
     if (key === 'announcements') return <AnnouncementsWidget announcements={announcements} {...commonProps} />;
     if (key === 'birthday') return <BirthdayWidget birthdays={birthdays} settings={settings} {...commonProps} />;
-    if (key === 'slideshow') return <SlideShow slides={slides} interval={settings?.slide_interval || 5} {...commonProps} />;
+    if (key === 'slideshow') return <SlideShow slides={slides} interval={settings?.slide_interval || 5} previewMode={previewMode} {...commonProps} />;
     if (key === 'countdown') return <CountdownWidget settings={settings} {...commonProps} />;
     if (key === 'lessontimer') return <LessonTimerWidget settings={settings} {...commonProps} />;
     if (key === 'news') return <NewsWidget {...commonProps} />;
     if (key.startsWith('youtube_')) {
       const videoId = key.replace('youtube_', '');
       const video = videos?.find(v => v.id === videoId);
-      return <YouTubeWidget video={video} editMode={editMode} {...commonProps} />;
+      if (previewMode) {
+        return (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 p-4 text-center">
+            <Play className="h-8 w-8 text-slate-300" aria-hidden="true" />
+            <p className="text-sm font-bold text-slate-100">{video?.title || 'YouTube içeriği'}</p>
+            <p className="text-[11px] text-slate-400">Video, ayarlar önizlemesinde oynatılmaz</p>
+          </div>
+        );
+      }
+      return <YouTubeWidget video={video} editMode={editMode || previewMode} {...commonProps} />;
     }
     if (key.startsWith('custom_')) {
       const moduleId = key.replace('custom_', '');
       const module = customModules?.find(m => m.id === moduleId);
-      return <CustomWidget module={module} editMode={editMode} {...commonProps} />;
+      return <CustomWidget module={module} editMode={editMode || previewMode} {...commonProps} />;
     }
     return null;
   };

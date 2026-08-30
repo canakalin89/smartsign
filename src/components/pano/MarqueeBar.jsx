@@ -10,6 +10,7 @@ export default function MarqueeBar({
   textColor = 'rgba(255,255,255,0.85)',
   paddingY = 12,
   fontSize = 22,
+  paused = false,
 }) {
   const isPageVisible = usePageVisibility();
   const { factor } = useScale();
@@ -85,7 +86,7 @@ export default function MarqueeBar({
         clipPath: 'inset(0)',
         '--marquee-duration': `${motion.duration}s`,
         '--marquee-gap': `${motion.gap}px`,
-        '--marquee-play-state': isPageVisible ? 'running' : 'paused',
+        '--marquee-play-state': isPageVisible && !paused ? 'running' : 'paused',
       }}
     >
       <div className="absolute inset-0 z-0" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }} />

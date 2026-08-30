@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef, useId } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Image as ImageIcon, MonitorOff } from 'lucide-react';
+import { Image as ImageIcon, MonitorOff, Play } from 'lucide-react';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
 import { reportError } from '@/lib/logger';
@@ -164,9 +164,10 @@ function YouTubeSlide({ slide, shouldLoop, onEnded, isPageVisible }) {
 }
 
 /* ─── Component ─── */
-export default function SlideShow({ slides, interval = 5 }) {
+export default function SlideShow({ slides, interval = 5, previewMode = false }) {
   const { ref, px, width, height } = useContainerScale(600);
-  const isPageVisible = usePageVisibility();
+  const pageVisible = usePageVisibility();
+  const isPageVisible = pageVisible && !previewMode;
   const videoRef = useRef(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const activeSlides = useMemo(
@@ -236,7 +237,18 @@ export default function SlideShow({ slides, interval = 5 }) {
   return (
     <div ref={ref} className="w-full h-full relative overflow-hidden bg-slate-900">
       <AnimatePresence mode="wait">
-        {isYouTube ? (
+        {(isYouTube || isVideo) && previewMode ? (
+          <motion.div
+            key={`media-preview-${currentSlide?.id || safeIndex}`}
+            className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 p-5 text-center"
+          >
+            <Play className="h-10 w-10 text-slate-300" aria-hidden="true" />
+            <div>
+              <p className="font-bold text-slate-100">{currentSlide?.title || (isYouTube ? 'YouTube slaytı' : 'Video slaytı')}</p>
+              <p className="mt-1 text-xs text-slate-400">Video, ayarlar önizlemesinde oynatılmaz</p>
+            </div>
+          </motion.div>
+        ) : isYouTube ? (
           <motion.div
             key={`yt-${currentSlide?.id || safeIndex}`}
             initial={{ opacity: 0 }}
@@ -257,7 +269,7 @@ export default function SlideShow({ slides, interval = 5 }) {
             ref={videoRef}
             key={`video-${currentSlide?.id || safeIndex}`}
             src={currentSlide.image_url}
-            autoPlay
+            autoPlay={!previewMode}
             muted
             loop={activeSlides.length <= 1}
             playsInline

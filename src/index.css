@@ -4,6 +4,13 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Ayarlardaki pano önizlemesi duraklatıldığında CSS tabanlı hava efektlerini de dondurur. */
+.pano-preview-paused *,
+.pano-preview-paused *::before,
+.pano-preview-paused *::after {
+  animation-play-state: paused !important;
+}
+
 @layer base {
   :root {
     --font-heading: 'Inter', sans-serif;
