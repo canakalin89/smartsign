@@ -4,7 +4,6 @@ import { AlertTriangle, CheckCircle2, Expand, Monitor, Pause, Play, X } from 'lu
 import { panoApi } from '@/api/localClient';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import PanoHeader from '@/components/pano/PanoHeader';
 import MarqueeBar from '@/components/pano/MarqueeBar';
 import DraggableGrid from '@/components/pano/DraggableGrid';
@@ -13,17 +12,22 @@ import { ScaleProvider } from '@/hooks/useScale.jsx';
 import { LAYOUT_STORAGE_KEY } from '@/lib/panoLayoutStorage';
 import { getPanoPreviewWarnings } from '@/lib/panoPreview';
 
-const FIXED_RESOLUTIONS = [
-  { value: '1280x720', width: 1280, height: 720, label: '1280 × 720 (HD)' },
-  { value: '1366x768', width: 1366, height: 768, label: '1366 × 768' },
-  { value: '1920x1080', width: 1920, height: 1080, label: '1920 × 1080 (Full HD)' },
-  { value: '3840x2160', width: 3840, height: 2160, label: '3840 × 2160 (4K)' },
-];
-
-function getCurrentResolution() {
+function readCurrentResolution() {
   const width = window.innerWidth || window.screen.width || 1920;
   const height = window.innerHeight || window.screen.height || 1080;
-  return { value: 'current', width, height, label: `Mevcut pencere (${width} × ${height})` };
+  return { width, height, label: `${width} × ${height}` };
+}
+
+function useCurrentResolution() {
+  const [resolution, setResolution] = useState(readCurrentResolution);
+
+  useEffect(() => {
+    const update = () => setResolution(readCurrentResolution());
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
+  return resolution;
 }
 
 function readLayout() {
@@ -88,12 +92,9 @@ function PanoSurface({ form, resolution, animationsPlaying, expanded = false }) 
 }
 
 export default function GeneralSettingsPreview({ form }) {
-  const [resolutionKey, setResolutionKey] = useState('1920x1080');
   const [animationsPlaying, setAnimationsPlaying] = useState(true);
   const [expanded, setExpanded] = useState(false);
-  const currentResolution = getCurrentResolution();
-  const resolutions = [currentResolution, ...FIXED_RESOLUTIONS];
-  const resolution = resolutions.find(item => item.value === resolutionKey) || FIXED_RESOLUTIONS[2];
+  const resolution = useCurrentResolution();
   const warnings = getPanoPreviewWarnings(form, resolution);
 
   useEffect(() => {
@@ -111,11 +112,8 @@ export default function GeneralSettingsPreview({ form }) {
             <CardTitle className="flex items-center gap-2"><Monitor className="h-5 w-5 text-primary" /> Canlı Pano Önizlemesi</CardTitle>
             <CardDescription>Kaydetmeden önce gerçek header, widget alanı ve kayan şeridi birlikte kontrol edin.</CardDescription>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Select value={resolutionKey} onValueChange={setResolutionKey}>
-              <SelectTrigger className="w-56" aria-label="Önizleme ekran çözünürlüğü"><SelectValue /></SelectTrigger>
-              <SelectContent>{resolutions.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
-            </Select>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-md border bg-muted/40 px-2.5 py-1.5 text-xs font-medium text-muted-foreground">Bu cihazda önizle · {resolution.label}</span>
             <Button type="button" variant="outline" size="icon" onClick={() => setAnimationsPlaying(value => !value)} aria-label={animationsPlaying ? 'Önizleme animasyonlarını durdur' : 'Önizleme animasyonlarını oynat'}>
               {animationsPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             </Button>
@@ -138,7 +136,7 @@ export default function GeneralSettingsPreview({ form }) {
       {expanded && (
         <div className="fixed inset-0 z-[300] flex flex-col bg-slate-950/95 p-3 sm:p-5" role="dialog" aria-modal="true" aria-label="Tam ekran pano önizlemesi">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-white">
-            <div><p className="font-bold">Canlı Pano Önizlemesi</p><p className="text-xs text-slate-300">{resolution.label} · Değişiklikler henüz kaydedilmedi</p></div>
+            <div><p className="font-bold">Canlı Pano Önizlemesi</p><p className="text-xs text-slate-300">Bu cihazda {resolution.label} · Değişiklikler henüz kaydedilmedi</p></div>
             <div className="flex gap-2">
               <Button type="button" variant="secondary" size="sm" onClick={() => setAnimationsPlaying(value => !value)}>
                 {animationsPlaying ? <Pause className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}{animationsPlaying ? 'Animasyonları Durdur' : 'Animasyonları Oynat'}
