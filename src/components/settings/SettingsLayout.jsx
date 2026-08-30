@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { Settings, Users, Megaphone, Image, Cake, Clock, Monitor, GraduationCap, Puzzle, Play, DatabaseBackup, Activity, Menu, X } from 'lucide-react';
+import { Settings, Users, Megaphone, Image, Cake, Clock, Monitor, Puzzle, Play, DatabaseBackup, Activity, Menu, X } from 'lucide-react';
 
 const NAV_GROUPS = [
   {
@@ -71,7 +71,12 @@ export default function SettingsLayout() {
       <header className="sticky top-0 z-50 border-b bg-card">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <GraduationCap className="h-7 w-7 flex-shrink-0 text-primary" />
+            <img
+              src="/branding/03_PikselPano_Ikon.png"
+              alt=""
+              aria-hidden="true"
+              className="h-8 w-8 flex-shrink-0 rounded-lg bg-white object-contain p-1"
+            />
             <h1 className="truncate text-lg font-heading font-bold text-foreground sm:text-xl">PikselPano Yönetimi</h1>
           </div>
           <div className="flex items-center gap-2">

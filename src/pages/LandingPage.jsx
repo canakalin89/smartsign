@@ -108,9 +108,12 @@ export default function LandingPage() {
           className="flex items-center gap-3"
           aria-label="PikselPano ana sayfa"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-[#0d1626]">
-            <Monitor className="h-5 w-5" />
-          </span>
+          <img
+            src="/branding/03_PikselPano_Ikon.png"
+            alt=""
+            aria-hidden="true"
+            className="h-10 w-10 rounded-lg bg-white object-contain p-1"
+          />
           <span className="text-xl font-black">PikselPano</span>
         </button>
         <button
@@ -317,9 +320,12 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col gap-5 text-sm text-slate-400 md:flex-row md:items-center md:justify-between">
           <div>
             <div className="flex items-center gap-3">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#0d1626]">
-                <Monitor className="h-4 w-4" />
-              </span>
+              <img
+                src="/branding/03_PikselPano_Ikon.png"
+                alt=""
+                aria-hidden="true"
+                className="h-8 w-8 rounded-lg bg-white object-contain p-1"
+              />
               <span className="font-black text-white">PikselPano</span>
             </div>
             <p className="mt-3">Okullar için ücretsiz dijital pano uygulaması</p>

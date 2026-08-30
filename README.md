@@ -4,6 +4,19 @@ Okullar icin gelistirilmis, tarayici uzerinden calisan dijital pano uygulamasi.
 
 PikselPano; duyurulari, slaytlari, ders saatlerini, nobetci ogretmenleri, dogum gunlerini, hava durumunu, belirli gun ve haftalari, YouTube iceriklerini ve geri sayimlari tek ekranda gostermek icin tasarlanmistir. Hedefi, okul koridorlarindaki LCD TV, akilli tahta veya bilgisayar ekranlarini sade ve okunur bir bilgi panosuna donusturmektir.
 
+<p align="center">
+  <img src="public/branding/02_PikselPano_Sloganli_Logo.png" alt="PikselPano — Okullar için ücretsiz dijital pano" width="560" />
+</p>
+
+## Logo Paketi
+
+Projede kullanılan logo varyantları [`public/branding`](public/branding/) klasöründe bulunur:
+
+- [Kare ana logo](public/branding/01_PikselPano_Ana_Logo.png)
+- [Yatay sloganlı logo](public/branding/02_PikselPano_Sloganli_Logo.png)
+- [İkon](public/branding/03_PikselPano_Ikon.png)
+- [Tek renk logo](public/branding/04_PikselPano_Tek_Renk_Logo.png)
+
 ## Neler Yapar?
 
 - Okul adi, logo, egitim ogretim yili, tarih, saat, hava durumu ve kayan yazi gosterir.

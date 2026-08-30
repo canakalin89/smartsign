@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Monitor } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 export default function PrivacyPolicy() {
   const navigate = useNavigate();
@@ -13,9 +13,12 @@ export default function PrivacyPolicy() {
           className="flex items-center gap-3"
           aria-label="PikselPano ana sayfa"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-[#0d1626]">
-            <Monitor className="h-5 w-5" />
-          </span>
+          <img
+            src="/branding/03_PikselPano_Ikon.png"
+            alt=""
+            aria-hidden="true"
+            className="h-10 w-10 rounded-lg bg-white object-contain p-1"
+          />
           <span className="text-xl font-black">PikselPano</span>
         </button>
         <button
