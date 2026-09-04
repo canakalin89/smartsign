@@ -48,6 +48,7 @@ PikselPano; okul yoneticileri, ogretmenler ve okulda dijital pano kullanmak iste
 - `/settings/custom-modules` - Ozel modul alanlari
 - `/settings/backup` - Yedekleme ve geri yukleme
 - `/settings/health` - Pano sagligi ve YouTube kaynak kontrolu
+- `/settings/about` - PikselPano hakkinda bilgiler ve surum notlari
 
 ## Düzeni koruyarak widget ekleme
 

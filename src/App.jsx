@@ -27,6 +27,7 @@ const CustomModuleSettings = lazy(() => import('./pages/settings/CustomModuleSet
 const YouTubeSettings = lazy(() => import('./pages/settings/YouTubeSettings'));
 const BackupSettings = lazy(() => import('./pages/settings/BackupSettings'));
 const HealthSettings = lazy(() => import('./pages/settings/HealthSettings'));
+const AboutSettings = lazy(() => import('./pages/settings/AboutSettings'));
 
 const SettingsFallback = () => (
   <div className="flex justify-center py-12">
@@ -51,6 +52,7 @@ const AuthenticatedApp = () => {
         <Route path="youtube" element={<Suspense fallback={<SettingsFallback />}><YouTubeSettings /></Suspense>} />
         <Route path="backup" element={<Suspense fallback={<SettingsFallback />}><BackupSettings /></Suspense>} />
         <Route path="health" element={<Suspense fallback={<SettingsFallback />}><HealthSettings /></Suspense>} />
+        <Route path="about" element={<Suspense fallback={<SettingsFallback />}><AboutSettings /></Suspense>} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
