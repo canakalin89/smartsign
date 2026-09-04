@@ -41,6 +41,17 @@ test('hazır şablonlar 24x20 grid içinde çakışmasızdır', () => {
   }
 });
 
+test('üç sütun şablonu sınav şablonunun yerini alır ve slaytı ortada tutar', () => {
+  assert.equal(TEMPLATES.some(template => template.id === 'exam_week'), false);
+
+  const template = TEMPLATES.find(item => item.id === 'three_column_media');
+  assert.ok(template, 'üç sütun şablonu bulunamadı');
+  assert.deepEqual(
+    template.layout.find(item => item.i === 'slideshow'),
+    { i: 'slideshow', x: 7, y: 0, w: 10, h: 20 },
+  );
+});
+
 test('değişen şablon geometrisi eski panoyu yanlış etiketlemez', () => {
   const template = TEMPLATES[0];
   const sameLayout = template.layout.map(item => ({ ...item }));

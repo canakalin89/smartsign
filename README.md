@@ -62,7 +62,8 @@ konumları, ölçüleri ve şablonu geri getirir. Bu tek adımlı kayıt oturum 
 tutulur; sonraki taşıma, boyutlandırma veya kaldırma geri alma kaydını kapatır.
 
 Hazır şablonlar kullanım amacına göre yeniden düzenlenmiştir: Günlük Akış,
-Duyuru Odaklı, Tören ve Anma, Sınav Dönemi, Sade Koridor ve Görsel Vitrin.
+Duyuru Odaklı, Tören ve Anma, Üç Sütun, Sade Koridor ve Görsel Vitrin.
+Üç Sütun düzeni, görsel, video ve YouTube içerikli slaytları geniş orta sütunda gösterir.
 Şablon seçicide her düzenin minyatür yerleşim önizlemesi bulunur; kartı seçmek
 yalnızca önizlemeyi değiştirir, **Bu Düzeni Uygula** ile onaylandıktan sonra
 yerleşim kaydedilir. Uygulama sonrasında önceki düzen geri alınabilir.
