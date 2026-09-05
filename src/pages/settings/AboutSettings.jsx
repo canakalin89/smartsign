@@ -22,8 +22,8 @@ const PRODUCT_LINKS = [
     icon: Globe2,
   },
   {
-    label: 'pikselpano.destek@gmail.com',
-    href: 'mailto:pikselpano.destek@gmail.com',
+    label: 'destek@pikselpano.com',
+    href: 'mailto:destek@pikselpano.com',
     icon: Mail,
   },
   {

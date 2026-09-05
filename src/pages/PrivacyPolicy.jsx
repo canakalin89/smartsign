@@ -71,9 +71,9 @@ export default function PrivacyPolicy() {
               Gizlilikle ilgili sorularınız için{' '}
               <a
                 className="font-medium text-sky-300 hover:text-sky-200"
-                href="mailto:pikselpano.destek@gmail.com"
+                href="mailto:destek@pikselpano.com"
               >
-                pikselpano.destek@gmail.com
+                destek@pikselpano.com
               </a>{' '}
               adresine yazabilirsiniz.
             </p>

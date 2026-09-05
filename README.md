@@ -199,7 +199,7 @@ Can Akalin
 Ingilizce Ogretmeni ve EdTech Gelistirici
 
 - Instagram: `can_akalin`
-- E-posta: `pikselpano.destek@gmail.com`
+- E-posta: `destek@pikselpano.com`
 
 ## Not
 
