@@ -9,6 +9,7 @@ import { Plus, Trash2, FileUp, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { readFirstSheetRows, normalizeRow, pickColumn, pickRawColumn, parseExcelDate, hasAnyColumn } from '@/lib/excelImport';
 import { reportError } from '@/lib/logger';
+import { prepareDutyImport } from '@/lib/dutyImport';
 
 // Excel başlıkları okuldan okula değişebiliyor; yazım farkları kaydı engellemesin.
 const AREA_COLUMNS = ['Nöbet Yeri', 'Nöbet Bölgesi', 'Yer', 'Bölge'];
@@ -119,31 +120,18 @@ export default function DutySettings() {
         return;
       }
 
-      // Aynı dosya iki kez yüklendiğinde kayıtlar çiftlenmesin: yalnızca dosyada
-      // geçen günlere ait mevcut kayıtlar silinip yerlerine dosyadakiler yazılır.
-      // Dosyada olmayan günlerin (başka hafta/dönem) nöbetleri korunur.
-      const importedDates = new Set(records.map(r => r.date));
-      const replaced = (dutyStaff || []).filter(d => importedDates.has(d.date));
-      if (replaced.length > 0) {
-        const onaylandi = confirm(
-          `Dosyada ${records.length} nöbet kaydı bulundu (${importedDates.size} farklı gün).\n\n` +
-          `Bu günlere ait mevcut ${replaced.length} kayıt SİLİNİP yerine dosyadakiler yazılacak. ` +
-          `Dosyada geçmeyen günlerin nöbetleri korunur.\n\n` +
-          `Bu işlem geri alınamaz. Devam edilsin mi?`
-        );
-        if (!onaylandi) {
-          toast.info('Yükleme iptal edildi');
-          return;
-        }
+      // Farklı nöbet listeleri art arda yüklenebilir. Mevcut kayıtları koru;
+      // yalnızca aynı tarih, öğretmen ve alana ait kayıt zaten varsa tekrar ekleme.
+      const { recordsToCreate, duplicateCount } = prepareDutyImport(dutyStaff || [], records);
+      if (recordsToCreate.length === 0) {
+        toast.info(`${duplicateCount} nöbet kaydı zaten mevcut, yeni kayıt eklenmedi`);
+        return;
       }
 
-      const preserved = (dutyStaff || []).filter(d => !importedDates.has(d.date));
-      await panoApi.entities.DutyStaff.replaceAll([...preserved, ...records]);
+      await panoApi.entities.DutyStaff.bulkCreate(recordsToCreate);
       queryClient.invalidateQueries({ queryKey: ['dutyStaff'] });
-      const created = records.length;
-      let msg = replaced.length > 0
-        ? `${created} nöbet yüklendi (${replaced.length} eski kayıt değiştirildi)`
-        : `${created} nöbet yüklendi`;
+      let msg = `${recordsToCreate.length} yeni nöbet eklendi`;
+      if (duplicateCount > 0) msg += `, ${duplicateCount} mevcut kayıt atlandı`;
       if (skipped > 0) msg += `, ${skipped} satır atlandı (tarih formatı: gg.aa.yyyy)`;
       toast.success(msg);
     } catch (error) {
@@ -187,6 +175,8 @@ export default function DutySettings() {
           </div>
           <p className="text-xs text-muted-foreground mt-2">
             Excel sütunları: <span className="font-medium">Gün</span> (gg.aa.yyyy) · <span className="font-medium">Nöbet Yeri</span> · <span className="font-medium">Öğretmen Adı</span>
+            <br />
+            Farklı nöbet dosyaları art arda eklenebilir; mevcut kayıtlar korunur, aynı nöbet tekrar eklenmez.
           </p>
         </CardHeader>
         <CardContent>
