@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { reportWarning } from '@/lib/logger';
 import {
-  PWA_AUTO_UPDATE_HOUR,
+  PWA_AUTO_UPDATE_DELAY_MS,
+  PWA_AUTO_UPDATE_DELAY_SECONDS,
   PWA_UPDATE_CHECK_INTERVAL_MS,
-  pwaAutoUpdateDelay,
 } from '@/lib/pwaUpdate';
 
-export function PwaUpdatePromptView({ visible, updating, error, onUpdate, onDismiss }) {
+export function PwaUpdatePromptView({ visible, updating, error, onUpdate }) {
   if (!visible) return null;
 
   return (
@@ -18,23 +18,14 @@ export function PwaUpdatePromptView({ visible, updating, error, onUpdate, onDism
       className="fixed right-4 z-[100] w-[min(24rem,calc(100vw-2rem))] rounded-2xl border border-blue-200 bg-white p-4 text-slate-900 shadow-2xl"
       style={{ bottom: 'max(1rem, env(safe-area-inset-bottom))' }}
     >
-      <button
-        type="button"
-        onClick={onDismiss}
-        className="absolute right-2 top-2 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-        aria-label={`Bildirimi kapat; gece ${String(PWA_AUTO_UPDATE_HOUR).padStart(2, '0')}.00'te otomatik güncellenecek`}
-      >
-        <X className="h-4 w-4" />
-      </button>
-      <div className="flex items-start gap-3 pr-6">
+      <div className="flex items-start gap-3">
         <div className="rounded-xl bg-blue-100 p-2 text-blue-700">
           <RefreshCw className={`h-5 w-5 ${updating ? 'animate-spin' : ''}`} />
         </div>
         <div className="min-w-0 flex-1">
           <h2 className="font-bold">Yeni PikselPano sürümü hazır</h2>
           <p className="mt-1 text-sm leading-5 text-slate-600">
-            Şimdi güncelleyebilirsiniz. İşlem yapılmazsa ekran gece{' '}
-            {String(PWA_AUTO_UPDATE_HOUR).padStart(2, '0')}.00&apos;te otomatik yenilenir.
+            Şimdi güncelleyebilirsiniz. İşlem yapılmazsa ekran {PWA_AUTO_UPDATE_DELAY_SECONDS} saniye sonra otomatik yenilenir.
           </p>
           {error && <p className="mt-2 text-sm font-semibold text-red-600">{error}</p>}
           <button
@@ -53,9 +44,9 @@ export function PwaUpdatePromptView({ visible, updating, error, onUpdate, onDism
 
 export default function PwaUpdatePrompt() {
   const [registration, setRegistration] = useState(null);
-  const [dismissed, setDismissed] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState('');
+  const updateAttemptedRef = useRef(false);
 
   const handleRegistered = useCallback((_, nextRegistration) => {
     setRegistration(nextRegistration || null);
@@ -76,6 +67,7 @@ export default function PwaUpdatePrompt() {
 
   const applyUpdate = useCallback(async () => {
     if (updating) return;
+    updateAttemptedRef.current = true;
     setUpdating(true);
     setError('');
     try {
@@ -83,7 +75,6 @@ export default function PwaUpdatePrompt() {
     } catch (nextError) {
       reportWarning('[pwa] yeni sürüm uygulanamadı', nextError);
       setError('Güncelleme uygulanamadı. Bağlantıyı kontrol edip yeniden deneyin.');
-      setDismissed(false);
       setUpdating(false);
     }
   }, [updateServiceWorker, updating]);
@@ -100,20 +91,23 @@ export default function PwaUpdatePrompt() {
   }, [registration]);
 
   useEffect(() => {
-    if (!needRefresh) return undefined;
+    if (!needRefresh) {
+      updateAttemptedRef.current = false;
+      return undefined;
+    }
+    if (updateAttemptedRef.current) return undefined;
     const timer = window.setTimeout(() => {
       applyUpdate();
-    }, pwaAutoUpdateDelay());
+    }, PWA_AUTO_UPDATE_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [applyUpdate, needRefresh]);
 
   return (
     <PwaUpdatePromptView
-      visible={needRefresh && !dismissed}
+      visible={needRefresh}
       updating={updating}
       error={error}
       onUpdate={applyUpdate}
-      onDismiss={() => setDismissed(true)}
     />
   );
 }

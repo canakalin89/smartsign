@@ -127,10 +127,10 @@ sonuna kadar kalır, ertesi gün otomatik çıkar.
 ## Kesintisiz ekran güncellemeleri
 
 Kurulu PWA yeni sürümü saatlik kontrol eder. Yeni paket bulunduğunda personel
-ekranı hemen güncelleyebilir; bildirim kapatılırsa pano gece 04.00'te otomatik
-yenilenir. Böylece 7/24 açık ekranlar eski sürümde kalmaz ve okul saatlerinde
-beklenmedik bir yenileme yapılmaz. Vercel SPA yönlendirmesi sayesinde `/display`
-ve ayar sayfaları doğrudan açıldığında veya yenilendiğinde de çalışır.
+ekranı hemen güncelleyebilir; işlem yapılmazsa bildirim 17 saniye görünür ve pano
+otomatik yenilenir. Böylece 7/24 açık ekranlar yeni sürümü beklemeden alır. Vercel
+SPA yönlendirmesi sayesinde `/display` ve ayar sayfaları doğrudan açıldığında veya
+yenilendiğinde de çalışır.
 
 ## Pano sagligi ve YouTube dayanikliligi
 

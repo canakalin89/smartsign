@@ -1,6 +1,18 @@
 // Yeni yayınları listenin en üstüne ekleyin. Tarih alanı YYYY-MM-DD biçiminde olmalıdır.
 export const CHANGELOG = [
   {
+    id: '2026-09-08-fast-pwa-update',
+    date: '2026-09-08',
+    dateLabel: '8 Eylül 2026',
+    title: 'Yeni sürüme hızlı geçiş',
+    summary: 'Yeni sürüm bildirimini bekletmeden uygulanacak şekilde sadeleştirdim.',
+    items: [
+      'Gece 04.00 için planlanan otomatik güncellemeyi kaldırdım.',
+      'Yeni sürüm algılandığında bildirimin 17 saniye görünmesini ve ardından uygulamanın otomatik yenilenmesini sağladım.',
+      'Güncelleme başarısız olursa hata bilgisini ve manuel yeniden deneme seçeneğini korudum.',
+    ],
+  },
+  {
     id: '2026-09-08-ataturk-responsive-artwork',
     date: '2026-09-08',
     dateLabel: '8 Eylül 2026',
