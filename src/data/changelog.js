@@ -1,6 +1,19 @@
 // Yeni yayınları listenin en üstüne ekleyin. Tarih alanı YYYY-MM-DD biçiminde olmalıdır.
 export const CHANGELOG = [
   {
+    id: '2026-09-07-safe-list-imports',
+    date: '2026-09-07',
+    dateLabel: '7 Eylül 2026',
+    title: 'Liste içe aktarmada kayıt güvenliği',
+    summary: 'Excel listelerini mevcut okul kayıtlarını koruyacak şekilde daha güvenli hale getirdim.',
+    items: [
+      'Farklı sınıflara ait doğum günü listelerinin art arda eklenmesini sağladım; önceki öğrenciler artık silinmiyor.',
+      'Nöbet listelerinde aynı tarihe ait mevcut öğretmen ve alanları koruyarak yeni kayıtların eklenmesini sağladım.',
+      'Doğum günü ve nöbet yüklemelerinde gerçek mükerrer kayıtların yeniden eklenmesini engelledim.',
+      'Uygulamadaki destek adresini destek@pikselpano.com olarak güncelledim.',
+    ],
+  },
+  {
     id: '2026-09-04-three-column-template',
     date: '2026-09-04',
     dateLabel: '4 Eylül 2026',
