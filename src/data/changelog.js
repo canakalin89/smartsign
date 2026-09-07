@@ -1,6 +1,18 @@
 // Yeni yayınları listenin en üstüne ekleyin. Tarih alanı YYYY-MM-DD biçiminde olmalıdır.
 export const CHANGELOG = [
   {
+    id: '2026-09-08-ataturk-responsive-artwork',
+    date: '2026-09-08',
+    dateLabel: '8 Eylül 2026',
+    title: 'Atatürk Köşesi görsel düzeni',
+    summary: 'Atatürk Köşesini widgetın yönüne uyum sağlayan yeni görsellerle yeniledim.',
+    items: [
+      'Yatay ve dikey widgetlar için birbirini tamamlayan iki ayrı Atatürk görseli hazırladım.',
+      'Söz alanını görseldeki doğal boşluğa yerleştirerek Atatürk görselinin küçülmesini önledim.',
+      'Farklı widget ölçülerinde görsel seçimini ve metin okunabilirliğini otomatik hale getirdim.',
+    ],
+  },
+  {
     id: '2026-09-07-safe-list-imports',
     date: '2026-09-07',
     dateLabel: '7 Eylül 2026',

@@ -73,7 +73,6 @@ export default function AtaturkWidget() {
   const [index, setIndex] = useState(0);
   const [todayKey, setTodayKey] = useState(getTodayKey);
   const nationalDay = getNationalDayForKey(todayKey);
-  const imageSrc = nationalDay ? '/atabayrak.jpg' : '/ataturk.jpg';
   const label = nationalDay ? '' : 'Atatürk Köşesi';
   const message = nationalDay
     ? (nationalDay.isEve ? nationalDay.eveMessage : nationalDay.message)
@@ -96,7 +95,8 @@ export default function AtaturkWidget() {
     <AtaturkCard
       message={message}
       label={label}
-      imageSrc={imageSrc}
+      imageSrc="/ataturk-dikey.webp"
+      horizontalImageSrc="/ataturk-yatay.webp"
       imageAlt={nationalDay ? nationalDay.title : 'Atatürk'}
       isNationalDay={Boolean(nationalDay)}
       index={index}
@@ -134,7 +134,8 @@ function FittedMessage({ message, max, min, watch, centered, isNationalDay }) {
 export function AtaturkCard({
   message,
   label = 'Atatürk Köşesi',
-  imageSrc = '/ataturk.jpg',
+  imageSrc = '/ataturk-dikey.webp',
+  horizontalImageSrc = '/ataturk-yatay.webp',
   imageAlt = 'Atatürk',
   isNationalDay = false,
   index = 0,
@@ -143,23 +144,20 @@ export function AtaturkCard({
   const { ref, width, height } = useContainerScale();
   const [imgError, setImgError] = useState(false);
   const [useFallbackImage, setUseFallbackImage] = useState(false);
-  const visibleImageSrc = imgError ? null : (useFallbackImage ? '/ataturk.jpg' : imageSrc);
+
+  // Yatay widget geniş, kare/dikey widget portre kompozisyonunu kullanır.
+  const horizontal = width / Math.max(1, height) >= 1.45 || height < 160;
+  const selectedImageSrc = horizontal ? horizontalImageSrc : imageSrc;
+  const visibleImageSrc = imgError ? null : (useFallbackImage ? '/ataturk.jpg' : selectedImageSrc);
 
   useEffect(() => {
     setImgError(false);
     setUseFallbackImage(false);
-  }, [imageSrc]);
+  }, [selectedImageSrc]);
 
-  // Grid hücreleri kare değildir: yerleşimi gerçek piksel oranı belirler.
-  const horizontal = width / Math.max(1, height) >= 1.45 || height < 160;
-  const photoWidth = horizontal ? Math.round(Math.min(width * 0.34, height * 0.92)) : width;
-  const photoHeight = horizontal ? height : Math.round(height * 0.55);
-  const contentWidth = horizontal ? width - photoWidth : width;
-  const contentHeight = horizontal ? height : height - photoHeight;
-  // Portre kutusu her iki kaynak görselde de başı/yüzü koruyan oranda kalır.
-  // Geniş/dar çevresini bulanık dekoratif kopya doldurur; yüz esnetilmez.
-  const portraitWidth = Math.min(photoWidth, photoHeight * 0.92);
-  const portraitHeight = portraitWidth / 0.92;
+  // Söz, görsel için ayrılan alanı daraltmaz; görseldeki doğal boşluğa yerleşir.
+  const contentWidth = horizontal ? Math.round(width * 0.58) : width;
+  const contentHeight = horizontal ? height : Math.round(height * 0.38);
   const padding = Math.max(4, Math.min(18, Math.round(Math.min(contentWidth * 0.06, contentHeight * 0.1))));
   const gap = Math.max(3, Math.min(8, Math.round(contentHeight * 0.04)));
   const showLabel = label && contentHeight >= 100 && contentWidth >= 140;
@@ -173,40 +171,24 @@ export function AtaturkCard({
     <div
       ref={ref}
       data-ataturk-layout={horizontal ? 'horizontal' : 'stacked'}
-      className="w-full h-full relative overflow-hidden grid"
+      className="w-full h-full relative overflow-hidden"
       style={{
-        gridTemplateColumns: horizontal ? `${photoWidth}px minmax(0, 1fr)` : 'minmax(0, 1fr)',
-        gridTemplateRows: horizontal ? 'minmax(0, 1fr)' : `${photoHeight}px minmax(0, 1fr)`,
         background: isNationalDay ? '#240911' : '#0c1520',
       }}
     >
-      <div data-ataturk-photo className="relative min-w-0 min-h-0 overflow-hidden">
-        {visibleImageSrc && (
-          <img
-            src={visibleImageSrc}
-            alt=""
-            aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover"
-            style={{ filter: 'blur(12px) brightness(0.45)', transform: 'scale(1.12)' }}
-          />
-        )}
+      <div data-ataturk-photo className="absolute inset-0 overflow-hidden">
         {visibleImageSrc ? (
         <img
           src={visibleImageSrc}
           alt={imageAlt}
           data-ataturk-portrait
-          className="absolute object-cover"
+          data-ataturk-image-kind={horizontal ? 'landscape' : 'portrait'}
+          className="absolute inset-0 w-full h-full object-cover"
           style={{
-            width: portraitWidth,
-            height: portraitHeight,
-            maxWidth: 'none',
-            left: '50%',
-            top: '50%',
-            transform: 'translate(-50%, -50%)',
-            objectPosition: '50% 0%',
+            objectPosition: horizontal ? '0% 12%' : '50% 18%',
           }}
           onError={() => {
-            if (imageSrc !== '/ataturk.jpg' && !useFallbackImage) {
+            if (selectedImageSrc !== '/ataturk.jpg' && !useFallbackImage) {
               setUseFallbackImage(true);
               return;
             }
@@ -226,15 +208,25 @@ export function AtaturkCard({
       {/* İçerik: etiket + alıntı + çizgi göstergesi */}
       <div
         data-ataturk-content
-        className="relative flex flex-col min-w-0 min-h-0 overflow-hidden"
+        className="absolute flex flex-col min-w-0 min-h-0 overflow-hidden"
         style={{
+          width: contentWidth,
+          height: contentHeight,
+          right: horizontal ? 0 : undefined,
+          left: horizontal ? undefined : 0,
+          top: horizontal ? 0 : undefined,
+          bottom: horizontal ? undefined : 0,
           padding,
+          paddingLeft: horizontal ? Math.max(padding, Math.round(contentWidth * 0.18)) : padding,
+          paddingTop: horizontal ? padding : Math.max(padding, Math.round(contentHeight * 0.22)),
           gap,
           background: isNationalDay
-            ? 'linear-gradient(135deg, #531320, #240911)'
-            : 'linear-gradient(135deg, #1b2939, #0c1520)',
-          borderLeft: horizontal ? `1px solid ${accent}40` : undefined,
-          borderTop: horizontal ? undefined : `1px solid ${accent}40`,
+            ? (horizontal
+              ? 'linear-gradient(90deg, rgba(36,9,17,0) 0%, rgba(36,9,17,0.78) 24%, rgba(36,9,17,0.96) 100%)'
+              : 'linear-gradient(0deg, rgba(36,9,17,0.98) 0%, rgba(36,9,17,0.82) 72%, rgba(36,9,17,0) 100%)')
+            : (horizontal
+              ? 'linear-gradient(90deg, rgba(12,21,32,0) 0%, rgba(12,21,32,0.76) 24%, rgba(12,21,32,0.96) 100%)'
+              : 'linear-gradient(0deg, rgba(12,21,32,0.98) 0%, rgba(12,21,32,0.8) 72%, rgba(12,21,32,0) 100%)'),
         }}
       >
         {showLabel && (

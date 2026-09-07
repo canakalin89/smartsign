@@ -22,7 +22,7 @@ async function frames(count) {
 const within = (inner, outer) => inner.left >= outer.left - 1 && inner.top >= outer.top - 1
   && inner.right <= outer.right + 1 && inner.bottom <= outer.bottom + 1;
 
-function inspectCard(fixture, expectedMessage, national) {
+function inspectCard(fixture, expectedMessage) {
   const card = fixture.querySelector('[data-ataturk-layout]');
   const img = fixture.querySelector('[data-ataturk-portrait]');
   const photo = fixture.querySelector('[data-ataturk-photo]');
@@ -37,16 +37,12 @@ function inspectCard(fixture, expectedMessage, national) {
   if (img?.naturalWidth) {
     const imageBox = img.getBoundingClientRect();
     const photoBox = photo.getBoundingClientRect();
-    const textBox = content.getBoundingClientRect();
     if (!within(imageBox, photoBox)) errors.push('Portre fotoğraf alanı dışında');
-    if (Math.min(photoBox.right, textBox.right) - Math.max(photoBox.left, textBox.left) > 1
-      && Math.min(photoBox.bottom, textBox.bottom) - Math.max(photoBox.top, textBox.top) > 1) errors.push('Fotoğraf ve metin çakışıyor');
-    // Kaynak görseller üzerinde başı/yüzü kapsayan güvenli dikdörtgenler.
-    const face = national ? [240, 142, 450, 408] : [85, 8, 348, 370];
-    const scale = Math.max(imageBox.width / img.naturalWidth, imageBox.height / img.naturalHeight);
-    const cropX = (img.naturalWidth * scale - imageBox.width) / 2;
-    if (img.style.objectPosition !== '50% 0%' || face[0] * scale - cropX < -1
-      || face[2] * scale - cropX > imageBox.width + 1 || face[3] * scale > imageBox.height + 1) errors.push('Baş/yüz kadraj dışında');
+    if (getComputedStyle(img).objectFit !== 'cover') errors.push('Görsel widget alanını doldurmuyor');
+    const expectedKind = card?.dataset.ataturkLayout === 'horizontal' ? 'landscape' : 'portrait';
+    if (img.dataset.ataturkImageKind !== expectedKind) errors.push('Widget yönüne uygun görsel seçilmedi');
+    const expectedFile = expectedKind === 'landscape' ? 'ataturk-yatay.webp' : 'ataturk-dikey.webp';
+    if (!img.currentSrc.endsWith(expectedFile)) errors.push('Yanlış Atatürk görseli yüklendi');
   }
   return { size: fixture.dataset.size, layout: card?.dataset.ataturkLayout,
     font: message?.style.fontSize, textHeight: message?.clientHeight, errors, pass: errors.length === 0 };
@@ -80,7 +76,7 @@ function LayoutTest() {
           });
         }
         const checks = fixtures.map((el, i) => {
-          const check = inspectCard(el, stories[index].message, Boolean(stories[index].national));
+          const check = inspectCard(el, stories[index].message);
           if (signatures[i].size !== 1) { check.errors.push('Sabit ölçüde metin oynuyor'); check.pass = false; }
           return { story: stories[index].name, ...check };
         });
@@ -99,7 +95,7 @@ function LayoutTest() {
   return (
     <main style={{ padding: 24, background: '#e8eaf0', minHeight: '100vh', color: '#172536' }}>
       <h1 style={{ fontSize: 24, fontWeight: 800 }}>Atatürk Köşesi — ölçü ve kadraj testi</h1>
-      <p>Yüz kadrajda, fotoğraf ve metin ayrı alanlarda; sözler taşmadan ve titremeden görünmeli.</p>
+      <p>Yatay ve dikey kompozisyonlar kendi yönlerinde; sözler fotoğrafı küçültmeden, taşmadan ve titremeden görünmeli.</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: '16px 0' }}>
         {stories.map((item, index) => (
           <button key={item.name} disabled={running} onClick={() => setStoryIndex(index)}
@@ -118,8 +114,9 @@ function LayoutTest() {
             <h2 style={{ fontWeight: 700, marginBottom: 6 }}>{width} × {height}</h2>
             <div data-size={`${width}×${height}`} style={{ width, height, overflow: 'hidden', borderRadius: 8 }}>
               <AtaturkCard message={story.message} label={story.national ? '' : 'Atatürk Köşesi'}
-                imageSrc={story.national ? '/atabayrak.jpg' : '/ataturk.jpg'}
-                imageAlt={story.national ? 'Bayrak önünde Atatürk' : 'Atatürk'}
+                imageSrc="/ataturk-dikey.webp"
+                horizontalImageSrc="/ataturk-yatay.webp"
+                imageAlt="Atatürk"
                 isNationalDay={Boolean(story.national)} index={storyIndex} />
             </div>
           </section>
