@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { readFirstSheetRows, readSheetMatrix, normalizeRow, pickColumn, pickRawColumn, parseExcelDate, hasAnyColumn, parseLabelValueBlocks } from '@/lib/excelImport';
 import { reportError } from '@/lib/logger';
 import { MAX_BIRTHDAY_PHOTO_BYTES, validateImageFile } from '@/lib/settingsValidation';
+import { prepareBirthdayImport } from '@/lib/birthdayImport';
 
 const roleLabels = { student: 'Öğrenci', teacher: 'Öğretmen', staff: 'Personel' };
 
@@ -267,30 +268,18 @@ export default function BirthdaySettings() {
         return;
       }
 
-      // Aynı dosya iki kez yüklendiğinde kayıtlar çiftlenmesin: içe aktarılan
-      // kayıtlar öğrenci olarak eklendiği için mevcut öğrenci kayıtları silinip
-      // yerlerine dosyadakiler yazılır. Elle eklenen öğretmen/personel korunur.
-      const existingStudents = (birthdays || []).filter(b => !b.role || b.role === 'student');
-      if (existingStudents.length > 0) {
-        const onaylandi = confirm(
-          `Dosyada ${records.length} kayıt bulundu.\n\n` +
-          `Mevcut ${existingStudents.length} öğrenci kaydı SİLİNİP yerine dosyadakiler yazılacak. ` +
-          `Elle eklediğiniz öğretmen ve personel kayıtları korunur.\n\n` +
-          `Bu işlem geri alınamaz. Devam edilsin mi?`
-        );
-        if (!onaylandi) {
-          toast.info('Yükleme iptal edildi');
-          return;
-        }
+      // Farklı sınıf listeleri art arda yüklenebilir. Mevcut kayıtları koru;
+      // yalnızca aynı öğrenci (ad + doğum tarihi) zaten varsa tekrar ekleme.
+      const { recordsToCreate, duplicateCount } = prepareBirthdayImport(birthdays || [], records);
+      if (recordsToCreate.length === 0) {
+        toast.info(`${duplicateCount} kayıt zaten mevcut, yeni kayıt eklenmedi`);
+        return;
       }
 
-      const preserved = (birthdays || []).filter(b => b.role && b.role !== 'student');
-      await panoApi.entities.SchoolBirthday.replaceAll([...preserved, ...records]);
+      await panoApi.entities.SchoolBirthday.bulkCreate(recordsToCreate);
       queryClient.invalidateQueries({ queryKey: ['birthdays'] });
-      const created = records.length;
-      let msg = existingStudents.length > 0
-        ? `${created} doğum günü yüklendi (${existingStudents.length} eski kayıt değiştirildi)`
-        : `${created} doğum günü yüklendi`;
+      let msg = `${recordsToCreate.length} yeni doğum günü eklendi`;
+      if (duplicateCount > 0) msg += `, ${duplicateCount} mevcut kayıt atlandı`;
       if (skipped > 0) msg += `, ${skipped} satır atlandı (tarih formatı: gg.aa.yyyy)`;
       toast.success(msg);
     } catch (error) {
@@ -335,6 +324,8 @@ export default function BirthdaySettings() {
             Excel sütunları: <span className="font-medium">Adı Soyadı</span> · <span className="font-medium">Doğum Tarihi</span> (gg.aa.yyyy)
             <br />
             e-Okul <span className="font-medium">Fotoğraflı Kimlikli Öğrenci Listesi</span> raporu da doğrudan yüklenebilir; dönüştürmeye gerek yok. Yalnızca ad ve doğum tarihi alınır.
+            <br />
+            Farklı sınıf dosyaları art arda eklenebilir; mevcut kayıtlar korunur, aynı öğrenci tekrar eklenmez.
           </p>
         </CardHeader>
         <CardContent>
