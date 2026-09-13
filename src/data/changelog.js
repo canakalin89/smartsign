@@ -1,6 +1,18 @@
 // Yeni yayınları listenin en üstüne ekleyin. Tarih alanı YYYY-MM-DD biçiminde olmalıdır.
 export const CHANGELOG = [
   {
+    id: '2026-09-13-new-favicon',
+    date: '2026-09-13',
+    dateLabel: '13 Eylül 2026',
+    title: 'Tarayıcı simgesinde yeni logo',
+    summary: 'Tarayıcı sekmesindeki eski simgeyi güncel PikselPano logosuyla değiştirdim.',
+    items: [
+      'Eski alternatif favicon bağlantısını kaldırdım.',
+      'Tarayıcı önbelleğine takılmaması için yeni logoyu ayrı bir favicon dosyasıyla yayınladım.',
+      'PWA bildirimindeki küçük simgeyi de güncel faviconla eşitledim.',
+    ],
+  },
+  {
     id: '2026-09-13-ataturk-light-artwork',
     date: '2026-09-13',
     dateLabel: '13 Eylül 2026',

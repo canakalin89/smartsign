@@ -48,7 +48,7 @@ export default defineConfig({
         start_url: '/display',
         categories: ['education', 'productivity'],
         icons: [
-          { src: '/branding/pikselpano-favicon-32.png', sizes: '32x32', type: 'image/png' },
+          { src: '/branding/pikselpano-favicon-v2-32.png', sizes: '32x32', type: 'image/png' },
           { src: '/branding/pikselpano-icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/branding/pikselpano-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
         ],
