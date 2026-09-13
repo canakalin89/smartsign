@@ -1,6 +1,10 @@
 import { recordHealthSuccess } from './healthStatus.js';
 
 export const TRT_EGITIM_RSS = 'https://www.trthaber.com/egitim_articles.rss';
+export const NEWS_MAX_AGE_DAYS = 7;
+
+const NEWS_MAX_ITEMS = 12;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const NEWS_ENDPOINTS = [
   '/api/trt-egitim-news',
@@ -68,19 +72,28 @@ function firstSentence(text) {
     .trim();
 }
 
+export function isRecentNewsDate(value, now = Date.now()) {
+  const publishedAt = new Date(value).getTime();
+  if (!Number.isFinite(publishedAt)) return false;
+
+  const age = now - publishedAt;
+  return age >= 0 && age <= NEWS_MAX_AGE_DAYS * DAY_MS;
+}
+
 function parseRss(xmlText) {
   const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
   if (doc.querySelector('parsererror')) throw new Error('RSS okunamadı');
 
   return Array.from(doc.querySelectorAll('item'))
-    .slice(0, 12)
     .map((item, index) => ({
       id: textFrom(item, 'guid') || textFrom(item, 'link') || `news-${index}`,
       title: textFrom(item, 'title'),
       summary: firstSentence(stripHtml(textFrom(item, 'description'))),
       image: extractImageUrl(item),
+      publishedAt: textFrom(item, 'pubDate'),
     }))
-    .filter(item => item.title);
+    .filter(item => item.title && isRecentNewsDate(item.publishedAt))
+    .slice(0, NEWS_MAX_ITEMS);
 }
 
 export async function fetchTrtEducationNews() {

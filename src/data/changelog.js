@@ -1,6 +1,18 @@
 // Yeni yayınları listenin en üstüne ekleyin. Tarih alanı YYYY-MM-DD biçiminde olmalıdır.
 export const CHANGELOG = [
   {
+    id: '2026-09-13-current-news-window',
+    date: '2026-09-13',
+    dateLabel: '13 Eylül 2026',
+    title: 'Haberlerde güncellik sınırı',
+    summary: 'Haber widgetını yalnızca son yedi gündeki eğitim haberlerini gösterecek şekilde düzenledim.',
+    items: [
+      'Yedi günden eski RSS haberlerinin panoda yeniden gösterilmesini engelledim.',
+      'Tarihi bulunmayan veya geçersiz olan haberleri akıştan çıkardım.',
+      'En fazla 12 güncel haber ve 10 dakikalık otomatik yenileme düzenini korudum.',
+    ],
+  },
+  {
     id: '2026-09-13-new-favicon',
     date: '2026-09-13',
     dateLabel: '13 Eylül 2026',
