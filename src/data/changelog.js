@@ -1,6 +1,18 @@
 // Yeni yayınları listenin en üstüne ekleyin. Tarih alanı YYYY-MM-DD biçiminde olmalıdır.
 export const CHANGELOG = [
   {
+    id: '2026-09-13-ataturk-light-artwork',
+    date: '2026-09-13',
+    dateLabel: '13 Eylül 2026',
+    title: 'Atatürk Köşesinde açık renk görünüm',
+    summary: 'Atatürk Köşesini okul ekranlarında daha aydınlık ve belirgin görünecek şekilde yeniledim.',
+    items: [
+      'Yatay ve dikey widgetlar için açık renk arka planlı iki yeni Atatürk görseli hazırladım.',
+      'Koyu takım elbisenin ekranda arka plandan daha net ayrılmasını sağladım.',
+      'Sözleri, başlığı ve geçiş göstergelerini açık zeminde okunacak koyu tonlara uyarladım.',
+    ],
+  },
+  {
     id: '2026-09-08-fast-pwa-update',
     date: '2026-09-08',
     dateLabel: '8 Eylül 2026',

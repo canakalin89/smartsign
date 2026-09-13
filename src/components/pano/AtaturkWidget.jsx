@@ -95,8 +95,8 @@ export default function AtaturkWidget() {
     <AtaturkCard
       message={message}
       label={label}
-      imageSrc="/ataturk-dikey.webp"
-      horizontalImageSrc="/ataturk-yatay.webp"
+      imageSrc="/ataturk-dikey-acik.webp"
+      horizontalImageSrc="/ataturk-yatay-acik.webp"
       imageAlt={nationalDay ? nationalDay.title : 'Atatürk'}
       isNationalDay={Boolean(nationalDay)}
       index={index}
@@ -112,8 +112,9 @@ function FittedMessage({ message, max, min, watch, centered, isNationalDay }) {
       <p
         ref={fit.ref}
         data-ataturk-message
-        className="w-full font-semibold text-white"
+        className="w-full font-semibold"
         style={{
+          color: isNationalDay ? '#45131a' : '#17202a',
           fontSize: fit.fontSize,
           lineHeight: fit.lineHeight,
           maxHeight: '100%',
@@ -134,8 +135,8 @@ function FittedMessage({ message, max, min, watch, centered, isNationalDay }) {
 export function AtaturkCard({
   message,
   label = 'Atatürk Köşesi',
-  imageSrc = '/ataturk-dikey.webp',
-  horizontalImageSrc = '/ataturk-yatay.webp',
+  imageSrc = '/ataturk-dikey-acik.webp',
+  horizontalImageSrc = '/ataturk-yatay-acik.webp',
   imageAlt = 'Atatürk',
   isNationalDay = false,
   index = 0,
@@ -165,7 +166,7 @@ export function AtaturkCard({
   const labelSize = Math.max(9, Math.min(12, Math.round(contentWidth / 24)));
   const maxQuoteSize = Math.max(14, Math.min(30, Math.round(Math.min(contentWidth / 10, contentHeight / 3.1))));
   const minQuoteSize = contentWidth < 140 || contentHeight < 85 ? 8 : 10;
-  const accent = isNationalDay ? '#f8ce9b' : '#c8b28a';
+  const accent = isNationalDay ? '#9f1239' : '#8a5d24';
 
   return (
     <div
@@ -173,7 +174,7 @@ export function AtaturkCard({
       data-ataturk-layout={horizontal ? 'horizontal' : 'stacked'}
       className="w-full h-full relative overflow-hidden"
       style={{
-        background: isNationalDay ? '#240911' : '#0c1520',
+        background: isNationalDay ? '#fff7f2' : '#f7f3ea',
       }}
     >
       <div data-ataturk-photo className="absolute inset-0 overflow-hidden">
@@ -185,7 +186,7 @@ export function AtaturkCard({
           data-ataturk-image-kind={horizontal ? 'landscape' : 'portrait'}
           className="absolute inset-0 w-full h-full object-cover"
           style={{
-            objectPosition: horizontal ? '0% 12%' : '50% 18%',
+            objectPosition: horizontal ? '0% 12%' : '50% 0%',
           }}
           onError={() => {
             if (selectedImageSrc !== '/ataturk.jpg' && !useFallbackImage) {
@@ -199,7 +200,7 @@ export function AtaturkCard({
         <div
           className="absolute inset-0"
           style={{
-            background: 'linear-gradient(135deg, #1e3a5f 0%, #0f2027 50%, #203a43 100%)',
+            background: 'linear-gradient(135deg, #ffffff 0%, #f4eee3 55%, #e8dfd0 100%)',
           }}
         />
         )}
@@ -222,11 +223,11 @@ export function AtaturkCard({
           gap,
           background: isNationalDay
             ? (horizontal
-              ? 'linear-gradient(90deg, rgba(36,9,17,0) 0%, rgba(36,9,17,0.78) 24%, rgba(36,9,17,0.96) 100%)'
-              : 'linear-gradient(0deg, rgba(36,9,17,0.98) 0%, rgba(36,9,17,0.82) 72%, rgba(36,9,17,0) 100%)')
+              ? 'linear-gradient(90deg, rgba(255,247,242,0) 0%, rgba(255,247,242,0.86) 24%, rgba(255,247,242,0.98) 100%)'
+              : 'linear-gradient(0deg, rgba(255,247,242,0.98) 0%, rgba(255,247,242,0.9) 72%, rgba(255,247,242,0) 100%)')
             : (horizontal
-              ? 'linear-gradient(90deg, rgba(12,21,32,0) 0%, rgba(12,21,32,0.76) 24%, rgba(12,21,32,0.96) 100%)'
-              : 'linear-gradient(0deg, rgba(12,21,32,0.98) 0%, rgba(12,21,32,0.8) 72%, rgba(12,21,32,0) 100%)'),
+              ? 'linear-gradient(90deg, rgba(247,243,234,0) 0%, rgba(247,243,234,0.86) 24%, rgba(247,243,234,0.98) 100%)'
+              : 'linear-gradient(0deg, rgba(247,243,234,0.98) 0%, rgba(247,243,234,0.9) 72%, rgba(247,243,234,0) 100%)'),
         }}
       >
         {showLabel && (
@@ -268,7 +269,7 @@ export function AtaturkCard({
                 key={i}
                 className="h-0.5 flex-1 rounded-full transition-all duration-500"
                 style={{
-                  background: i === index ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.25)',
+                  background: i === index ? 'rgba(23,32,42,0.82)' : 'rgba(23,32,42,0.18)',
                 }}
               />
             ))}

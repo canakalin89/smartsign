@@ -41,7 +41,7 @@ function inspectCard(fixture, expectedMessage) {
     if (getComputedStyle(img).objectFit !== 'cover') errors.push('Görsel widget alanını doldurmuyor');
     const expectedKind = card?.dataset.ataturkLayout === 'horizontal' ? 'landscape' : 'portrait';
     if (img.dataset.ataturkImageKind !== expectedKind) errors.push('Widget yönüne uygun görsel seçilmedi');
-    const expectedFile = expectedKind === 'landscape' ? 'ataturk-yatay.webp' : 'ataturk-dikey.webp';
+    const expectedFile = expectedKind === 'landscape' ? 'ataturk-yatay-acik.webp' : 'ataturk-dikey-acik.webp';
     if (!img.currentSrc.endsWith(expectedFile)) errors.push('Yanlış Atatürk görseli yüklendi');
   }
   return { size: fixture.dataset.size, layout: card?.dataset.ataturkLayout,
@@ -114,8 +114,8 @@ function LayoutTest() {
             <h2 style={{ fontWeight: 700, marginBottom: 6 }}>{width} × {height}</h2>
             <div data-size={`${width}×${height}`} style={{ width, height, overflow: 'hidden', borderRadius: 8 }}>
               <AtaturkCard message={story.message} label={story.national ? '' : 'Atatürk Köşesi'}
-                imageSrc="/ataturk-dikey.webp"
-                horizontalImageSrc="/ataturk-yatay.webp"
+                imageSrc="/ataturk-dikey-acik.webp"
+                horizontalImageSrc="/ataturk-yatay-acik.webp"
                 imageAlt="Atatürk"
                 isNationalDay={Boolean(story.national)} index={storyIndex} />
             </div>
