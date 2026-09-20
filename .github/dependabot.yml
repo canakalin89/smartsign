@@ -8,6 +8,10 @@ updates:
       time: '05:37'
       timezone: Europe/Istanbul
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - version-update:semver-major
     groups:
       non-major-updates:
         update-types:
