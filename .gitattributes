@@ -1,2 +1,5 @@
-# PDF akışları Windows satır sonu dönüşümünden etkilenmemeli.
+# PDF ve kurulum dosyaları satır sonu dönüşümünden etkilenmemeli.
 *.pdf binary
+*.exe binary
+*.deb binary
+*.rpm binary
