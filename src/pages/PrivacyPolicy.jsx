@@ -32,18 +32,19 @@ export default function PrivacyPolicy() {
 
       <main className="mx-auto max-w-3xl px-5 pb-16 pt-6">
         <h1 className="text-3xl font-black">Gizlilik Politikası</h1>
-        <p className="mt-2 text-sm text-slate-400">Son güncelleme: 11 Haziran 2026</p>
+        <p className="mt-2 text-sm text-slate-400">Son güncelleme: 9 Ekim 2026</p>
 
         <div className="mt-8 space-y-8 leading-relaxed text-slate-300">
           <section>
             <h2 className="text-xl font-bold text-white">Verileriniz cihazınızda saklanır</h2>
             <p className="mt-3">
-              PikselPano&rsquo;nun sunucusu ve üyelik sistemi yoktur. Pano içerikleri
+              PikselPano web sürümü üyelik gerektirmez. Bu sürümde pano içerikleri
               (duyurular, slaytlar, nöbet listeleri, doğum günleri, okul bilgileri ve
               ayarlar) yalnızca kullandığınız cihazın tarayıcısında saklanır; bize veya
               üçüncü bir tarafa gönderilmez. Verilerinizi Ayarlar &rarr; Yedekleme
               sayfasından dosya olarak dışa aktarabilir ve dilediğinizde silebilirsiniz.
             </p>
+            <p className="mt-3">Ayrı okul ağı sürümünde içerikler pano bilgisayarındaki yerel veritabanında tutulur. Aynı okul ağındaki yetkili personel yönetim şifresiyle bu verilere erişebilir. Veriler uygulamanın bulut sunucusuna aktarılmaz. Yönetim şifresi güvenli bir özet olarak, oturum bilgileri de pano bilgisayarında saklanır.</p>
           </section>
 
           <section>
@@ -63,6 +64,7 @@ export default function PrivacyPolicy() {
               bu istatistikler kişisel veri veya pano içeriğinizi içermez, ziyaretçiyi
               tanımlayan çerez kullanmaz.
             </p>
+            <p className="mt-3">Okul ağı sürümünde bu Vercel analiz bileşenleri çalıştırılmaz. Yerel sunucu yalnızca giriş ve pano görüntüleme için gerekli oturum çerezini kullanır.</p>
           </section>
 
           <section>

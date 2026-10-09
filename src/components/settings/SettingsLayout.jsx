@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Settings, Users, Megaphone, Image, Cake, Clock, Monitor, Puzzle, Play, DatabaseBackup, Activity, Info, Menu, X } from 'lucide-react';
+import { IS_LAN } from '@/lib/lanClient';
 
 const NAV_GROUPS = [
   {
@@ -28,6 +29,7 @@ const NAV_GROUPS = [
     label: 'Sistem',
     items: [
       { path: '/settings/health', label: 'Pano Sağlığı', icon: Activity },
+      ...(IS_LAN ? [{ path: '/settings/network', label: 'Okul Ağı', icon: Monitor }] : []),
       { path: '/settings/backup', label: 'Yedekleme', icon: DatabaseBackup },
       { path: '/settings/about', label: 'Hakkında', icon: Info },
     ],
@@ -78,7 +80,7 @@ export default function SettingsLayout() {
               aria-hidden="true"
               className="h-8 w-8 flex-shrink-0 rounded-lg bg-white object-contain p-1"
             />
-            <h1 className="truncate text-lg font-heading font-bold text-foreground sm:text-xl">PikselPano Yönetimi</h1>
+            <h1 className="truncate text-lg font-heading font-bold text-foreground sm:text-xl">PikselPano Yönetimi{IS_LAN ? ' · Okul Ağı' : ''}</h1>
           </div>
           <div className="flex items-center gap-2">
             <Link to="/display" className="flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 sm:px-4">

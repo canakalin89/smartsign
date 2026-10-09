@@ -60,8 +60,8 @@ const WIDGET_CHIPS = [
 const WHY_ITEMS = [
   {
     icon: Monitor,
-    title: 'Kurulum Gerektirmez',
-    desc: 'TV’ye bağlı bilgisayarda veya akıllı tahtada Chromium tabanlı bir tarayıcıyla açmanız yeterlidir.',
+    title: 'Web Sürümü Kurulum Gerektirmez',
+    desc: 'Web sürümünü TV’ye bağlı bilgisayarda veya akıllı tahtada Chromium tabanlı bir tarayıcıyla açmanız yeterlidir.',
   },
   {
     icon: WifiOff,
@@ -71,13 +71,13 @@ const WHY_ITEMS = [
   {
     icon: ShieldCheck,
     title: 'Veriler Cihazınızda Saklanır',
-    desc: 'Duyurularınız, listeleriniz ve ayarlarınız kullandığınız tarayıcıda tutulur; pano içeriği bir sunucuya gönderilmez.',
+    desc: 'Web sürümünde veriler tarayıcıda, okul ağı sürümünde pano bilgisayarında tutulur. Pano içeriği bulut sunucusuna gönderilmez.',
   },
 ];
 
 const CHECKS = [
   'Ücretsizdir',
-  'Kurulum ve üyelik gerektirmez',
+  'Web sürümü kurulum ve üyelik gerektirmez',
   'Veriler cihazınızda saklanır',
   'Yedeklenebilir ve taşınabilir',
 ];
@@ -135,7 +135,7 @@ export default function LandingPage() {
             >
               <div className="mb-5 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-sm font-medium text-slate-200">
                 <ShieldCheck className="h-4 w-4 text-emerald-300" />
-                Ücretsiz · Kurulum gerektirmez
+                Ücretsiz · Web sürümü kurulumsuz
               </div>
               <h1 className="text-balance text-5xl font-black leading-none text-white sm:text-6xl lg:text-7xl">
                 Okul ekranları için dijital pano
@@ -146,7 +146,7 @@ export default function LandingPage() {
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-300">
                 PikselPano, okul koridorlarındaki TV&rsquo;leri ve akıllı tahtaları
                 düzenli ve güncel bir bilgi panosuna dönüştürür. Tarayıcı üzerinden
-                çalışır; üyelik veya ayrı bir kurulum istemez.
+                çalışır. Web sürümü kurulumsuzdur; okul ağı sürümü başka bilgisayardan düzenleme sağlar.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <button
@@ -212,6 +212,14 @@ export default function LandingPage() {
                 className="block aspect-[16/9] w-full object-cover object-top"
               />
             </div>
+          </div>
+        </section>
+
+        <section id="surumler" className="mx-auto max-w-6xl px-5 pb-16">
+          <h2 className="text-3xl font-black text-white">Okulunuz için uygun sürümü seçin</h2>
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            <div className="rounded-lg border border-white/15 bg-[#111c2f] p-6"><h3 className="text-2xl font-bold">Web Sürümü</h3><p className="mt-3 leading-relaxed text-slate-300">Kurulum yapmadan kullanın. İçerikler o tarayıcıda saklanır; başka bilgisayara yedek dosyasıyla taşınır.</p><button onClick={() => navigate('/display')} className="mt-5 rounded-lg bg-white px-5 py-3 font-bold text-[#0d1626]">Web Panosunu Aç</button></div>
+            <div className="rounded-lg border border-sky-300/40 bg-[#111c2f] p-6"><p className="mb-2 text-xs font-bold text-sky-300">WINDOWS VE LINUX · DENEME SÜRÜMÜ</p><h3 className="text-2xl font-bold">Okul Ağı Sürümü</h3><p className="mt-3 leading-relaxed text-slate-300">Pano bilgisayarına kurun. Aynı okul ağındaki başka bir bilgisayardan düzenleyin; pano açılışta tam ekran devam etsin.</p><button onClick={() => navigate('/okul-agi')} className="mt-5 rounded-lg border border-sky-300 px-5 py-3 font-bold text-sky-200">Okul Ağı Sürümünü İncele</button></div>
           </div>
         </section>
 

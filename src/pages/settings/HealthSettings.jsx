@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getStorageUsagePercent, readHealthSuccess, readLastBackupAt } from '@/lib/healthStatus';
 import { isSupportedYouTubeUrl, testYouTubeSource } from '@/lib/youtube';
+import { IS_LAN, lanRequest } from '@/lib/lanClient';
 
 function formatBytes(bytes) {
   if (!Number.isFinite(bytes)) return 'Bilinmiyor';
@@ -81,9 +82,10 @@ export default function HealthSettings() {
   const runChecks = useCallback(async () => {
     setChecking(true);
     let network = false;
+    let lanHealth = null;
     try {
-      const response = await fetch(`/favicon.png?health=${Date.now()}`, { cache: 'no-store' });
-      network = response.ok;
+      if (IS_LAN) { lanHealth = await lanRequest('health'); network = true; }
+      else { const response = await fetch(`/favicon.png?health=${Date.now()}`, { cache: 'no-store' }); network = response.ok; }
     } catch {
       network = false;
     }
@@ -110,6 +112,7 @@ export default function HealthSettings() {
 
     setChecks({
       network,
+      lanHealth,
       storage,
       serviceWorker,
       viewport: `${window.innerWidth} × ${window.innerHeight}`,
@@ -147,7 +150,7 @@ export default function HealthSettings() {
     setTestingYouTube(false);
   };
 
-  const storageWarning = Number.isFinite(checks?.storage?.percent) && checks.storage.percent >= 80;
+  const storageWarning = !IS_LAN && Number.isFinite(checks?.storage?.percent) && checks.storage.percent >= 80;
   const overallGood = checks?.network && !storageWarning;
 
   return (
@@ -155,7 +158,7 @@ export default function HealthSettings() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-2xl font-heading font-bold"><Activity className="h-6 w-6 text-emerald-600" /> Pano Sağlığı</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Bu tarayıcıdaki pano, bağlantı ve içerik kaynaklarını kontrol edin</p>
+          <p className="mt-1 text-sm text-muted-foreground">{IS_LAN ? 'Pano sunucusu bağlantısını ve bu yönetim tarayıcısını kontrol edin; uzaktaki ekranın GPU veya donma durumu ölçülmez.' : 'Bu tarayıcıdaki pano, bağlantı ve içerik kaynaklarını kontrol edin'}</p>
         </div>
         <Button variant="outline" onClick={runChecks} disabled={checking}>
           <RefreshCw className={`mr-2 h-4 w-4 ${checking ? 'animate-spin' : ''}`} /> Kontrolleri Yenile
@@ -176,15 +179,15 @@ export default function HealthSettings() {
         <Card>
           <CardHeader><CardTitle>Sistem</CardTitle><CardDescription>Ekran ve tarayıcının çalışma durumu</CardDescription></CardHeader>
           <CardContent className="space-y-3">
-            <StatusRow icon={checks?.network ? Wifi : WifiOff} title="İnternet bağlantısı" description="PikselPano alan adına gerçek bağlantı kontrolü" state={checks?.network ? 'good' : 'bad'} value={checks?.network ? 'Bağlı' : 'Bağlantı yok'} />
-            <StatusRow icon={AppWindow} title="Çevrimdışı uygulama" description="PWA servis çalışanı, internet kesilse de pano kabuğunu açık tutar" state={checks?.serviceWorker?.active ? 'good' : 'warning'} value={checks?.serviceWorker?.active ? 'Hazır' : 'Pasif'} />
-            <StatusRow icon={Monitor} title="Ekran" description={`Ekran ${checks?.screen || '—'} · Görünen alan ${checks?.viewport || '—'}`} state="good" value={checks?.fullscreen ? 'Tam ekran' : 'Pencere'} />
-            <StatusRow icon={HardDrive} title="Yerel depolama" description={Number.isFinite(checks?.storage?.usage) ? `${formatBytes(checks.storage.usage)} / ${formatBytes(checks.storage.quota)} kullanılıyor` : 'Tarayıcı kullanım miktarını bildirmedi'} state={storageWarning ? 'warning' : 'good'} value={Number.isFinite(checks?.storage?.percent) ? `%${checks.storage.percent.toFixed(1)}` : 'Bilinmiyor'} />
+            <StatusRow icon={checks?.network ? Wifi : WifiOff} title={IS_LAN ? 'Pano sunucusu bağlantısı' : 'İnternet bağlantısı'} description={IS_LAN ? 'Okul ağındaki sunucu ve kayıt dosyasına erişim; internet testi değildir' : 'PikselPano alan adına gerçek bağlantı kontrolü'} state={checks?.network ? 'good' : 'bad'} value={checks?.network ? 'Bağlı' : 'Bağlantı yok'} />
+            <StatusRow icon={AppWindow} title="Çevrimdışı uygulama" description={IS_LAN ? 'Pano kabuğu yerel bilgisayardan sunulur; PWA kullanılmaz' : 'PWA servis çalışanı, internet kesilse de pano kabuğunu açık tutar'} state={IS_LAN ? checks?.network ? 'good' : 'bad' : checks?.serviceWorker?.active ? 'good' : 'warning'} value={IS_LAN ? 'Yerel sunucu' : checks?.serviceWorker?.active ? 'Hazır' : 'Pasif'} />
+            <StatusRow icon={Monitor} title={IS_LAN ? 'Bu tarayıcının ekranı' : 'Ekran'} description={`Ekran ${checks?.screen || '—'} · Görünen alan ${checks?.viewport || '—'}`} state="good" value={IS_LAN ? 'Yönetim cihazı' : checks?.fullscreen ? 'Tam ekran' : 'Pencere'} />
+            <StatusRow icon={HardDrive} title={IS_LAN ? 'Pano bilgisayarındaki kayıtlar' : 'Yerel depolama'} description={IS_LAN ? 'Kalıcı SQLite veritabanı ve günlük dosyalarının toplam boyutu; disk boşluğu ölçülmez' : Number.isFinite(checks?.storage?.usage) ? `${formatBytes(checks.storage.usage)} / ${formatBytes(checks.storage.quota)} kullanılıyor` : 'Tarayıcı kullanım miktarını bildirmedi'} state={IS_LAN ? 'neutral' : storageWarning ? 'warning' : 'good'} value={IS_LAN ? formatBytes(checks?.lanHealth?.storageBytes) : Number.isFinite(checks?.storage?.percent) ? `%${checks.storage.percent.toFixed(1)}` : 'Bilinmiyor'} />
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>Veri Kaynakları ve Yedek</CardTitle><CardDescription>Son başarılı çalışma zamanları</CardDescription></CardHeader>
+          <CardHeader><CardTitle>Veri Kaynakları ve Yedek</CardTitle><CardDescription>{IS_LAN ? 'Bu tarayıcıda görülen son başarılı çalışma zamanları' : 'Son başarılı çalışma zamanları'}</CardDescription></CardHeader>
           <CardContent className="space-y-3">
             <StatusRow icon={CloudSun} title="Hava durumu" description="Son başarılı veri alımı" state={checks?.weatherAt ? 'good' : 'warning'} value={formatTimestamp(checks?.weatherAt)} />
             <StatusRow icon={Newspaper} title="Eğitim haberleri" description="Son başarılı TRT Eğitim akışı" state={checks?.newsAt ? 'good' : 'warning'} value={formatTimestamp(checks?.newsAt)} />

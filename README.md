@@ -8,6 +8,32 @@ PikselPano; duyurulari, slaytlari, ders saatlerini, nobetci ogretmenleri, dogum 
   <img src="public/branding/02_PikselPano_Sloganli_Logo.png" alt="PikselPano — Okullar için ücretsiz dijital pano" width="560" />
 </p>
 
+## Okul Ağı Sürümü (ayrı deneme sürümü)
+
+Mevcut web sürümü kurulumsuz ve tarayıcıda yerel kayıtla çalışmaya devam eder.
+Yeni okul ağı sürümü, pano bilgisayarına kurulan HTTPS sunucusuyla aynı ağdaki
+başka bilgisayarlardan şifreli düzenleme sağlar. İçerik, medya ve widget düzeni
+SQLite'ta kalıcı saklanır; kullanıcı oturumu açıldığında pano kiosk tam ekran başlar.
+Ana sayfadaki `/okul-agi` seçeneği Windows/Linux paketlerini ve kurulum bilgisini sunar.
+
+Kurulum, ağ izinleri, veri konumları ve sınırlar: [Okul ağı kılavuzu](lan/KILAVUZ.md).
+Tam ekran başlangıç, işletim sistemindeki oturum açma koşuluna bağlıdır; gerçek
+okul cihazında yeniden başlatma ve bir günlük çalışma testi yapılmalıdır.
+
+Geliştirici paketleme (Node 24+, Python ve `npm ci` gerekir):
+
+```sh
+npm test
+npm run lan:package
+npm run build
+```
+
+`lan:package`, resmi Node 24.21.0 çalışma zamanlarını SHA-256 ile doğrular;
+Windows x64 ZIP ve Linux x64 tar.gz dosyalarını `public/downloads` içine yazar.
+Kurulan bilgisayarda ayrıca Node/Python gerekmez. Paketler bulut analiz veya PWA
+web güncellemesi çalıştırmaz. Her okulun güvenlik duvarı/oturum açma ayarını otomatik
+değiştirmek ve internetten yönetim eklemek bu sürümün kapsamı dışındadır.
+
 ## Logo Paketi
 
 Projede kullanılan logo varyantları [`public/branding`](public/branding/) klasöründe bulunur:

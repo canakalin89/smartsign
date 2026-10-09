@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { panoApi } from '@/api/localClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { IS_LAN, getLanRole } from '@/lib/lanClient';
 import {
   Settings, Maximize, Minimize, LayoutGrid, Lock, LayoutTemplate, PlusCircle, X,
   Palette, Play, Monitor, CalendarDays, Landmark, UserCheck, Megaphone, Cake,
@@ -126,7 +127,8 @@ export function AddWidgetPanel({ currentKeys, customModules, videos, onAdd, onCl
 
 export default function Display() {
   const queryClient = useQueryClient();
-  useNetworkRecovery();
+  const navigate = useNavigate();
+  useNetworkRecovery({ autoReload: !IS_LAN });
   const [contextMenu, setContextMenu] = useState(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -134,12 +136,13 @@ export default function Display() {
   const [showTemplatePanel, setShowTemplatePanel] = useState(false);
   const [showAddWidget, setShowAddWidget] = useState(false);
   const {
-    layout, activeTemplateId, pending, notice, canUndo, addWidget, confirmPlacement,
+    layout, activeTemplateId, pending, notice, canUndo, isSaving, addWidget, confirmPlacement,
     undoLastChange, handleLayoutChange, applyTemplate, removeWidget: removeLayoutWidget,
     cancelPlacement, dismissNotice,
   } = usePanoLayout();
 
   useEffect(() => {
+    if (IS_LAN) return;
     let cancelled = false;
     ensureInitialContent().then((created) => {
       if (!cancelled && created) queryClient.invalidateQueries();
@@ -152,8 +155,8 @@ export default function Display() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['customModules'] }),
   });
 
-  const removeWidget = useCallback((key) => {
-    if (!removeLayoutWidget(key)) return;
+  const removeWidget = useCallback(async (key) => {
+    if (!await removeLayoutWidget(key)) return;
     if (key.startsWith('custom_')) {
       const moduleId = key.replace('custom_', '');
       updateModuleMutation.mutate({ id: moduleId, data: { is_widget: false } });
@@ -292,7 +295,7 @@ export default function Display() {
               </button>
 
               <button
-                onClick={() => { setEditMode(m => !m); closeMenu(); }}
+                onClick={() => { if (IS_LAN && getLanRole() !== 'admin') navigate('/settings'); else setEditMode(m => !m); closeMenu(); }}
                 className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition-colors text-left"
               >
                 {editMode
@@ -340,14 +343,14 @@ export default function Display() {
             style={{ top: simulation ? 44 : 8 }}
           >
             <LayoutGrid className="w-4 h-4" />
-            Düzenleme modu
+            {isSaving ? 'Yerleşim kaydediliyor…' : 'Düzenleme modu'}
             {activeTemplate && (
               <span className="bg-white/20 rounded px-2 py-0.5 text-xs">
                 {activeTemplate.label}
               </span>
             )}
-            <Button size="sm" variant="secondary" onClick={() => setShowAddWidget(true)}><PlusCircle />Widget Ekle</Button>
-            {canUndo && <Button size="sm" variant="secondary" onClick={undoLastChange}><Undo2 />Son değişikliği geri al</Button>}
+            <Button size="sm" variant="secondary" disabled={isSaving} onClick={() => setShowAddWidget(true)}><PlusCircle />Widget Ekle</Button>
+            {canUndo && <Button size="sm" variant="secondary" disabled={isSaving} onClick={undoLastChange}><Undo2 />Son değişikliği geri al</Button>}
             <button
               onClick={() => setEditMode(false)}
               className="ml-2 bg-white/20 hover:bg-white/30 rounded-lg px-3 py-0.5 text-xs font-semibold transition-colors"
@@ -370,7 +373,7 @@ export default function Display() {
             birthdays={birthdays}
             customModules={customModules}
             videos={videos}
-            editMode={editMode}
+            editMode={editMode && !isSaving}
             layout={layout}
             onLayoutChange={handleLayoutChange}
             onRemoveWidget={removeWidget}

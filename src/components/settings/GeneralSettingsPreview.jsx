@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, Expand, Monitor, Pause, Play, X } from 'lucide-react';
 import { panoApi } from '@/api/localClient';
@@ -10,6 +10,7 @@ import DraggableGrid from '@/components/pano/DraggableGrid';
 import { TEMPLATES } from '@/components/pano/layoutTemplates';
 import { ScaleProvider } from '@/hooks/useScale.jsx';
 import { LAYOUT_STORAGE_KEY } from '@/lib/panoLayoutStorage';
+import { IS_LAN, getLanLayout, subscribeLan } from '@/lib/lanClient';
 import { getPanoPreviewWarnings } from '@/lib/panoPreview';
 
 function readCurrentResolution() {
@@ -32,8 +33,8 @@ function useCurrentResolution() {
 
 function readLayout() {
   try {
-    const saved = JSON.parse(window.localStorage.getItem(LAYOUT_STORAGE_KEY));
-    if (Array.isArray(saved) && saved.length > 0) return saved.map(({ minW, minH, ...item }) => item);
+    const saved = IS_LAN ? getLanLayout().layout : JSON.parse(window.localStorage.getItem(LAYOUT_STORAGE_KEY));
+    if (Array.isArray(saved)) return saved.map(({ minW, minH, ...item }) => item);
   } catch { /* Varsayılan şablon güvenli yedektir. */ }
   return TEMPLATES[0].layout;
 }
@@ -52,7 +53,8 @@ function PanoSurface({ form, resolution, animationsPlaying, expanded = false }) 
   const frameRef = useRef(null);
   const [fitScale, setFitScale] = useState(0.5);
   const data = usePreviewData();
-  const layout = useMemo(readLayout, []);
+  const [layout, setLayout] = useState(readLayout);
+  useEffect(() => IS_LAN ? subscribeLan(changed => { if (changed.includes('layout')) setLayout(readLayout()); }) : undefined, []);
   const panoScale = Math.min(resolution.width / 1920, resolution.height / 1080);
   const ignoreLayoutChange = useCallback(() => {}, []);
 

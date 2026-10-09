@@ -1,6 +1,12 @@
 // Yeni yayınları listenin en üstüne ekleyin. Tarih alanı YYYY-MM-DD biçiminde olmalıdır.
 export const CHANGELOG = [
   {
+    id: '2026-10-09-school-network', date: '2026-10-09', dateLabel: '9 Ekim 2026',
+    title: 'Okul ağı sürümünü hazırladım',
+    summary: 'Panoyu okul ağındaki başka bir bilgisayardan düzenleyebilmek için ayrı bir sürüm hazırladım.',
+    items: ['Windows ve Linux için yerel kurulum ekledim; mevcut web sürümünü korudum.', 'İçerikleri, medyayı ve widget düzenini pano bilgisayarında kalıcı olarak sakladım.', 'Kullanıcı oturumu açıldığında panonun tam ekran başlamasını sağladım.', 'Şifreli yönetim, canlı içerik aktarımı ve aynı anda yapılan değişiklikler için kayıt koruması ekledim.'],
+  },
+  {
     id: '2026-10-09-excel-date-preservation',
     date: '2026-10-09',
     dateLabel: '9 Ekim 2026',

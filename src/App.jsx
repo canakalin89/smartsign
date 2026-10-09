@@ -9,12 +9,16 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import PwaUpdatePrompt from '@/components/PwaUpdatePrompt';
+import LanSession from '@/components/LanSession';
+import { IS_LAN } from '@/lib/lanClient';
 
 import Display from './pages/Display';
 import SettingsLayout from './components/settings/SettingsLayout';
 
 const LandingPage = lazy(() => import('./pages/LandingPage'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
+const SchoolNetworkPage = lazy(() => import('./pages/SchoolNetworkPage'));
+const NetworkSettings = lazy(() => import('./pages/settings/NetworkSettings'));
 
 // Settings sayfaları lazy yükleniyor — pano sahnesi açılırken bunlar bundle'a girmesin
 const GeneralSettings = lazy(() => import('./pages/settings/GeneralSettings'));
@@ -40,6 +44,7 @@ const AuthenticatedApp = () => {
     <Routes>
       <Route path="/" element={<Suspense fallback={<SettingsFallback />}><LandingPage /></Suspense>} />
       <Route path="/gizlilik" element={<Suspense fallback={<SettingsFallback />}><PrivacyPolicy /></Suspense>} />
+      <Route path="/okul-agi" element={<Suspense fallback={<SettingsFallback />}><SchoolNetworkPage /></Suspense>} />
       <Route path="/display" element={<Display />} />
       <Route path="/settings" element={<SettingsLayout />}>
         <Route index element={<Suspense fallback={<SettingsFallback />}><GeneralSettings /></Suspense>} />
@@ -53,6 +58,7 @@ const AuthenticatedApp = () => {
         <Route path="backup" element={<Suspense fallback={<SettingsFallback />}><BackupSettings /></Suspense>} />
         <Route path="health" element={<Suspense fallback={<SettingsFallback />}><HealthSettings /></Suspense>} />
         <Route path="about" element={<Suspense fallback={<SettingsFallback />}><AboutSettings /></Suspense>} />
+        {IS_LAN && <Route path="network" element={<Suspense fallback={<SettingsFallback />}><NetworkSettings /></Suspense>} />}
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
@@ -65,12 +71,10 @@ function App() {
       <AuthProvider>
         <QueryClientProvider client={queryClientInstance}>
           <Router>
-            <AuthenticatedApp />
+            {IS_LAN ? <LanSession><AuthenticatedApp /></LanSession> : <AuthenticatedApp />}
           </Router>
           <Toaster />
-          <PwaUpdatePrompt />
-          <Analytics />
-          <SpeedInsights />
+          {!IS_LAN && <><PwaUpdatePrompt /><Analytics /><SpeedInsights /></>}
         </QueryClientProvider>
       </AuthProvider>
     </ErrorBoundary>

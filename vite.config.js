@@ -3,7 +3,8 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  build: { copyPublicDir: mode !== 'lan' },
   server: {
     proxy: {
       '/api/trt-egitim-news': {
@@ -32,6 +33,7 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      disable: mode === 'lan',
       registerType: 'prompt',
       manifest: {
         name: 'PikselPano Dijital Pano',
@@ -58,4 +60,4 @@ export default defineConfig({
       },
     }),
   ],
-});
+}));

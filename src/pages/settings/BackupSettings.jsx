@@ -9,6 +9,7 @@ import { Download, Upload, AlertTriangle, Database, CheckCircle2, X, Monitor } f
 import { toast } from 'sonner';
 import { reportError, reportWarning } from '@/lib/logger';
 import { recordBackupCreated } from '@/lib/healthStatus';
+import { IS_LAN, buildLanBackup, restoreLanBackup } from '@/lib/lanClient';
 import {
   BACKUP_ENTITY_MAP,
   BACKUP_LOCAL_KEYS,
@@ -36,6 +37,7 @@ async function fetchAllForBackup(entityName) {
 }
 
 async function buildBackupPayload() {
+  if (IS_LAN) return buildLanBackup();
   const entityEntries = await Promise.all(
     Object.entries(BACKUP_ENTITY_MAP).map(async ([entityName, key]) => [key, await fetchAllForBackup(entityName)])
   );
@@ -61,6 +63,7 @@ function downloadPayload(payload, prefix = 'pano-yedek') {
 }
 
 async function replaceWithBackup(payload) {
+  if (IS_LAN) return restoreLanBackup(payload);
   for (const [entityName, key] of Object.entries(BACKUP_ENTITY_MAP)) {
     const entity = panoApi.entities[entityName];
     if (!entity?.replaceAll) throw new Error(`${entityName} tam geri yüklemeyi desteklemiyor`);
@@ -159,7 +162,7 @@ export default function BackupSettings() {
       safetyBackup = await buildBackupPayload();
       downloadPayload(safetyBackup, 'pano-geri-yukleme-oncesi');
 
-      setProgress('Yedekteki pano bu tarayıcıya kuruluyor...');
+      setProgress(IS_LAN ? 'Yedekteki pano okul bilgisayarına kuruluyor...' : 'Yedekteki pano bu tarayıcıya kuruluyor...');
       await replaceWithBackup(pendingImport.data);
       await queryClient.invalidateQueries();
       setPendingImport(null);
@@ -167,7 +170,9 @@ export default function BackupSettings() {
       toast.success('Pano yedekteki haliyle geri yüklendi');
     } catch (err) {
       reportError('[backup-settings] geri yükleme başarısız', err);
-      if (safetyBackup) {
+      if (IS_LAN) {
+        toast.error(`Geri yükleme tamamlanamadı: ${err.message}. Sayfayı yenileyip pano verilerini kontrol edin; indirilen güvenlik yedeğini saklayın.`);
+      } else if (safetyBackup) {
         setProgress('Hata oluştu; eski pano geri getiriliyor...');
         try {
           await replaceWithBackup(safetyBackup);
@@ -192,7 +197,7 @@ export default function BackupSettings() {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-heading font-bold">Yedekleme</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Pano verilerinizi başka bir tarayıcıya eksiksiz taşıyın</p>
+        <p className="mt-1 text-sm text-muted-foreground">{IS_LAN ? 'Okul panosunun eksiksiz yedeğini alın veya mevcut web panonuzu buraya aktarın' : 'Pano verilerinizi başka bir tarayıcıya eksiksiz taşıyın'}</p>
       </div>
 
       <Card>
@@ -213,13 +218,13 @@ export default function BackupSettings() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Upload className="h-5 w-5 text-primary" /> Geri Yükle</CardTitle>
           <CardDescription>
-            Yedek dosyasındaki pano, bu tarayıcıdaki mevcut panonun yerine kurulur. Dosya önce doğrulanır; siz onaylamadan hiçbir veri değiştirilmez.
+            Yedek dosyasındaki pano, {IS_LAN ? 'okul bilgisayarındaki' : 'bu tarayıcıdaki'} mevcut panonun yerine kurulur. Dosya önce doğrulanır; siz onaylamadan hiçbir veri değiştirilmez.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
             <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
-            <div><p className="font-medium">Güvenli değiştirme</p><p>İşlem başlamadan mevcut pano ayrıca indirilir. Bir hata oluşursa uygulama bu güvenlik kopyasına otomatik dönmeyi dener.</p></div>
+            <div><p className="font-medium">Güvenli değiştirme</p><p>İşlem başlamadan mevcut pano ayrıca indirilir. {IS_LAN ? 'Sunucu tüm verileri tek işlemde değiştirir; işlem yarıda kalırsa eski kayıtlar korunur.' : 'Bir hata oluşursa uygulama bu güvenlik kopyasına otomatik dönmeyi dener.'}</p></div>
           </div>
           <input ref={fileInputRef} type="file" accept="application/json,.json" aria-label="PikselPano yedek dosyası" onChange={handleFileSelected} className="hidden" />
           <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={busy}>
