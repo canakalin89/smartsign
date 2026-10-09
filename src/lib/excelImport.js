@@ -30,8 +30,18 @@ export async function readSheetMatrix(file) {
 
 // Başlıklardaki boşluk/büyük-küçük harf farkları eşleşmeyi bozmasın.
 // Türkçe'de "I/ı" ve "İ/i" ayrımı için toLocaleLowerCase('tr') gerekir.
+// Önceden indirilen örneklerde Türkçe harfler soru işaretine dönüşmüştü.
+const LEGACY_HEADERS = new Map([
+  ['ad? soyad?', 'adı soyadı'],
+  ['do?um tarihi', 'doğum tarihi'],
+  ['g?n', 'gün'],
+  ['n?bet yeri', 'nöbet yeri'],
+  ['??retmen ad?', 'öğretmen adı'],
+]);
+
 function normalizeHeader(header) {
-  return String(header).replace(/\s+/g, ' ').trim().toLocaleLowerCase('tr');
+  const normalized = String(header).replace(/\s+/g, ' ').trim().toLocaleLowerCase('tr');
+  return LEGACY_HEADERS.get(normalized) ?? normalized;
 }
 
 export function normalizeRow(row) {

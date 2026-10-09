@@ -1,6 +1,17 @@
 // Yeni yayınları listenin en üstüne ekleyin. Tarih alanı YYYY-MM-DD biçiminde olmalıdır.
 export const CHANGELOG = [
   {
+    id: '2026-10-09-excel-template-headers',
+    date: '2026-10-09',
+    dateLabel: '9 Ekim 2026',
+    title: 'Excel örneklerinde Türkçe başlıklar',
+    summary: 'Doğum günü ve nöbet örneklerindeki bozuk Türkçe sütun başlıklarını düzelttim.',
+    items: [
+      'İndirilen örnek dosyaların başlıklarını içe aktarma ekranlarıyla uyumlu hale getirdim.',
+      'Daha önce indirilen dosyaların bozuk başlıklarını da tanıyarak tekrar doldurma ihtiyacını kaldırdım.',
+    ],
+  },
+  {
     id: '2026-09-13-current-news-window',
     date: '2026-09-13',
     dateLabel: '13 Eylül 2026',
