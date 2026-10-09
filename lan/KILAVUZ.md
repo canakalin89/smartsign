@@ -3,6 +3,9 @@
 Bu ayrı deneme sürümü, aynı okul ağındaki bilgisayarlardan pano düzenlemeye yarar.
 Mevcut pikselpano.com web sürümündeki kayıtları kendiliğinden değiştirmez.
 
+Adımları görsellerle izlemek için paketteki `KILAVUZ.pdf` dosyasını açın.
+Ana sayfadaki Okul Ağı bölümünde PDF ayrıca indirilebilir.
+
 ## Kurulum
 
 1. Paketi TV'ye bağlı pano bilgisayarında açın. Windows'ta `Kur.bat`, Linux'ta

@@ -36,6 +36,7 @@ await fs.cp(path.join(root, 'output', 'lan-web'), webTarget, { recursive: true }
 await fs.cp(path.join(root, 'public'), webTarget, { recursive: true, filter: source => path.basename(source) !== 'downloads' });
 await fs.copyFile(path.join(root, 'lan', 'launcher.mjs'), path.join(common, 'launcher.mjs'));
 await fs.copyFile(path.join(root, 'lan', 'KILAVUZ.md'), path.join(common, 'KILAVUZ.md'));
+await fs.copyFile(path.join(root, 'public', 'downloads', 'pikselpano-okul-agi-kilavuz.pdf'), path.join(common, 'KILAVUZ.pdf'));
 let licenses = 'PikselPano bağımlılık lisansları\n';
 const packageRoots = new Set(Object.keys(bundle.metafile.inputs).filter(file => file.includes('node_modules/')).map(file => {
   const parts = file.split('/'); const at = parts.lastIndexOf('node_modules');

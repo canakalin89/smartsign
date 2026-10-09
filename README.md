@@ -17,6 +17,8 @@ SQLite'ta kalıcı saklanır; kullanıcı oturumu açıldığında pano kiosk ta
 Ana sayfadaki `/okul-agi` seçeneği Windows/Linux paketlerini ve kurulum bilgisini sunar.
 
 Kurulum, ağ izinleri, veri konumları ve sınırlar: [Okul ağı kılavuzu](lan/KILAVUZ.md).
+Adım adım görselli anlatım: [PDF kurulum kılavuzu](public/downloads/pikselpano-okul-agi-kilavuz.pdf).
+PDF, Windows ve Linux paketlerinin içinde `KILAVUZ.pdf` olarak da bulunur.
 Tam ekran başlangıç, işletim sistemindeki oturum açma koşuluna bağlıdır; gerçek
 okul cihazında yeniden başlatma ve bir günlük çalışma testi yapılmalıdır.
 
@@ -107,7 +109,7 @@ boyutta bile sığmayan uzun kayıtlar yavaşça kayar ve süre son satır okuna
 
 PikselPano okul icinde kullanilacak sekilde sade tutulmustur.
 
-- Veriler tarayicinin yerel depolama alaninda tutulur.
+- Web sürümünde veriler tarayıcının yerel depolama alanında, okul ağı sürümünde pano bilgisayarında tutulur.
 - Slayt gorselleri ve yuklenen medyalar yerel veri olarak saklanir.
 - Ornek Excel dosyalari bos sablonlardir; gercek ogretmen veya ogrenci verisi icermez.
 - Yedek alma ve geri yukleme islemleri kullanicinin kontrolundedir.

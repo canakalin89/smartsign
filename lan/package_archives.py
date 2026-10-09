@@ -32,6 +32,8 @@ with zipfile.ZipFile(downloads / 'pikselpano-okul-agi-windows-x64.zip') as archi
     assert archive.read('PikselPano-OkulAgi/Kur.bat').startswith(b'@echo off')
     assert archive.read('PikselPano-OkulAgi/server.mjs')
     assert archive.read('PikselPano-OkulAgi/web/index.html')
+    assert archive.read('PikselPano-OkulAgi/KILAVUZ.pdf') == (common / 'KILAVUZ.pdf').read_bytes()
+    assert archive.read('PikselPano-OkulAgi/KILAVUZ.pdf').startswith(b'%PDF-')
     assert not any('/downloads/' in name for name in archive.namelist()), 'Paket içinde yeniden paket var'
 with tarfile.open(downloads / 'pikselpano-okul-agi-linux-x64.tar.gz', 'r:gz') as archive:
     for name in ['node', 'Kur.sh', 'Baslat.sh']:
@@ -40,6 +42,7 @@ with tarfile.open(downloads / 'pikselpano-okul-agi-linux-x64.tar.gz', 'r:gz') as
     assert archive.extractfile('PikselPano-OkulAgi/node').read(4) == b'\x7fELF'
     assert b'\r\n' not in archive.extractfile('PikselPano-OkulAgi/Kur.sh').read()
     assert archive.getmember('PikselPano-OkulAgi/web/index.html').size > 0
+    assert archive.extractfile('PikselPano-OkulAgi/KILAVUZ.pdf').read() == (common / 'KILAVUZ.pdf').read_bytes()
     assert not any('/downloads/' in member.name for member in archive.getmembers())
 
 for archive in sorted(downloads.iterdir()):
