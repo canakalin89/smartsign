@@ -1,6 +1,18 @@
 // Yeni yayınları listenin en üstüne ekleyin. Tarih alanı YYYY-MM-DD biçiminde olmalıdır.
 export const CHANGELOG = [
   {
+    id: '2026-10-09-excel-date-preservation',
+    date: '2026-10-09',
+    dateLabel: '9 Ekim 2026',
+    title: 'Excel tarihlerinde gün kaymasını düzelttim',
+    summary: 'Excel içe aktarımında doğum günü ve nöbet tarihlerinin bir gün geriye kaymasını giderdim.',
+    items: [
+      'Gerçek Excel tarih hücrelerini saat dilimi dönüşümü yapmadan okumaya başladım.',
+      'Örnek dosyalar ve e-Okul düzenindeki tarihleri farklı saat dilimlerinde kontrol ettim.',
+      'Önceden kaydedilmiş kayıtları otomatik olarak değiştirmedim.',
+    ],
+  },
+  {
     id: '2026-10-09-excel-template-headers',
     date: '2026-10-09',
     dateLabel: '9 Ekim 2026',

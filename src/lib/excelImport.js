@@ -1,12 +1,11 @@
-import * as XLSX from 'xlsx';
+import * as XLSX from 'xlsx/xlsx.mjs';
 
 // Excel içe aktarma yardımcıları — doğum günü ve nöbet yüklemeleri ortak kullanır.
 
-// Excel'de tarih yazılan hücreler gerçek tarih tipine dönüşür; cellDates olmadan
-// seri numara (ör. 40252) olarak okunur ve satır sessizce atlanır.
+// Tarihleri Excel seri numarası olarak koru; Date dönüşümü saat dilimiyle gün kaydırabilir.
 async function readFirstSheet(file) {
   const data = await file.arrayBuffer();
-  const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+  const workbook = XLSX.read(data, { type: 'array', cellDates: false });
   return workbook.Sheets[workbook.SheetNames[0]] || null;
 }
 
@@ -22,7 +21,6 @@ export async function readSheetMatrix(file) {
   if (!sheet) return [];
   return XLSX.utils.sheet_to_json(sheet, {
     header: 1,
-    cellDates: true,
     blankrows: false,
     defval: null,
   });
@@ -53,7 +51,7 @@ export function normalizeRow(row) {
 }
 
 // aliases: normalize edilmiş başlık adayları, ilk eşleşen kullanılır.
-// Ham değer döner — tarih hücreleri Date nesnesi olduğu için metne çevrilmemeli.
+// Tarihlerin Excel seri numarasını veya Date değerini metne çevirmeden korur.
 export function pickRawColumn(normalizedRow, aliases) {
   for (const alias of aliases) {
     const value = normalizedRow[normalizeHeader(alias)];
@@ -88,7 +86,7 @@ function toIsoDate(year, month, day) {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-// Date nesnesi (cellDates), Excel seri numarası ve gg.aa.yyyy / gg/aa/yyyy /
+// Date nesnesi, Excel seri numarası ve gg.aa.yyyy / gg/aa/yyyy /
 // yyyy-aa-gg metinlerini kabul eder. Geçersizse null döner.
 export function parseExcelDate(value) {
   if (value === undefined || value === null || value === '') return null;
