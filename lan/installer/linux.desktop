@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=PikselPano Okul Ağı
+Comment=Okul ağından yönetilen tam ekran dijital pano
+Exec=/opt/pikselpano-okul-agi/node /opt/pikselpano-okul-agi/launcher.mjs --register
+TryExec=/opt/pikselpano-okul-agi/node
+Icon=pikselpano-okul-agi
+Terminal=false
+Categories=Education;
+StartupNotify=false

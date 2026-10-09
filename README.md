@@ -22,7 +22,7 @@ PDF, Windows ve Linux paketlerinin içinde `KILAVUZ.pdf` olarak da bulunur.
 Tam ekran başlangıç, işletim sistemindeki oturum açma koşuluna bağlıdır; gerçek
 okul cihazında yeniden başlatma ve bir günlük çalışma testi yapılmalıdır.
 
-Geliştirici paketleme (Node 24+, Python ve `npm ci` gerekir):
+Geliştirici paketleme (Node 24+, Python/Pillow, NSIS, dpkg-deb, rpmbuild ve `npm ci` gerekir):
 
 ```sh
 npm test
@@ -31,7 +31,15 @@ npm run build
 ```
 
 `lan:package`, resmi Node 24.21.0 çalışma zamanlarını SHA-256 ile doğrular;
-Windows x64 ZIP ve Linux x64 tar.gz dosyalarını `public/downloads` içine yazar.
+Windows x64 EXE, Pardus/Ubuntu amd64 DEB ve Fedora x86_64 RPM dosyalarını `public/downloads` içine yazar.
+Paket sürümü `lan/package.json` içindedir. İzole GitHub Actions `lan-installers.yml`
+iş akışı kurucuları üretir; Windows ve Linux kurulum/kaldırmasında veri korumasını test eder.
+Windows kurucusu kullanıcı hesabına kurulur ve Yüklü uygulamalar listesine eklenir.
+Linux paketi yönetici onayıyla kurulur; uygulama menüsünden ilk açılış yalnızca o
+kullanıcının otomatik başlangıcını kaydeder. Kaldırma kullanıcı verilerini silmez.
+Windows paketini yerelde üretmek için `npm run lan:package -- --windows-only`
+kullanılabilir; `PIKSELPANO_MAKENSIS` ve `PIKSELPANO_BUILD_PYTHON` araç yollarını belirtir.
+Windows kurucusu henüz dijital imzalı değildir; okul güvenlik politikasını aşmayın.
 Kurulan bilgisayarda ayrıca Node/Python gerekmez. Paketler bulut analiz veya PWA
 web güncellemesi çalıştırmaz. Her okulun güvenlik duvarı/oturum açma ayarını otomatik
 değiştirmek ve internetten yönetim eklemek bu sürümün kapsamı dışındadır.

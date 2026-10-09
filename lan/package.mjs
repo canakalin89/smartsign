@@ -5,11 +5,14 @@ import { spawnSync } from 'node:child_process';
 import { build } from 'esbuild';
 
 const root = path.resolve('.');
+const { version } = JSON.parse(await fs.readFile(path.join(root, 'lan', 'package.json'), 'utf8'));
 const output = path.join(root, 'output', 'lan-build');
 const release = 'v24.21.0';
 const base = `https://nodejs.org/download/release/${release}`;
 await fs.mkdir(output, { recursive: true });
-const sums = await (await fetch(`${base}/SHASUMS256.txt`)).text();
+const sumsResponse = await fetch(`${base}/SHASUMS256.txt`);
+if (!sumsResponse.ok) throw new Error('Resmi Node sağlama listesi okunamadı');
+const sums = await sumsResponse.text();
 async function download(file) {
   const expected = sums.split('\n').find(line => line.endsWith(`  ${file}`))?.split(' ')[0];
   if (!expected) throw new Error(`Resmi SHA-256 bulunamadı: ${file}`);
@@ -57,6 +60,6 @@ await fs.writeFile(path.join(common, 'THIRD-PARTY-LICENSES.txt'), licenses);
 const downloads = path.join(root, 'public', 'downloads');
 await fs.mkdir(downloads, { recursive: true });
 // Python yalnızca geliştirici paketleme adımında kullanılır; kurulum paketine gerekmez.
-const result = spawnSync(process.env.PIKSELPANO_BUILD_PYTHON || 'python', [path.join(root, 'lan', 'package_archives.py'), common, windowsNode, linuxArchive, downloads, path.join(root, 'lan')], { stdio: 'inherit' });
+const result = spawnSync(process.env.PIKSELPANO_BUILD_PYTHON || 'python', [path.join(root, 'lan', 'package_installers.py'), common, windowsNode, linuxArchive, downloads, path.join(root, 'lan'), version, ...process.argv.slice(2)], { stdio: 'inherit' });
 if (result.status !== 0) throw new Error('Paketler oluşturulamadı');
 console.log(`Paketler hazır: ${downloads}`);

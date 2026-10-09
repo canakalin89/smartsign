@@ -1,6 +1,12 @@
 // Yeni yayınları listenin en üstüne ekleyin. Tarih alanı YYYY-MM-DD biçiminde olmalıdır.
 export const CHANGELOG = [
   {
+    id: '2026-10-09-school-network-installers', date: '2026-10-09', dateLabel: '9 Ekim 2026',
+    title: 'Okul ağı kurulumu ve kaldırmayı yeniledim',
+    summary: 'Windows kurulum sihirbazını ve Linux paketlerini, kayıtları koruyan kaldırma desteğiyle hazırladım.',
+    items: ['Windows için kurulum sihirbazı, masaüstü/Başlat kısayolları ve Yüklü uygulamalar kaydı ekledim.', 'Pardus/Ubuntu için DEB, Fedora için RPM paketleri hazırladım.', 'Kaldırmada uygulamayı ve başlangıç kaydını temizleyip pano kayıtlarını korudum.', 'İndirme sayfasını ve görselli kılavuzu yeni kuruluma göre güncelledim.'],
+  },
+  {
     id: '2026-10-09-school-network-downloads', date: '2026-10-09', dateLabel: '9 Ekim 2026',
     title: 'Okul ağı sürümünü indirmeye açtım',
     summary: 'Ana sayfaya Windows ve Linux kurulum paketlerini, görselli kurulum kılavuzuyla birlikte ekledim.',

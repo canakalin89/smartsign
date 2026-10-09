@@ -8,8 +8,10 @@ Ana sayfadaki Okul Ağı bölümünde PDF ayrıca indirilebilir.
 
 ## Kurulum
 
-1. Paketi TV'ye bağlı pano bilgisayarında açın. Windows'ta `Kur.bat`, Linux'ta
-   `Kur.sh` çalıştırın. Linux'ta gerekirse terminalde `sh Kur.sh` kullanın.
+1. Kurucuyu TV'ye bağlı pano bilgisayarında indirin. Windows'ta `.exe` dosyasını
+   açıp kurulum sihirbazını tamamlayın. Pardus/Ubuntu/Debian için `.deb`, Fedora için
+   `.rpm` paketini yazılım yükleyicisiyle kurun; Linux kurulumunda yönetici onayı gerekir.
+   Uygulama menüsündeki **PikselPano Okul Ağı** kısayolunu bir kez açın.
 2. Açılan ekranda en az 12 karakterlik yönetim şifresi belirleyin.
 3. Eski web panosunda Ayarlar → Yedekleme ile yedek alın; bu sürümün aynı
    bölümünden dosyayı aktarın. Yedeğin aslını saklayın.
@@ -23,13 +25,17 @@ Linux x64 (glibc 2.28+, kernel 4.18+) gerekir; ARM ve 32 bit paket yoktur.
 
 ## Açılış ve tam ekran
 
-Kurucu uygulamayı kullanıcıya ait kalıcı bir klasöre kopyalar ve kullanıcı
-oturumu başlangıcına ekler; yönetici/root yetkisi istemez. Paket klasörünü
-sonradan taşımanız kurulu uygulamayı etkilemez.
+Windows kurucusu yalnızca mevcut kullanıcıya kurulur; yönetici yetkisi istemez.
+Linux paketi sistemin paket yöneticisiyle kurulur; ilk manuel açılış yalnızca o
+kullanıcı için otomatik başlangıç oluşturur. Tüm kullanıcıların oturumlarına pano eklenmez.
+Eski arşiv kurulumu kullanıyorsanız yeni kurucuyu yükledikten sonra kısayolu bir kez açın
+ve bilgisayarı yeniden başlatın. Linux'ta eski kurulumun çalışan sunucusu ancak
+yeniden başlatmayla kapanabilir; yeni kısayol başlangıç kaydını günceller.
+Veri klasörü aynı kalır; kayıtlar kendiliğinden sıfırlanmaz veya taşınmaz.
 
 - Windows uygulama: `%LOCALAPPDATA%\PikselPano\App`
-- Linux uygulama: `$XDG_DATA_HOME/PikselPano/App` (normalde `~/.local/share`)
-- Windows başlangıç: kullanıcının Startup klasöründeki `PikselPano.vbs`
+- Linux uygulama: `/opt/pikselpano-okul-agi`
+- Windows başlangıç: kullanıcının Startup klasöründeki `PikselPano.lnk`
 - Linux başlangıç: `~/.config/autostart/pikselpano.desktop`
 
 Bilgisayar açılınca kullanıcı oturumu da açılmalıdır. Giriş ekranını otomatik
@@ -40,7 +46,8 @@ Başlangıçta doğrudan `/display` açılır; ayrı tarayıcı profili ve kiosk
 kullanılır. İçerik ve yerleşim geri gelir. Saat ve ders bilgileri güncel zamana
 göre hesaplanır. Slayt/video oynatma son saniyesinden değil başlangıçtan devam
 eder. Tam ekrandan çıkmak için Alt+F4 kullanabilirsiniz; pano kapatmak sunucudaki
-kayıtları silmez. Kurulu klasördeki Başlat dosyasıyla yeniden açabilirsiniz.
+kayıtları silmez. Masaüstü/Başlat veya Linux uygulama menüsündeki PikselPano
+kısayoluyla yeniden açabilirsiniz.
 
 Sunucu beklenmedik kapanırsa başlatıcı yeniden başlatır. Bilgisayarın tamamının
 kilitlenmesi, disk arızası ve YouTube/GPU sürücü sorunları bu mekanizmayla
@@ -83,6 +90,27 @@ Ayarlar → Yedekleme'den düzenli JSON yedeği alın ve başka diskte saklayın
 Aktif veritabanını dosya kopyasıyla taşımak yerine uygulama yedeğini kullanın.
 İnternet yokken yerel içerik çalışır; hava, haber ve YouTube internet gerektirir.
 Web sürümünün bulut analiz ve otomatik web güncelleme bileşenleri LAN'da çalışmaz.
+
+## Güncelleme ve kaldırma
+
+Yeni kurucuyu mevcut sürümün üzerine kurun. Önce yedek alın; kurulum pano verilerine
+dokunmaz. Güncelleme çalışan panoyu kapatır; tamamlanınca kısayoldan yeniden açın.
+
+- Windows: **Ayarlar → Uygulamalar → Yüklü uygulamalar → PikselPano Okul Ağı → Kaldır**.
+  Başlat menüsündeki kaldırma kısayolu da aynı kaldırıcıyı açar.
+- Linux: Yazılım/paket yöneticisinden `pikselpano-okul-agi` paketini kaldırın.
+  BT personeli gerekirse Debian'da `sudo apt remove pikselpano-okul-agi`, Fedora'da
+  `sudo dnf remove pikselpano-okul-agi` kullanabilir.
+
+Uygulama, kısayollar ve standart başlangıç kaydı temizlenir; `OkulAgi` veri klasörü
+korunur. Özel bir `XDG_CONFIG_HOME` kullanılıyorsa oradaki başlangıç kaydı kalabilir;
+uygulama kaldırıldığı için `TryExec` kontrolü otomatik açılışı engeller. Eski arşiv
+kurulumunun Linux uygulama dosyaları kullanıcı klasöründe kalabilir; yeniden kurulabilir
+verilerden farklıdır. Bunları temizlemeden önce BT'ye klasörü doğrulatın.
+Tüm pano kayıtlarını da silmek ayrı bir işlemdir; yalnızca yedeğinizi doğruladıktan sonra yapın.
+
+Windows kurucusu henüz dijital imzalı değildir. Güvenlik uyarısı görülürse okulun
+güvenlik politikasını değiştirmeyin; kurulum için BT personelinden izin alın.
 
 ## Sürekli kullanıma geçmeden önce
 

@@ -1,0 +1,74 @@
+name: Okul ağı kurucuları
+
+on:
+  push:
+    branches: [codex/okul-agi]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y nsis rpm python3-pil
+      - run: npm ci
+      - run: node --test tests/lan-installer.test.mjs
+      - run: npm run lan:package
+        env:
+          PIKSELPANO_BUILD_PYTHON: /usr/bin/python3
+      - name: Linux paket yöneticisi ile kurulum ve kaldırma
+        run: |
+          mkdir -p "$HOME/.local/share/PikselPano/OkulAgi"
+          printf 'korunacak' > "$HOME/.local/share/PikselPano/OkulAgi/installer-test.txt"
+          sudo dpkg -i public/downloads/pikselpano-okul-agi-linux-amd64.deb
+          test -x /opt/pikselpano-okul-agi/node
+          test -f /opt/pikselpano-okul-agi/KILAVUZ.pdf
+          node --input-type=module -e "import {registerStartup} from './lan/launcher.mjs'; await registerStartup('/opt/pikselpano-okul-agi');"
+          test -f "$HOME/.config/autostart/pikselpano.desktop"
+          sudo dpkg -r pikselpano-okul-agi
+          test ! -e /opt/pikselpano-okul-agi/node
+          test ! -e "$HOME/.config/autostart/pikselpano.desktop"
+          test "$(cat "$HOME/.local/share/PikselPano/OkulAgi/installer-test.txt")" = korunacak
+          docker run --rm -v "$PWD/public/downloads:/packages:ro" fedora:44 bash -euc '
+            dnf install -y procps-ng /packages/pikselpano-okul-agi-linux-x86_64.rpm
+            test -x /opt/pikselpano-okul-agi/node
+            /opt/pikselpano-okul-agi/node --version
+            mkdir -p /root/.local/share/PikselPano/OkulAgi
+            printf korunacak > /root/.local/share/PikselPano/OkulAgi/installer-test.txt
+            dnf remove -y pikselpano-okul-agi
+            test ! -e /opt/pikselpano-okul-agi/node
+            test "$(cat /root/.local/share/PikselPano/OkulAgi/installer-test.txt)" = korunacak
+          '
+      - uses: actions/upload-artifact@v7
+        with:
+          name: okul-agi-kuruculari
+          path: |
+            public/downloads/pikselpano-okul-agi-windows-x64.exe
+            public/downloads/pikselpano-okul-agi-linux-amd64.deb
+            public/downloads/pikselpano-okul-agi-linux-x86_64.rpm
+          if-no-files-found: error
+          retention-days: 7
+  windows-check:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v7
+        with:
+          name: okul-agi-kuruculari
+          path: output/installers-test
+      - name: Windows kurulum, güncelleme ve kaldırma
+        shell: pwsh
+        run: ./lan/installer/test-windows.ps1
