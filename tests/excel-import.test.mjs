@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import XLSX from 'xlsx';
 import {
@@ -42,7 +43,7 @@ for (const template of templates) {
   }
 
   test(`${template.file}: indirilen örneğe bir satır eklenip yüklenebilir`, async () => {
-    const workbook = XLSX.readFile(fileURLToPath(new URL(`../public/${template.file}`, import.meta.url)));
+    const workbook = XLSX.read(readFileSync(new URL(`../public/${template.file}`, import.meta.url)), { type: 'buffer' });
     const sheet = workbook.Sheets[workbook.SheetNames[0]];
     assert.deepEqual(XLSX.utils.sheet_to_json(sheet, { header: 1 }), [template.headers]);
     XLSX.utils.sheet_add_aoa(sheet, [template.record], { origin: 'A2' });
@@ -56,7 +57,7 @@ for (const template of templates) {
   });
 
   test(`${template.file}: gerçek Excel tarih hücresi gün kaydırmaz`, async () => {
-    const workbook = XLSX.readFile(fileURLToPath(new URL(`../public/${template.file}`, import.meta.url)));
+    const workbook = XLSX.read(readFileSync(new URL(`../public/${template.file}`, import.meta.url)), { type: 'buffer' });
     const sheet = workbook.Sheets[workbook.SheetNames[0]];
     const record = [...template.record];
     record[dateIndex] = template.headers.length === 2 ? 40249 : 46304;

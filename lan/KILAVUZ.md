@@ -23,6 +23,14 @@ Paket Node.js'i içerir; ayrıca Node veya Python kurulmaz. Chromium tabanlı
 Chrome, Edge, Chromium ya da Helium kurulu olmalıdır. Windows 10+ x64 veya
 Linux x64 (glibc 2.28+, kernel 4.18+) gerekir; ARM ve 32 bit paket yoktur.
 
+## Güvenlik güncellemesi — 1.0.1
+
+22 Ekim 2026 paketleri Node 24.22.1 güvenlik sürümünü içerir. Eski okul ağı
+kurulumunu güncellemeden önce Ayarlar → Yedekleme ile yedek alın, panoyu kapatın
+ve işletim sisteminize uygun yeni kurucuyu çalıştırın. Kayıtlar veri klasöründe
+korunur. Ardından bilgisayarı yeniden başlatın; eski çalışan sunucu da kapanır.
+Web sitesini yenilemek, kurulu okul ağı sürümünün Node çalışma zamanını güncellemez.
+
 ## Açılış ve tam ekran
 
 Windows kurucusu yalnızca mevcut kullanıcıya kurulur; yönetici yetkisi istemez.
