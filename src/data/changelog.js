@@ -1,6 +1,17 @@
 // Yeni yayınları listenin en üstüne ekleyin. Tarih alanı YYYY-MM-DD biçiminde olmalıdır.
 export const CHANGELOG = [
   {
+    id: '2026-10-22-security-updates', date: '2026-10-22', dateLabel: '22 Ekim 2026',
+    title: 'Güvenlik güncellemelerini uyguladım',
+    summary: 'Okul ağı sürümünün Node çalışma zamanını ve güvenlik uyarısı bulunan bağımlılıkları güncelledim.',
+    items: [
+      'Okul ağı 1.0.1 paketlerine Node 24.22.1 güvenlik sürümünü ekledim.',
+      'HTML temizleme, Excel okuma ve geliştirme araçlarındaki uyumlu güvenlik güncellemelerini uyguladım.',
+      'Taşınabilir paketleri de aynı güncel çalışma zamanıyla yeniden üretilecek şekilde düzenledim.',
+      'Mevcut okul ağı kurulumlarının yeni kurucuyla güncellenmesi gerektiğini kılavuza ekledim.',
+    ],
+  },
+  {
     id: '2026-10-09-school-network-installers', date: '2026-10-09', dateLabel: '9 Ekim 2026',
     title: 'Okul ağı kurulumu ve kaldırmayı yeniledim',
     summary: 'Windows kurulum sihirbazını ve Linux paketlerini, kayıtları koruyan kaldırma desteğiyle hazırladım.',

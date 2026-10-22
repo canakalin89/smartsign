@@ -30,8 +30,8 @@ npm run lan:package
 npm run build
 ```
 
-`lan:package`, resmi Node 24.21.0 çalışma zamanlarını SHA-256 ile doğrular;
-Windows x64 EXE, Pardus/Ubuntu amd64 DEB ve Fedora x86_64 RPM dosyalarını `public/downloads` içine yazar.
+`lan:package`, resmi Node 24.22.1 çalışma zamanlarını SHA-256 ile doğrular;
+Windows x64 EXE, Pardus/Ubuntu amd64 DEB, Fedora x86_64 RPM ve taşınabilir ZIP/TAR dosyalarını `public/downloads` içine yazar.
 Paket sürümü `lan/package.json` içindedir. İzole GitHub Actions `lan-installers.yml`
 iş akışı kurucuları üretir; Windows ve Linux kurulum/kaldırmasında veri korumasını test eder.
 Windows kurucusu kullanıcı hesabına kurulur ve Yüklü uygulamalar listesine eklenir.
@@ -43,6 +43,12 @@ Windows kurucusu henüz dijital imzalı değildir; okul güvenlik politikasını
 Kurulan bilgisayarda ayrıca Node/Python gerekmez. Paketler bulut analiz veya PWA
 web güncellemesi çalıştırmaz. Her okulun güvenlik duvarı/oturum açma ayarını otomatik
 değiştirmek ve internetten yönetim eklemek bu sürümün kapsamı dışındadır.
+
+22 Ekim 2026 güvenlik güncellemesi: Okul ağı 1.0.1 paketleri Node 24.22.1 içerir.
+Eski okul ağı kurulumlarında önce yedek alın, uygulamayı kapatın ve güncel kurucuyu
+çalıştırın. Web sitesini yenilemek kurulu Node çalışma zamanını güncellemez.
+Excel kütüphanesinin düzeltilmiş 0.20.3 sürümü, üreticinin resmî dağıtımından
+`vendor/xlsx-0.20.3.tgz` içine alınmıştır; kilit dosyası paket bütünlüğünü doğrular.
 
 ## Logo Paketi
 

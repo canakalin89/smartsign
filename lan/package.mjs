@@ -7,7 +7,7 @@ import { build } from 'esbuild';
 const root = path.resolve('.');
 const { version } = JSON.parse(await fs.readFile(path.join(root, 'lan', 'package.json'), 'utf8'));
 const output = path.join(root, 'output', 'lan-build');
-const release = 'v24.21.0';
+const release = 'v24.22.1';
 const base = `https://nodejs.org/download/release/${release}`;
 await fs.mkdir(output, { recursive: true });
 const sumsResponse = await fetch(`${base}/SHASUMS256.txt`);
@@ -62,4 +62,6 @@ await fs.mkdir(downloads, { recursive: true });
 // Python yalnızca geliştirici paketleme adımında kullanılır; kurulum paketine gerekmez.
 const result = spawnSync(process.env.PIKSELPANO_BUILD_PYTHON || 'python', [path.join(root, 'lan', 'package_installers.py'), common, windowsNode, linuxArchive, downloads, path.join(root, 'lan'), version, ...process.argv.slice(2)], { stdio: 'inherit' });
 if (result.status !== 0) throw new Error('Paketler oluşturulamadı');
+const archives = spawnSync(process.env.PIKSELPANO_BUILD_PYTHON || 'python', [path.join(root, 'lan', 'package_archives.py'), common, windowsNode, linuxArchive, downloads, path.join(root, 'lan')], { stdio: 'inherit' });
+if (archives.status !== 0) throw new Error('Taşınabilir paketler oluşturulamadı');
 console.log(`Paketler hazır: ${downloads}`);

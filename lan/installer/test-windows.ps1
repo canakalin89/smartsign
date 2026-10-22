@@ -12,6 +12,7 @@ foreach ($attempt in 1..2) {
     foreach ($file in 'node.exe','server.mjs','Kaldir.exe','KILAVUZ.pdf','PikselPano.vbs') {
         if (!(Test-Path -LiteralPath (Join-Path $appDirectory $file))) { throw "Eksik: $file" }
     }
+    if ((& (Join-Path $appDirectory 'node.exe') --version) -ne 'v24.22.1') { throw 'Kurucudaki Node güvenlik sürümü eski' }
     if (!(Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PikselPanoOkulAgi')) { throw 'Yüklü uygulamalar kaydı yok' }
     if ((Get-Content -LiteralPath (Join-Path $dataDirectory 'kept.txt') -Raw).Trim() -ne 'korunacak') { throw 'Güncelleme veriyi değiştirdi' }
 }
