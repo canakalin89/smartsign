@@ -1,5 +1,18 @@
 # Widget ölçüm regresyonu
 
+## 10 Kasım anma görünümü
+
+`node --test tests/memorial-day.test.mjs tests/memorial-display.test.mjs` yerel
+tarih sınırlarını, farklı saat dilimlerini, uykudan dönüşü, zamanlayıcı temizliğini
+ve anma gününde normal pano bileşeninin hiç oluşturulmamasını kontrol eder.
+`/tests/memorial-preview.html` gerçek `/display` bileşenini yalnızca o sekmede
+10 Kasım 09.05 tarihini kullanarak gösterir. Sistem saatini veya okul kayıtlarını
+değiştirmez; önizleme sekmesini kapatmak normal tarihe dönüş için yeterlidir.
+16:9 ve 4:3 oranlarında görselin/mesajın kırpılmadığını ve sağ tık menüsündeki
+ayarlar/tam ekran erişimini kontrol edin. Bu HTML üretim girişine dahil değildir.
+
+## Widget boyutlandırma
+
 `npm run dev -- --host 127.0.0.1 --port 5179 --strictPort` ile geliştirme
 sunucusunu başlatın. `/tests/widget-resize.html` sayfasında **Testleri çalıştır**
 düğmesini kullanın. Sonuç `PASS: 13/13 senaryo` olmalıdır.

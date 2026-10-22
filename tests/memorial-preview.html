@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="tr">
+  <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>10 Kasım anma önizlemesi — yalnızca yerel deneme</title></head>
+  <body style="margin:0">
+    <div id="root"></div>
+    <script type="module">
+      import React from 'react';
+      import { createRoot } from 'react-dom/client';
+      import Display from '/src/pages/Display.jsx';
+      import '/src/index.css';
+      // Yalnızca bu deneme sekmesinin tarihini değiştirir; sistem saatine ve kayıtlara dokunmaz.
+      const RealDate = Date;
+      const simulatedTime = new RealDate(2026, 10, 10, 9, 5).getTime();
+      window.Date = class extends RealDate {
+        constructor(...args) { if (args.length) super(...args); else super(simulatedTime); }
+        static now() { return simulatedTime; }
+      };
+      createRoot(document.getElementById('root')).render(React.createElement(Display));
+    </script>
+  </body>
+</html>

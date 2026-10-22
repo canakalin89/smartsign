@@ -21,6 +21,7 @@ import { reportWarning } from '@/lib/logger';
 import { usePanoLayout } from '@/hooks/usePanoLayout';
 import WidgetPlacementDialog from '@/components/pano/WidgetPlacementDialog';
 import { Button } from '@/components/ui/button';
+import MemorialDisplay from '@/components/pano/MemorialDisplay';
 
 const DISTANCE_SCALES = { 2: 1.0, 3: 0.72, 5: 0.48, 8: 0.32 };
 const WIDGET_MENU_ICONS = {
@@ -126,6 +127,10 @@ export function AddWidgetPanel({ currentKeys, customModules, videos, onAdd, onCl
 }
 
 export default function Display() {
+  return <MemorialDisplay><RegularDisplay /></MemorialDisplay>;
+}
+
+function RegularDisplay() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   useNetworkRecovery({ autoReload: !IS_LAN });

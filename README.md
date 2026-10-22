@@ -8,6 +8,17 @@ PikselPano; duyurulari, slaytlari, ders saatlerini, nobetci ogretmenleri, dogum 
   <img src="public/branding/02_PikselPano_Sloganli_Logo.png" alt="PikselPano — Okullar için ücretsiz dijital pano" width="560" />
 </p>
 
+## 10 Kasım anma ekranı
+
+Her yıl 10 Kasım boyunca `/display`, Atatürk görseli, “Saygı, özlem ve minnetle
+anıyoruz.” mesajı ve ∞ işaretiyle siyah-beyaz tam ekran anma görünümü gösterir.
+Diğer widgetlar, videolar, üst bilgi ve kayan yazı bu sırada çalıştırılmaz.
+11 Kasım’da kayıtlı pano düzeni değiştirilmeden normal gösterime dönülür.
+Tarih, pano bilgisayarının yerel saatine göre belirlenir; saat ve tarih doğru olmalıdır.
+Görsel farklı ekran oranlarında kırpılmaz. Ayarlar ve tam ekran için sağ tık menüsü kullanılabilir.
+Bu davranış güncel kaynakta bulunur; daha önce indirilmiş okul ağı kurucularına
+web güncellemesiyle aktarılmaz, yeni kurulum paketi gerekir.
+
 ## Okul Ağı Sürümü (ayrı deneme sürümü)
 
 Mevcut web sürümü kurulumsuz ve tarayıcıda yerel kayıtla çalışmaya devam eder.

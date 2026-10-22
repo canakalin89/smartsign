@@ -1,6 +1,17 @@
 // Yeni yayınları listenin en üstüne ekleyin. Tarih alanı YYYY-MM-DD biçiminde olmalıdır.
 export const CHANGELOG = [
   {
+    id: '2026-10-23-november-10-memorial', date: '2026-10-23', dateLabel: '23 Ekim 2026',
+    title: '10 Kasım için tam ekran anma görünümü ekledim',
+    summary: '10 Kasım boyunca panoyu Atatürk görseli, anma mesajı ve sonsuzluk işaretiyle siyah-beyaz gösterecek şekilde düzenledim.',
+    items: [
+      'Anma günü diğer widgetları, videoları, üst bilgiyi ve kayan yazıyı durdurdum.',
+      'Kayıtlı pano düzenini değiştirmeden 11 Kasım’da normal görünüme dönüş ekledim.',
+      'Görselin ve mesajın farklı ekran oranlarında kırpılmadan görünmesini sağladım.',
+      'Anma ekranında sağ tık menüsünden ayarlar ve tam ekran erişimini korudum.',
+    ],
+  },
+  {
     id: '2026-10-22-security-updates', date: '2026-10-22', dateLabel: '22 Ekim 2026',
     title: 'Güvenlik güncellemelerini uyguladım',
     summary: 'Okul ağı sürümünün Node çalışma zamanını ve güvenlik uyarısı bulunan bağımlılıkları güncelledim.',
