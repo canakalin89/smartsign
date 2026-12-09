@@ -1,6 +1,28 @@
 // Yeni yayınları listenin en üstüne ekleyin. Tarih alanı YYYY-MM-DD biçiminde olmalıdır.
 export const CHANGELOG = [
   {
+    id: '2026-12-09-ataturk-readability', date: '2026-12-09', dateLabel: '9 Aralık 2026',
+    title: 'Atatürk widget’ındaki sözleri uzaktan okunur hâle getirdim',
+    summary: 'Atatürk sözünü ve bayram mesajını, widget kutusuna sığan en büyük ve kalın yazıyla gösterecek şekilde düzenledim.',
+    items: [
+      'Söz ve bayram mesajı kutuya sığan en büyük boyutta, kalın yazıyla görünüyor; en uzun söz de taşmıyor.',
+      'Yazının arkasına opak düz bir zemin koydum; fotoğrafın üstünde kalıp okunmayan metin kalmadı.',
+      '“Atatürk Köşesi” etiketini kahverengi bir başlık bandına taşıdım; bayram günlerinde bu etiket gösterilmiyor.',
+      'Fotoğraf yatay widget’ta solda, kare ve dikey widget’ta üstte duruyor; fotoğrafın kendisini değiştirmedim.',
+    ],
+  },
+  {
+    id: '2026-12-09-countdown-readability', date: '2026-12-09', dateLabel: '9 Aralık 2026',
+    title: 'Geri sayım widget’ını uzaktan okunur hâle getirdim',
+    summary: 'Geri sayımı büyük “N GÜN” yazısıyla yeniden tasarladım ve saatsiz tarihlerde görülen kaymayı düzelttim.',
+    items: [
+      'Kalan günü büyük turuncu yazıyla, altına saat ve dakikayı rakam ve birim yan yana olacak şekilde yerleştirdim; saniye köşede küçük bir rozet olarak duruyor.',
+      'Yerleşimi widget alanına göre hesapladım; küçük ve dar kutularda yazılar taşmadan yeniden düzenleniyor.',
+      'Saati yazılmamış tarihleri artık o günün yerel gece yarısı olarak sayıyorum; geri sayım bir gün erken veya geç bitmiyor.',
+      'Ayarlardaki tarih kutusu saatsiz kayıtları da doğru dolduruyor; eski kayıtlarınız aynen çalışıyor.',
+    ],
+  },
+  {
     id: '2026-10-23-november-10-memorial', date: '2026-10-23', dateLabel: '23 Ekim 2026',
     title: '10 Kasım için tam ekran anma görünümü ekledim',
     summary: '10 Kasım boyunca panoyu Atatürk görseli, anma mesajı ve sonsuzluk işaretiyle siyah-beyaz gösterecek şekilde düzenledim.',

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useContainerScale } from '@/hooks/useContainerScale.jsx';
 import { useFitText } from '@/hooks/useFitText.jsx';
 import { usePageVisibility } from '@/hooks/usePageVisibility.jsx';
+import { ATATURK_PHOTO_SHARE, getAtaturkLayout } from '@/lib/ataturkLayout.js';
 
 const QUOTES = [
   'Hayatta en hakiki mürşit ilimdir.',
@@ -105,27 +106,27 @@ export default function AtaturkWidget() {
   );
 }
 
-function FittedMessage({ message, max, min, watch, centered, isNationalDay }) {
-  const fit = useFitText({ watch: `${message}|${watch}`, max, min, lineHeight: 1.18 });
+function FittedMessage({ message, max, min, watch, isNationalDay }) {
+  const fit = useFitText({ watch: message + '|' + watch, max, min, lineHeight: 1.12 });
   return (
     <div className="w-full h-full flex items-center min-h-0">
       <p
         ref={fit.ref}
         data-ataturk-message
-        className="w-full font-semibold"
+        className="w-full"
         style={{
           color: isNationalDay ? '#45131a' : '#17202a',
           fontSize: fit.fontSize,
+          fontWeight: 800,
           lineHeight: fit.lineHeight,
           maxHeight: '100%',
           margin: 0,
-          overflow: 'hidden',
-          overflowWrap: 'anywhere',
-          textAlign: centered ? 'center' : 'left',
-          fontStyle: isNationalDay ? 'normal' : 'italic',
+          overflowWrap: 'normal',
+          textAlign: 'center',
+          fontStyle: 'normal',
         }}
       >
-        {isNationalDay ? message : `“${message}”`}
+        {isNationalDay ? message : '“' + message + '”'}
       </p>
     </div>
   );
@@ -146,8 +147,8 @@ export function AtaturkCard({
   const [imgError, setImgError] = useState(false);
   const [useFallbackImage, setUseFallbackImage] = useState(false);
 
-  // Yatay widget geniş, kare/dikey widget portre kompozisyonunu kullanır.
-  const horizontal = width / Math.max(1, height) >= 1.45 || height < 160;
+  const layout = getAtaturkLayout({ width, height, label, isNationalDay });
+  const { horizontal } = layout;
   const selectedImageSrc = horizontal ? horizontalImageSrc : imageSrc;
   const visibleImageSrc = imgError ? null : (useFallbackImage ? '/ataturk.jpg' : selectedImageSrc);
 
@@ -156,28 +157,28 @@ export function AtaturkCard({
     setUseFallbackImage(false);
   }, [selectedImageSrc]);
 
-  // Söz, görsel için ayrılan alanı daraltmaz; görseldeki doğal boşluğa yerleşir.
-  const contentWidth = horizontal ? Math.round(width * 0.58) : width;
-  const contentHeight = horizontal ? height : Math.round(height * 0.38);
-  const padding = Math.max(4, Math.min(18, Math.round(Math.min(contentWidth * 0.06, contentHeight * 0.1))));
-  const gap = Math.max(3, Math.min(8, Math.round(contentHeight * 0.04)));
-  const showLabel = label && contentHeight >= 100 && contentWidth >= 140;
-  const showProgress = !isNationalDay && contentHeight >= 120 && contentWidth >= 180;
-  const labelSize = Math.max(9, Math.min(12, Math.round(contentWidth / 24)));
-  const maxQuoteSize = Math.max(14, Math.min(30, Math.round(Math.min(contentWidth / 10, contentHeight / 3.1))));
-  const minQuoteSize = contentWidth < 140 || contentHeight < 85 ? 8 : 10;
   const accent = isNationalDay ? '#9f1239' : '#8a5d24';
+  const panelBackground = isNationalDay ? '#fff7f2' : '#fffdf8';
+  const bandPadY = Math.round(layout.labelSize * 0.45);
 
   return (
     <div
       ref={ref}
       data-ataturk-layout={horizontal ? 'horizontal' : 'stacked'}
-      className="w-full h-full relative overflow-hidden"
+      className="w-full h-full relative overflow-hidden flex"
       style={{
-        background: isNationalDay ? '#fff7f2' : '#f7f3ea',
+        background: panelBackground,
+        flexDirection: horizontal ? 'row' : 'column',
       }}
     >
-      <div data-ataturk-photo className="absolute inset-0 overflow-hidden">
+      <div
+        data-ataturk-photo
+        className="relative overflow-hidden flex-shrink-0"
+        style={{
+          width: horizontal ? Math.round(ATATURK_PHOTO_SHARE.horizontal * 100) + '%' : '100%',
+          height: horizontal ? '100%' : Math.round(ATATURK_PHOTO_SHARE.stacked * 100) + '%',
+        }}
+      >
         {visibleImageSrc ? (
         <img
           src={visibleImageSrc}
@@ -206,40 +207,45 @@ export function AtaturkCard({
         )}
       </div>
 
-      {/* İçerik: etiket + alıntı + çizgi göstergesi */}
+      {/* Görselle yazı alanı arasındaki ayırıcı çizgi */}
+      <div
+        aria-hidden="true"
+        className="flex-shrink-0"
+        style={{
+          width: horizontal ? layout.divider : '100%',
+          height: horizontal ? '100%' : layout.divider,
+          background: accent,
+        }}
+      />
+
+      {/* Yazı alanı: opak düz zemin; etiket bandı + söz + ince ilerleme çizgisi */}
       <div
         data-ataturk-content
-        className="absolute flex flex-col min-w-0 min-h-0 overflow-hidden"
-        style={{
-          width: contentWidth,
-          height: contentHeight,
-          right: horizontal ? 0 : undefined,
-          left: horizontal ? undefined : 0,
-          top: horizontal ? 0 : undefined,
-          bottom: horizontal ? undefined : 0,
-          padding,
-          paddingLeft: horizontal ? Math.max(padding, Math.round(contentWidth * 0.18)) : padding,
-          paddingTop: horizontal ? padding : Math.max(padding, Math.round(contentHeight * 0.22)),
-          gap,
-          background: isNationalDay
-            ? (horizontal
-              ? 'linear-gradient(90deg, rgba(255,247,242,0) 0%, rgba(255,247,242,0.86) 24%, rgba(255,247,242,0.98) 100%)'
-              : 'linear-gradient(0deg, rgba(255,247,242,0.98) 0%, rgba(255,247,242,0.9) 72%, rgba(255,247,242,0) 100%)')
-            : (horizontal
-              ? 'linear-gradient(90deg, rgba(247,243,234,0) 0%, rgba(247,243,234,0.86) 24%, rgba(247,243,234,0.98) 100%)'
-              : 'linear-gradient(0deg, rgba(247,243,234,0.98) 0%, rgba(247,243,234,0.9) 72%, rgba(247,243,234,0) 100%)'),
-        }}
+        className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden"
+        style={{ background: panelBackground }}
       >
-        {showLabel && (
+        {layout.showLabel && (
           <p
-            className="font-bold uppercase tracking-widest flex-shrink-0"
-            style={{ fontSize: labelSize, lineHeight: 1.2, margin: 0, color: accent, textAlign: horizontal ? 'left' : 'center' }}
+            data-ataturk-label
+            className="font-extrabold uppercase flex-shrink-0 text-center"
+            style={{
+              fontSize: layout.labelSize,
+              lineHeight: 1.2,
+              letterSpacing: '0.1em',
+              margin: 0,
+              padding: bandPadY + 'px ' + layout.padX + 'px',
+              color: '#ffffff',
+              background: accent,
+            }}
           >
             {label}
           </p>
         )}
 
-        <div className="relative flex-1 min-h-0">
+        <div
+          className="relative flex-1 min-h-0"
+          style={{ margin: layout.padY + 'px ' + layout.padX + 'px' }}
+        >
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={message}
@@ -252,23 +258,27 @@ export function AtaturkCard({
               {/* Yeni söz kendi ölçümünü yapar; çıkan metnin ref'i kullanılmaz. */}
               <FittedMessage
                 message={message}
-                max={maxQuoteSize}
-                min={minQuoteSize}
-                watch={`${width}|${height}`}
-                centered={!horizontal}
+                max={layout.maxQuoteSize}
+                min={layout.minQuoteSize}
+                watch={width + '|' + height}
                 isNationalDay={isNationalDay}
               />
             </motion.div>
           </AnimatePresence>
         </div>
 
-        {showProgress && (
-          <div className="flex gap-1 flex-shrink-0" aria-hidden="true">
+        {layout.showProgress && (
+          <div
+            className="flex gap-1 flex-shrink-0"
+            aria-hidden="true"
+            style={{ padding: '0 ' + layout.padX + 'px ' + Math.max(4, layout.padY) + 'px' }}
+          >
             {Array.from({ length: quoteCount }, (_, i) => (
               <div
                 key={i}
-                className="h-0.5 flex-1 rounded-full transition-all duration-500"
+                className="flex-1 rounded-full"
                 style={{
+                  height: 2,
                   background: i === index ? 'rgba(23,32,42,0.82)' : 'rgba(23,32,42,0.18)',
                 }}
               />

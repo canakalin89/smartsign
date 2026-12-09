@@ -1,10 +1,12 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { findLargestFit } from '@/lib/fitText.js';
 
+// Metni kutusuna sığan en büyük yazı boyutuna getirir (ikili arama).
+// Kutu boyutu (ResizeObserver), metin ve izlenen değerler değişince yeniden hesaplanır.
 export function useFitText({
   watch = '',
   max = 24,
   min = 11,
-  step = 1,
   lineHeight = 1.18,
 } = {}) {
   const ref = useRef(null);
@@ -15,20 +17,21 @@ export function useFitText({
     const el = ref.current;
     if (!el) return;
 
-    let nextSize = max;
-    el.style.fontSize = `${nextSize}px`;
     el.style.lineHeight = String(lineHeight);
-
-    while (
-      nextSize > min &&
-      (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
-    ) {
-      nextSize -= step;
-      el.style.fontSize = `${nextSize}px`;
-    }
+    const nextSize = findLargestFit({
+      min,
+      max,
+      fits: (size) => {
+        el.style.fontSize = size + 'px';
+        // Kutu: p'nin kapsayıcısı. scrollHeight tam sayıya yuvarlandığı için 1 px pay bırakılır.
+        const boxHeight = el.parentElement ? el.parentElement.clientHeight : el.clientHeight;
+        return el.scrollHeight <= boxHeight + 1 && el.scrollWidth <= el.clientWidth + 1;
+      },
+    });
+    el.style.fontSize = nextSize + 'px';
 
     setFontSize(prev => (prev === nextSize ? prev : nextSize));
-  }, [lineHeight, max, min, step]);
+  }, [lineHeight, max, min]);
 
   useLayoutEffect(() => {
     fit();
@@ -40,8 +43,9 @@ export function useFitText({
       frameRef.current = requestAnimationFrame(fit);
     };
 
+    // Metnin kendi yüksekliği yazı boyutuyla değişir; döngü olmasın diye kapsayıcı izlenir.
     const ro = new ResizeObserver(scheduleFit);
-    ro.observe(el);
+    ro.observe(el.parentElement || el);
     return () => {
       if (frameRef.current) cancelAnimationFrame(frameRef.current);
       ro.disconnect();
