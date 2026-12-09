@@ -1,4 +1,5 @@
 import { LESSON_DAY_OPTIONS } from './lessonSchedule.js';
+import { parseCountdownDate } from './widgetContent.js';
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/u;
 
@@ -35,7 +36,7 @@ export function validateGeneralSettings(form) {
     const date = String(exam?.date || '').trim();
     if (!name && !date && !String(exam?.finished_message || '').trim()) return;
     if (!name) errors.push(`${index + 1}. geri sayım için başlık girin.`);
-    if (!date || !Number.isFinite(new Date(date).getTime())) errors.push(`${index + 1}. geri sayım için geçerli tarih ve saat seçin.`);
+    if (!date || !Number.isFinite(parseCountdownDate(date).getTime())) errors.push(`${index + 1}. geri sayım için geçerli tarih ve saat seçin.`);
   });
   return errors;
 }

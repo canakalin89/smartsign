@@ -3,16 +3,42 @@ import { Timer } from 'lucide-react';
 import WidgetFrame from './WidgetFrame';
 import WidgetText from './WidgetText';
 import { useWidgetClock, useWidgetPlayback } from '@/hooks/useWidgetPlayback';
-import { clamp, countdownItems, localDayKey, remainingTime } from '@/lib/widgetContent';
+import { clamp, countdownItems, countdownLayout, localDayKey, remainingTime } from '@/lib/widgetContent';
 
-function TimeBlock({ value, label, emphasis, visible, labelSize, shortLabel }) {
-  return <div className="min-w-0 min-h-0 flex flex-col" style={{ gap: 2 }}>
-    <div className="flex-1 min-w-0 min-h-0" style={{ borderRadius: 6, padding: 2,
-      color: emphasis ? '#ffffff' : '#172536', background: emphasis ? '#ea580c' : '#ffffff' }}>
-      <WidgetText text={String(value).padStart(2, '0')} mono nowrap max={144} visible={visible} channel="number" />
-    </div>
-    <span aria-label={label} style={{ fontSize: labelSize, lineHeight: 1.1, textAlign: 'center', fontWeight: 800,
-      color: '#9a3412', flexShrink: 0 }}>{shortLabel || label}</span>
+const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+const two = value => String(value).padStart(2, '0');
+
+function Segment({ value, label, size, labelSize, color, labelColor }) {
+  return <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: size * 0.14, whiteSpace: 'nowrap' }}>
+    <span style={{ fontFamily: MONO, fontWeight: 900, fontSize: size, lineHeight: 1, color }}>{value}</span>
+    <span style={{ fontWeight: 900, fontSize: labelSize, lineHeight: 1, color: labelColor, letterSpacing: '0.04em' }}>{label}</span>
+  </span>;
+}
+
+// "128 GÜN" büyük ve turuncu; altında "14 SAAT 32 DAKİKA"; köşede küçük "09 SN" rozeti.
+function CountdownTime({ remaining, width, height }) {
+  const layout = countdownLayout(width, height, remaining.days);
+  const { size, small, dayLabel, smallLabel, badge, variant, short } = layout;
+  const hourSegment = <Segment value={two(remaining.hours)} label={short ? 'SA' : 'SAAT'} size={small} labelSize={smallLabel} color="#172536" labelColor="#9a3412" />;
+  const minuteSegment = <Segment value={two(remaining.minutes)} label={short ? 'DK' : 'DAKİKA'} size={small} labelSize={smallLabel} color="#172536" labelColor="#9a3412" />;
+  const daySegment = <Segment value={String(remaining.days)} label="GÜN" size={size} labelSize={dayLabel} color="#c2410c" labelColor="#9a3412" />;
+  const divider = <div style={{ height: 3, width: '80%', background: '#fdba74', borderRadius: 2, flexShrink: 0 }} />;
+  const label = `${remaining.days} gün ${remaining.hours} saat ${remaining.minutes} dakika ${remaining.seconds} saniye kaldı`;
+  return <div role="group" aria-label={label} data-countdown-layout={variant} data-countdown-seconds={layout.showSeconds ? 'visible' : 'hidden'}
+    style={{ position: 'relative', width: '100%', height: '100%', boxSizing: 'border-box', overflow: 'hidden', background: '#ffffff',
+      border: '3px solid #fdba74', borderRadius: 12, padding: layout.pad, display: 'flex', flexDirection: 'column',
+      alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+    {variant === 'line'
+      ? <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: size * 0.25 }}>{daySegment}{hourSegment}{minuteSegment}</div>
+      : <>
+        {daySegment}{divider}
+        {variant === 'row2'
+          ? <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: small * 0.5 }}>{hourSegment}{minuteSegment}</div>
+          : <>{hourSegment}{minuteSegment}</>}
+      </>}
+    {layout.showSeconds && <span data-countdown-seconds-badge aria-hidden="true" style={{ position: 'absolute', top: Math.max(3, layout.pad), right: Math.max(4, layout.pad + 2),
+      fontWeight: 900, fontSize: badge, lineHeight: 1, color: '#475569', background: '#f1f5f9', borderRadius: badge * 0.5,
+      padding: `${badge * 0.15}px ${badge * 0.5}px`, whiteSpace: 'nowrap' }}>{two(remaining.seconds)} SN</span>}
   </div>;
 }
 
@@ -20,23 +46,16 @@ export function CountdownCard({ name, remaining, finishedMessage = 'Başladı', 
   readingKey = name, visible = true, onReady }) {
   return <WidgetFrame kind="countdown" label="GERİ SAYIM" icon={Timer} accent="#c2410c" background="#fff7ed" position={position} total={total}>
     {({ horizontal, bodyWidth, bodyHeight }) => {
-      const inline = horizontal || bodyWidth / bodyHeight >= 1.6 || bodyHeight < 90;
-      const labelSize = clamp(Math.min(bodyHeight * 0.08, bodyWidth / (inline ? 32 : 25)), 6, 12);
-      const shortLabels = bodyWidth / (horizontal ? 6 : inline ? 4 : 3) < 45;
+      const nameHeight = clamp(bodyHeight * 0.2, 12, 110);
+      const timeWidth = horizontal ? (bodyWidth - 5) * 2 / 3 : bodyWidth;
+      const timeHeight = horizontal ? bodyHeight : Math.max(1, bodyHeight - nameHeight - 5);
       return <div className="w-full h-full min-w-0 min-h-0" style={{ display: 'grid', gap: 5,
         gridTemplateColumns: horizontal ? 'minmax(0, 1fr) minmax(0, 2fr)' : 'minmax(0, 1fr)',
-        gridTemplateRows: horizontal ? 'minmax(0, 1fr)' : `${clamp(bodyHeight * 0.24, 12, 130)}px minmax(0, 1fr)` }}>
+        gridTemplateRows: horizontal ? 'minmax(0, 1fr)' : `${nameHeight}px minmax(0, 1fr)` }}>
         <WidgetText text={name || 'Yaklaşan etkinlik yok'} max={64} readingKey={readingKey} visible={visible}
           onReady={onReady} baseDuration={17000} />
-        {name && remaining ? <div className="min-h-0 min-w-0" style={{ display: 'grid', gap: 4,
-          gridTemplateColumns: inline ? 'repeat(4, minmax(0, 1fr))' : 'minmax(0, 1fr)',
-          gridTemplateRows: inline ? 'minmax(0, 1fr)' : 'minmax(0, 1.2fr) minmax(0, 1fr)' }}>
-          <TimeBlock value={remaining.days} label="Gün" emphasis visible={visible} labelSize={labelSize} />
-          {inline ? ['hours', 'minutes', 'seconds'].map((key, i) => <TimeBlock key={key} value={remaining[key]}
-            label={['Saat', 'Dakika', 'Saniye'][i]} shortLabel={shortLabels ? ['Sa', 'Dk', 'Sn'][i] : undefined} visible={visible} labelSize={labelSize} />) : <div className="min-h-0 min-w-0 grid grid-cols-3" style={{ gap: 4 }}>
-            {['hours', 'minutes', 'seconds'].map((key, i) => <TimeBlock key={key} value={remaining[key]}
-              label={['Saat', 'Dakika', 'Saniye'][i]} shortLabel={shortLabels ? ['Sa', 'Dk', 'Sn'][i] : undefined} visible={visible} labelSize={labelSize} />)}
-          </div>}
+        {name && remaining ? <div className="min-h-0 min-w-0">
+          <CountdownTime remaining={remaining} width={timeWidth} height={timeHeight} />
         </div> : <WidgetText text={name ? finishedMessage : 'Yeni bir tarih ekleyebilirsiniz'} max={96} visible={visible}
           readingKey={readingKey} onReady={onReady} channel="status" baseDuration={17000} />}
       </div>;

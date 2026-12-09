@@ -13,6 +13,7 @@ import { Save, Upload, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { TURKEY_CITIES } from '@/lib/turkey-locations';
 import { reportError } from '@/lib/logger';
+import { countdownDateInputValue } from '@/lib/widgetContent';
 import GeneralSettingsPreview from '@/components/settings/GeneralSettingsPreview';
 import SettingsSaveBar from '@/components/settings/SettingsSaveBar';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges.jsx';
@@ -311,7 +312,7 @@ export default function GeneralSettings() {
               <Input
                 aria-label={`${i + 1}. geri sayım tarih ve saati`}
                 type="datetime-local"
-                value={exam.date ? exam.date.slice(0, 16) : ''}
+                value={countdownDateInputValue(exam.date)}
                 onChange={e => {
                   const exams = [...(form.exams || [])];
                   exams[i] = { ...exams[i], date: e.target.value };
